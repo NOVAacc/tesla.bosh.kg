@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),grid=$('shopGrid'),cats=$('shopCategories'),search=$('shopSearch'),model=$('shopModel'),date=$('shopDate');
 const fields={market:$('shopMarket'),trim:$('shopTrim'),connector:$('shopConnector'),steering:$('shopSteering')};
-let catalog,category='all',csrf='',signedIn=false,requestId='',busy=false;
+const PAGE_SIZE=12;let page=1;let catalog,category='all',csrf='',signedIn=false,requestId='',busy=false;
 let cart={};try{const saved=JSON.parse(localStorage.getItem('tesla-shop-cart')||'{}');if(saved&&typeof saved==='object'&&!Array.isArray(saved))for(const [id,qty] of Object.entries(saved))if(/^[a-f0-9]{32}$/.test(id)&&Number.isInteger(qty)&&qty>0&&qty<=20&&Object.keys(cart).length<20)cart[id]=qty}catch{}
 const labels={market:'Рынок',trim:'Комплектация',connector:'Разъём',steering:'Руль'};
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
@@ -15,8 +15,10 @@ function render(){
  $('resetFilters').hidden=category==='all'&&!count;
  const q=search.value.trim().toLocaleLowerCase('ru'),month=date.value;
  const items=catalog.items.filter(p=>(category==='all'||p.category===category)&&(!model.value||p.generations.includes(model.value))&&(!month||(!p.from||month>=p.from)&&(!p.to||month<=p.to))&&Object.entries(fields).every(([k,select])=>!select.value||!p[k].length||p[k].includes(select.value))&&(!q||[p.name,p.description,p.notes,catalog.categories[p.category],...p.generations.map(g=>catalog.generations[g])].join(' ').toLocaleLowerCase('ru').includes(q)));
+ const pages=Math.max(1,Math.ceil(items.length/PAGE_SIZE));page=Math.min(page,pages);
+ $('shopPagination').hidden=pages===1;$('shopPage').textContent=page+' / '+pages;$('shopPrev').disabled=page<=1;$('shopNext').disabled=page>=pages;
  grid.replaceChildren();
- for(const p of items){
+ for(const p of items.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE)){
   const card=node('article','','shop-card');
   const photos=Array.isArray(p.photos)?p.photos:[];
   if(photos.length){
@@ -82,12 +84,16 @@ async function init(){
   catalog=await response.json();
   for(const [k,v] of Object.entries(catalog.generations))option(model,k,v);
   for(const [k,select] of Object.entries(fields))for(const v of catalog.options[k])option(select,v,v);
-  for(const [k,v] of Object.entries({all:'Все',...catalog.categories})){const b=node('button',v,'shop-chip');b.type='button';b.dataset.category=k;b.addEventListener('click',()=>{category=k;render();$('categoryFilter').open=false});cats.append(b)}
+  for(const [k,v] of Object.entries({all:'Все',...catalog.categories})){const b=node('button',v,'shop-chip');b.type='button';b.dataset.category=k;b.addEventListener('click',()=>{category=k;page=1;render();$('categoryFilter').open=false});cats.append(b)}
   const categoryPanel=$('categoryFilter'),modelPanel=$('modelFilter');
   categoryPanel.addEventListener('toggle',()=>{if(categoryPanel.open)modelPanel.open=false});
   modelPanel.addEventListener('toggle',()=>{if(modelPanel.open)categoryPanel.open=false});
-  $('resetFilters').addEventListener('click',()=>{category='all';for(const f of [model,date,...Object.values(fields)])f.value='';categoryPanel.open=false;modelPanel.open=false;render()});
-  search.addEventListener('input',render);for(const f of [model,date,...Object.values(fields)])f.addEventListener('change',render);render();renderCart();
+  $('resetFilters').addEventListener('click',()=>{category='all';page=1;for(const f of [model,date,...Object.values(fields)])f.value='';categoryPanel.open=false;modelPanel.open=false;render()});
+  const filterChanged=()=>{page=1;render()};
+  search.addEventListener('input',filterChanged);for(const f of [model,date,...Object.values(fields)])f.addEventListener('change',filterChanged);
+  const step=delta=>{page=Math.max(1,page+delta);render();$('shopTitle').scrollIntoView({block:'start',behavior:'auto'})};
+  $('shopPrev').addEventListener('click',()=>step(-1));$('shopNext').addEventListener('click',()=>step(1));
+  render();renderCart();
  }catch(e){$('shopCount').textContent='';$('shopEmpty').hidden=false;$('shopEmpty').textContent='Не удалось загрузить каталог. Обновите страницу.'}
 }
 init();session();
