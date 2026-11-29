@@ -151,14 +151,15 @@ if ($allowed && $page==='wraps') {
   require_once __DIR__.'/api/wraps.php';
   $wrapItems=ev_wrap_list(true,(int)$user['id']);
 }
-$shopError=''; $shopRows=[]; $shopItem=[];
+$shopError=''; $shopRows=[]; $shopItem=[]; $shopPhone='';
 if ($allowed && $page==='shop') {
   require_once __DIR__.'/api/shop-storage.php';
   try {
     if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
       if(empty($_POST)&&!empty($_SERVER['CONTENT_LENGTH'])) throw new InvalidArgumentException('Размер запроса превышает лимит сервера.');
       ev_csrf($_POST);
-      shop_save($_POST,$_FILES['photos']??[]);
+      if(($_POST['action']??'')==='contact') shop_contact_save($_POST['seller_phone']??'');
+      else shop_save($_POST,$_FILES['photos']??[]);
       header('Location: /root?page=shop&saved=1',true,303);
       exit;
     }
@@ -169,7 +170,7 @@ if ($allowed && $page==='shop') {
     $shopError='Не удалось сохранить товар.';
   }
   try {
-    $shopRows=shop_read();
+    $shopRows=shop_read();$shopPhone=shop_contact_read();
   } catch (Throwable $e) {
     error_log('Shop read: '.$e->getMessage());
     $shopError='Не удалось загрузить каталог.';
@@ -177,7 +178,7 @@ if ($allowed && $page==='shop') {
   $shopEdit=is_string($_GET['edit']??null)?$_GET['edit']:'';
   if ($shopEdit!==''&&!isset($shopRows[$shopEdit])&&$shopError==='') $shopError='Товар не найден.';
   $shopItem=$shopRows[$shopEdit]??[];
-  if ($shopError!==''&&($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
+  if ($shopError!==''&&($_SERVER['REQUEST_METHOD']??'GET')==='POST'&&($_POST['action']??'')!=='contact') {
     $shopItem=$_POST;
     $submittedId=is_string($_POST['id']??null)?$_POST['id']:'';
     $shopItem['photos']=shop_photo_ids($shopRows[$submittedId]??[]);

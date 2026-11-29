@@ -14,6 +14,7 @@ async function init(){try{
  if(o.vehicle)card.append(n('p','Автомобиль: '+o.vehicle));if(o.eta)card.append(n('p','Ожидаемый срок: '+o.eta));if(o.admin_note)card.append(n('p','Комментарий магазина: '+o.admin_note));
  if(o.status==='awaiting_payment'&&o.payment_note)card.append(n('p','Инструкции по оплате: '+o.payment_note,'orders-payment'));
  if(o.status==='awaiting_payment'&&o.has_payment_qr){const qr=n('div',undefined,'orders-qr');qr.append(n('strong','QR для оплаты'));const img=n('img');img.src='/api/order-qr.php?id='+encodeURIComponent(o.id);img.alt='QR продавца для оплаты';qr.append(img);const a=n('a','Открыть QR');a.href=img.src;a.target='_blank';a.rel='noopener';qr.append(a,n('small','Проверьте получателя и подтверждённую сумму перед оплатой.'));card.append(qr)}
+ if(typeof data.seller_phone==='string'&&/^\+[1-9][0-9]{6,14}$/.test(data.seller_phone)){const contact=n('div',undefined,'orders-contact');const phone=n('a',data.seller_phone);phone.href='tel:'+data.seller_phone;const wa=n('a','Написать в WhatsApp','orders-whatsapp');wa.href='https://wa.me/'+data.seller_phone.slice(1)+'?text='+encodeURIComponent('Здравствуйте! Вопрос по заказу #'+o.id.slice(0,8)+' в TESLA.BOSH.');wa.target='_blank';wa.rel='noopener noreferrer';contact.append(phone,wa);card.append(contact)}
  if(o.status==='new'||o.status==='confirmed')card.append(n('small','Оплачивать заказ следует только после подтверждения.'));
  list.append(card)}
  const seen=data.items.filter(o=>o.unread).map(o=>({id:o.id,revision:o.revision}));

@@ -13,6 +13,25 @@ const SHOP_OPTIONS = ['market'=>['US','EU','CN','Other'],'trim'=>['Standard Rang
 function shop_path(): string {
   return dirname(getenv('EV_PRIVATE_ENV') ?: '/home/g143326/.tesla-ev.env').'/.tesla-shop.json';
 }
+function shop_contact_path():string{return dirname(shop_path()).'/.tesla-shop-contact.json';}
+function shop_contact_normalize($raw):string{
+ if(!is_string($raw)||strlen($raw)>40)throw new InvalidArgumentException('Укажите корректный номер WhatsApp.');
+ $raw=trim($raw);if($raw==='')return '';
+ if(!preg_match('/^\\+?[0-9 ()-]+$/D',$raw))throw new InvalidArgumentException('Введите телефон в международном формате.');
+ $digits=preg_replace('/[^0-9]/','',$raw);
+ if(!preg_match('/^[1-9][0-9]{6,14}$/D',$digits))throw new InvalidArgumentException('Введите телефон с кодом страны, например +996.');
+ return '+'.$digits;
+}
+function shop_contact_read():string{
+ $path=shop_contact_path();if(!is_file($path))return '';
+ $data=json_decode((string)file_get_contents($path),true);
+ try{return shop_contact_normalize($data['phone']??'');}catch(InvalidArgumentException $e){return '';}
+}
+function shop_contact_save($phone):void{
+ $phone=shop_contact_normalize($phone);$path=shop_contact_path();$tmp=tempnam(dirname($path),'.shop-contact-');
+ if($tmp===false)throw new RuntimeException('Contact storage unavailable');
+ try{chmod($tmp,0600);$json=json_encode(['phone'=>$phone],JSON_THROW_ON_ERROR);if(file_put_contents($tmp,$json)!==strlen($json)||!rename($tmp,$path))throw new RuntimeException('Contact save failed');}finally{if(is_file($tmp))unlink($tmp);}
+}
 function shop_read(): array {
   $path=shop_path();
   return is_file($path) ? json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR) : [];

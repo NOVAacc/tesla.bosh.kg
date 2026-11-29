@@ -20,6 +20,7 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
     <div><span>Черновики</span><strong><?=count($rows)-$published?></strong></div>
   </div>
   <?php if($shopError):?><p class="shop-notice shop-error" role="alert"><?=sh($shopError)?></p><?php elseif(isset($_GET['saved'])):?><p class="shop-notice" role="status">Изменения сохранены.</p><?php endif;?>
+  <section class="card shop-contact-admin"><div class="shop-section-head"><div><h2>Связь с продавцом</h2><p>Номер будет виден покупателям в магазине и в заказах.</p></div></div><form class="shop-admin-form" method="post" action="/root?page=shop"><input type="hidden" name="csrf" value="<?=sh($csrf)?>"><input type="hidden" name="action" value="contact"><label>Телефон / WhatsApp<input type="tel" name="seller_phone" maxlength="40" placeholder="+996 555 123 456" value="<?=sh($shopPhone)?>"><small>Укажите международный номер. Пустое поле скрывает кнопки связи.</small></label><button type="submit" class="shop-primary">Сохранить контакт</button></form></section>
   <section class="card shop-list">
     <div class="shop-section-head"><div><h2>Каталог товаров</h2><p>Управляйте опубликованными и скрытыми позициями.</p></div><a class="shop-primary" href="/root?page=shop#shop-editor">＋ Новый товар</a></div>
     <?php if(!$rows):?><div class="shop-empty-state"><span aria-hidden="true" class="shop-empty-icon">＋</span><strong>Каталог пока пуст</strong><p>Создайте первую карточку товара ниже.</p></div><?php endif;?>

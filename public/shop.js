@@ -93,6 +93,7 @@ async function init(){
  try{
   const response=await fetch('/api/shop.php',{cache:'no-store'});if(!response.ok)throw Error();
   catalog=await response.json();
+  const contact=$('shopSellerWhatsapp');if(typeof catalog.seller_phone==='string'&&/^\+[1-9][0-9]{6,14}$/.test(catalog.seller_phone)){contact.href='https://wa.me/'+catalog.seller_phone.slice(1)+'?text='+encodeURIComponent('Здравствуйте! У меня вопрос по магазину TESLA.BOSH.');contact.title=catalog.seller_phone;contact.hidden=false}
   for(const [k,v] of Object.entries(catalog.generations))option(model,k,v);
   for(const [k,select] of Object.entries(fields))for(const v of catalog.options[k])option(select,v,v);
   for(const [k,v] of Object.entries({all:'Все',...catalog.categories})){const b=node('button',v,'shop-chip');b.type='button';b.dataset.category=k;b.addEventListener('click',()=>{category=k;page=1;render();$('categoryFilter').open=false});cats.append(b)}

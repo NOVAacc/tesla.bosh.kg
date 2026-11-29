@@ -15,6 +15,9 @@ try{
  $other=order_tesla_options(2,$fixture);
  rejected(fn()=>order_tesla_label($teslas,$other[0]['id']),'Vehicle choice scoped to account');
  check(order_tesla_options(1,[['model'=>'3','vin_suffix'=>'']])===[],'Invalid cached record skipped');
+ check(shop_contact_normalize('+996 555 123 456')==='+996555123456','Seller phone normalized');
+ rejected(fn()=>shop_contact_normalize('hello'),'Invalid seller phone rejected');
+ shop_contact_save('+996 555 123 456');check(shop_contact_read()==='+996555123456','Seller contact stored');shop_contact_save('');check(shop_contact_read()==='','Seller contact hidden when empty');
  check(order_money('123.45')===12345,'Exact decimal conversion');
  check(order_money('')===null,'Unknown price');
  rejected(fn()=>order_money('-1'),'Negative amount rejected');

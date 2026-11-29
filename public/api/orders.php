@@ -14,7 +14,7 @@ try{
   if($action==='unread')ev_response(200,['unread'=>order_unread_count(order_read(),(int)$user['id'])]);
   if($action==='checkout')ev_response(200,['csrf'=>$_SESSION['csrf'],'tesla_vehicles'=>order_tesla_vehicles((int)$user['id']),'unread'=>order_unread_count(order_read(),(int)$user['id'])]);
   $rows=order_owned(order_read(),(int)$user['id']);usort($rows,static fn($a,$b)=>(int)order_unread($b)<=>(int)order_unread($a)?:$b['created_at']<=>$a['created_at']);
-  ev_response(200,['items'=>array_map('order_customer',array_slice($rows,0,100)),'statuses'=>ORDER_STATUS,'csrf'=>$_SESSION['csrf']]);
+  ev_response(200,['items'=>array_map('order_customer',array_slice($rows,0,100)),'statuses'=>ORDER_STATUS,'seller_phone'=>shop_contact_read(),'csrf'=>$_SESSION['csrf']]);
  }
  $data=ev_input();ev_csrf($data);
  if($action==='seen'){
