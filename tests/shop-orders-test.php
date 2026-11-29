@@ -34,7 +34,7 @@ try{
  check(order_unread_count(order_read(),1)===0,'New purchase is already known to buyer');
  $qrRow=$row;$qrRow['payment_qr']='fixture';$qrRow['status']='awaiting_payment';
  check(order_qr_allowed($qrRow,1)&&!order_qr_allowed($qrRow,2)&&order_qr_allowed($qrRow,2,true),'QR access restricted to customer and admin');
- check(!isset(order_customer($qrRow)['payment_qr'])&&order_customer($qrRow)['has_payment_qr'],'QR data excluded from order response');
+ check(!isset(order_customer($qrRow)['payment_qr'])&&!order_customer($qrRow)['has_payment_qr'],'QR data excluded from order response');
  check(!str_contains(order_notification($row,'New'),'customer@example.invalid'),'Notification omits customer email');
  check($row['id']===$again['id']&&count(order_read())===1,'Idempotent creation');
  check(count(order_owned(order_read(),1))===1&&count(order_owned(order_read(),2))===0,'Customer isolation');
@@ -52,5 +52,16 @@ try{
  $form['quoted_total']='300';rejected(fn()=>order_update($form),'Paid amount immutable');
  $form['quoted_total']='246.90';$form['status']='ready';order_update($form);$form['status']='completed';order_update($form);
  check(order_read()[$row['id']]['status']==='completed','Order lifecycle');
+ shop_contact_save('+996 555 123 456');
+ $leadData=['product_id'=>$id,'request_id'=>str_repeat('d',32),'generation'=>'3-highland'];
+ $lead=order_whatsapp_lead($leadData,0,str_repeat('e',32),'test-ip',$notify);
+ $repeat=order_whatsapp_lead($leadData,0,str_repeat('e',32),'test-ip',$notify);
+ check($lead['id']===$repeat['id'],'WhatsApp lead idempotent');
+ check(str_starts_with($lead['url'],'https://wa.me/996555123456?text='),'WhatsApp destination from configured contact');
+ $leadRow=order_read()[$lead['id']];
+ check($leadRow['total']===12345&&$leadRow['source']==='whatsapp'&&$leadRow['status']==='new','Lead stored in order list with server price');
+ check(count(order_owned(order_read(),1))===1,'Anonymous lead is not assigned to another customer');
+ order_status_only(['id'=>$lead['id'],'status'=>'paid'],$notify);
+ check(order_read()[$lead['id']]['status']==='paid','Status-only update does not require payment details');
  echo "All shop order checks passed.\n";
 }finally{foreach(glob($dir.'/{*,.*}',GLOB_BRACE)?:[] as $file)if(is_file($file))unlink($file);rmdir($dir);}

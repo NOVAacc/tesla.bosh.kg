@@ -192,7 +192,7 @@ if($allowed&&$page==='orders'){
  try{
   if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
    if(empty($_POST)&&!empty($_SERVER['CONTENT_LENGTH']))throw new InvalidArgumentException('Файл превышает лимит загрузки.');
-   ev_csrf($_POST);order_update($_POST,$_FILES['payment_qr']??[],'order_notify');header('Location: /root?page=orders&saved=1',true,303);exit;
+   ev_csrf($_POST);order_status_only($_POST,'order_notify');header('Location: /root?page=orders&saved=1',true,303);exit;
   }
  }catch(InvalidArgumentException $e){$orderError=$e->getMessage();}catch(Throwable $e){error_log('Order update: '.$e->getMessage());$orderError='Не удалось обновить заказ.';}
  try{$orderRows=order_read();uasort($orderRows,static fn($a,$b)=>$b['created_at']<=>$a['created_at']);}catch(Throwable $e){error_log('Order read: '.$e->getMessage());$orderError='Не удалось загрузить заказы.';}

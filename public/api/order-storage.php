@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/shop-storage.php';
-const ORDER_STATUS=['new'=>'Новый','confirmed'=>'Подтверждён','awaiting_payment'=>'Ожидает оплаты','paid'=>'Оплачен','shipping'=>'В пути','ready'=>'Готов к выдаче','completed'=>'Завершён','cancelled'=>'Отменён'];
+const ORDER_STATUS=['new'=>'Новая заявка','confirmed'=>'Подтверждён','awaiting_payment'=>'Ожидает оплаты','paid'=>'Оплачен','shipping'=>'В пути','ready'=>'Готов к выдаче','completed'=>'Завершён','cancelled'=>'Отменён'];
 const ORDER_TRANSITIONS=['new'=>['confirmed','cancelled'],'confirmed'=>['awaiting_payment','cancelled'],'awaiting_payment'=>['paid','cancelled'],'paid'=>['shipping','ready','cancelled'],'shipping'=>['ready','cancelled'],'ready'=>['completed','cancelled'],'completed'=>[],'cancelled'=>[]];
 // Checkout needs only the cached Tesla identity, not telemetry or access tokens.
 function order_tesla_options(int $uid,array $vehicles):array{
@@ -156,6 +156,44 @@ function order_update(array $form,array $upload=[],?callable $notify=null):array
 }
 function order_customer(array $row):array{
  $row['revision']=order_revision($row);$row['unread']=order_unread($row);unset($row['seen_revision']);
- $row['has_payment_qr']=order_qr_allowed($row,(int)$row['user_id']);unset($row['user_id'],$row['request_id'],$row['email'],$row['payment_qr']);
- if($row['status']!=='awaiting_payment')$row['payment_note']='';return $row;
+ $row['has_payment_qr']=false;unset($row['user_id'],$row['request_id'],$row['email'],$row['payment_qr'],$row['visitor'],$row['ip_hash']);
+ $row['payment_note']='';$row['admin_note']='';$row['eta']='';return $row;
+}
+
+function order_whatsapp_lead(array $data,int $uid,string $visitor,string $ipHash,?callable $notify=null):array{
+ $id=$data['product_id']??null;$key=$data['request_id']??null;$generation=$data['generation']??'';
+ if(!shop_photo_valid($id)||!shop_photo_valid($key)||!shop_photo_valid($visitor)||!is_string($generation)||($generation!==''&&!isset(SHOP_GENERATIONS[$generation])))throw new InvalidArgumentException('Некорректная заявка.');
+ $phone=shop_contact_read();if($phone==='')throw new InvalidArgumentException('Контакт продавца не указан.');
+ $created=false;
+ $result=order_atomic(function(array &$rows)use($id,$key,$generation,$uid,$visitor,$ipHash,&$created){
+  $daily=0;$ipDaily=0;$global=0;$now=time();
+  foreach($rows as $row){
+   if(($row['source']??'')!=='whatsapp')continue;
+   if(($row['visitor']??'')===$visitor&&$row['request_id']===$key)return $row;
+   if($row['created_at']<$now-86400)continue;
+   $global++;
+   if(($row['visitor']??'')===$visitor||($uid>0&&(int)$row['user_id']===$uid))$daily++;
+   if(($row['ip_hash']??'')===$ipHash)$ipDaily++;
+  }
+  if($daily>=10||$ipDaily>=30||$global>=500)throw new InvalidArgumentException('Слишком много заявок. Попробуйте позже.');
+  $snapshot=order_lines([['id'=>$id,'qty'=>1]],shop_read());$orderId=bin2hex(random_bytes(16));
+  $row=['id'=>$orderId,'request_id'=>$key,'user_id'=>$uid,'email'=>'','phone'=>'','method'=>'whatsapp','address'=>'','vehicle'=>$generation!==''?SHOP_GENERATIONS[$generation]:'','comment'=>'','lines'=>$snapshot['lines'],'total'=>$snapshot['total'],'quoted_total'=>null,'status'=>'new','revision'=>0,'seen_revision'=>0,'created_at'=>$now,'updated_at'=>$now,'eta'=>'','admin_note'=>'','payment_note'=>'','source'=>'whatsapp','visitor'=>$visitor,'ip_hash'=>$ipHash];
+  $rows[$orderId]=$row;$created=true;return $row;
+ });
+ if($created&&$notify!==null)$notify($result,'Новая заявка WhatsApp');
+ $line=$result['lines'][0];$price=$result['total']===null?'уточняется':number_format($result['total']/100,2,'.',' ').' сом';
+ $message='Здравствуйте! Хочу заказать «'.$line['name'].'» в TESLA.BOSH. Цена: '.$price.'.'.($result['vehicle']!==''?' Автомобиль: '.$result['vehicle'].'.':'').' Заявка #'.substr($result['id'],0,8).'.';
+ return ['id'=>$result['id'],'url'=>'https://wa.me/'.substr($phone,1).'?text='.rawurlencode($message)];
+}
+function order_status_only(array $form,?callable $notify=null):array{
+ $id=shop_text($form,'id',32);$status=shop_text($form,'status',25);
+ if(!shop_photo_valid($id)||!isset(ORDER_STATUS[$status]))throw new InvalidArgumentException('Некорректный заказ или статус.');
+ $event='';
+ $result=order_atomic(function(array &$rows)use($id,$status,&$event){
+  $row=$rows[$id]??null;if(!$row)throw new InvalidArgumentException('Заказ не найден.');
+  $old=$row['status'];
+  if($old!==$status){$event=ORDER_STATUS[$old].' → '.ORDER_STATUS[$status];$row['revision']=order_revision($row)+1;$row['status']=$status;$row['updated_at']=time();$rows[$id]=$row;}
+  return $row;
+ });
+ if($event!==''&&$notify!==null)$notify($result,$event);return $result;
 }

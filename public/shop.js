@@ -5,6 +5,30 @@ const PAGE_SIZE=12;let page=1;let catalog,category='all';
 const labels={market:'Рынок',trim:'Комплектация',connector:'Разъём',steering:'Руль'};
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
 function option(select,value,label){const o=node('option',label);o.value=value;select.append(o)}
+const zoom=$('shopZoom'),zoomImage=$('shopZoomImage'),zoomCount=$('shopZoomCount');let zoomPhotos=[],zoomIndex=0;
+function updateZoom(){zoomImage.src=zoomPhotos[zoomIndex];zoomCount.textContent=(zoomIndex+1)+' / '+zoomPhotos.length;$('shopZoomPrev').disabled=zoomIndex===0;$('shopZoomNext').disabled=zoomIndex===zoomPhotos.length-1;}
+function openZoom(photos,index,name){zoomPhotos=photos;zoomIndex=index;zoomImage.alt=name;updateZoom();if(typeof zoom.showModal==='function')zoom.showModal();else zoom.setAttribute('open','');}
+function closeZoom(){if(typeof zoom.close==='function')zoom.close();else zoom.removeAttribute('open');}
+$('shopZoomClose').addEventListener('click',closeZoom);
+$('shopZoomPrev').addEventListener('click',()=>{if(zoomIndex>0){zoomIndex--;updateZoom()}});
+$('shopZoomNext').addEventListener('click',()=>{if(zoomIndex<zoomPhotos.length-1){zoomIndex++;updateZoom()}});
+zoom.addEventListener('click',e=>{if(e.target===zoom)closeZoom()});
+zoom.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'&&zoomIndex>0){zoomIndex--;updateZoom()}if(e.key==='ArrowRight'&&zoomIndex<zoomPhotos.length-1){zoomIndex++;updateZoom()}});
+let leadCsrf='';let preparing=false;const leadKeys=new Map();
+function randomId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+async function requestLead(product,button){
+ if(preparing)return;preparing=true;button.disabled=true;button.textContent='Открываем WhatsApp…';
+ const generation=model.value;const key=product.id+':'+generation;
+ try{
+  if(!leadCsrf){const r=await fetch('/api/shop-lead.php',{cache:'no-store'});if(!r.ok)throw Error('Не удалось подготовить заявку.');leadCsrf=(await r.json()).csrf}
+  if(!leadKeys.has(key))leadKeys.set(key,randomId());
+  const r=await fetch('/api/shop-lead.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:leadCsrf,product_id:product.id,generation,request_id:leadKeys.get(key)})});
+  const d=await r.json();if(!r.ok)throw Error(d.message||'Не удалось зарегистрировать заявку.');
+  const url=new URL(d.url);if(url.origin!=='https://wa.me')throw Error('Не удалось открыть WhatsApp.');
+  location.assign(url.href);
+ }catch(e){$('shopLeadStatus').textContent=e.message||'Не удалось зарегистрировать заявку.';leadCsrf='';}
+ finally{preparing=false;button.disabled=false;button.textContent='Заказать'}
+}
 function render(){
  const count=[model,date,...Object.values(fields)].filter(f=>f.value).length;
  $('categoryFilterLabel').textContent=category==='all'?'Все':catalog.categories[category];
@@ -21,8 +45,8 @@ function render(){
   const card=node('article','','shop-card');
   const photos=Array.isArray(p.photos)?p.photos:[];
   if(photos.length){
-   const gallery=node('div','','shop-gallery'),img=node('img');img.alt=p.name;img.loading='lazy';img.src=photos[0];gallery.append(img);
-   if(photos.length>1){const controls=node('div','','shop-gallery-controls');photos.forEach((src,i)=>{const b=node('button',String(i+1));b.type='button';b.setAttribute('aria-label','Фото '+(i+1));b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{img.src=src;for(const btn of controls.children)btn.setAttribute('aria-pressed',String(btn===b))});controls.append(b)});gallery.append(controls)}
+   const gallery=node('div','','shop-gallery'),img=node('img'),zoomButton=node('button','','shop-photo-open');let selected=0;img.alt=p.name;img.loading='lazy';img.src=photos[0];zoomButton.type='button';zoomButton.setAttribute('aria-label','Увеличить фото '+p.name);zoomButton.append(img,node('span','↗','shop-photo-expand'));zoomButton.addEventListener('click',()=>openZoom(photos,selected,p.name));gallery.append(zoomButton);
+   if(photos.length>1){const controls=node('div','','shop-gallery-controls');photos.forEach((src,i)=>{const b=node('button',String(i+1));b.type='button';b.setAttribute('aria-label','Фото '+(i+1));b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{selected=i;img.src=src;for(const btn of controls.children)btn.setAttribute('aria-pressed',String(btn===b))});controls.append(b)});gallery.append(controls)}
    card.append(gallery);
   }
   card.append(node('h3',p.name),node('p',p.description),node('span',p.generations.map(g=>catalog.generations[g]).join(' / '),'shop-model'));
@@ -35,9 +59,7 @@ function render(){
   if(p.stock==='unavailable'||!phone){
    const buy=node('button',p.stock==='unavailable'?'Нет в наличии':'Контакт не указан','shop-buy');buy.type='button';buy.disabled=true;card.append(buy);
   }else{
-   const price=p.price!==''?new Intl.NumberFormat('ru-KG').format(Number(p.price))+' сом':'уточняется';
-   const message='Здравствуйте! Хочу заказать «'+p.name+'» в TESLA.BOSH. Цена: '+price+'.'+(model.value?' Автомобиль: '+catalog.generations[model.value]+'.':'')+' Код товара: '+p.id.slice(0,8)+'.';
-   const buy=node('a','Заказать','shop-buy shop-buy-whatsapp');buy.href='https://wa.me/'+phone+'?text='+encodeURIComponent(message);buy.target='_blank';buy.rel='noopener noreferrer';buy.setAttribute('aria-label','Заказать '+p.name+' в WhatsApp');card.append(buy);
+   const buy=node('button','Заказать','shop-buy shop-buy-whatsapp');buy.type='button';buy.setAttribute('aria-label','Заказать '+p.name+' в WhatsApp');buy.addEventListener('click',()=>requestLead(p,buy));card.append(buy);
   }
   grid.append(card);
  }
