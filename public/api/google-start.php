@@ -6,13 +6,14 @@ header('Referrer-Policy: no-referrer');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') ev_response(405,['error'=>'method_not_allowed']);
 ev_session();
 $returnToRoot=($_GET['return']??null)==='root';
+$returnSection=in_array($_GET['return']??null,['studio','company'],true)?$_GET['return']:null;
 $c=ev_config();
 if (empty($c['GOOGLE_CLIENT_ID']) || empty($c['GOOGLE_CLIENT_SECRET'])) {
-  header('Location: '.($returnToRoot?'/root':'/account.html').'?auth_error=not_configured',true,303); exit;
+  header('Location: '.($returnToRoot?'/root':($returnSection?'/'.$returnSection:'/account.html')).'?auth_error=not_configured',true,303); exit;
 }
 $state=bin2hex(random_bytes(32));
 $nonce=bin2hex(random_bytes(32));
-$_SESSION['google_oauth']=['state'=>$state,'nonce'=>$nonce,'created'=>time(),'returnToRoot'=>$returnToRoot];
+$_SESSION['google_oauth']=['state'=>$state,'nonce'=>$nonce,'created'=>time(),'returnToRoot'=>$returnToRoot,'returnSection'=>$returnSection];
 $params=[
  'client_id'=>$c['GOOGLE_CLIENT_ID'],
  'redirect_uri'=>'https://tesla.bosh.kg/api/google-callback.php',

@@ -2,7 +2,8 @@
   'use strict';
 
   const placeholder = document.currentScript;
-  const currentPage = placeholder.dataset.page;
+  const route = typeof location === 'undefined' ? '' : location.pathname.replace(/\/$/, '');
+  const currentPage = ({'/studio':'studio','/company':'company','/shop':'shop','/about':'about'})[route] || placeholder.dataset.page;
   const items = [
     {
       "id": "map",
@@ -49,7 +50,15 @@
     return `<a class="mobile-tab" href="${href}"${state}>${content}</a>`;
   }
 
-  const [map, list, ...links] = items.map(renderItem);
+  const [map, list, filters, faq, account] = items.map(renderItem);
+  const moreItems = [
+    ['faq','/faq','FAQ','<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 3 3v2m0 3h.01"/>'],
+    ['shop','/shop','Магазин','<path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'],
+    ['studio','/studio','Студия','<path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7c-1-.6-.6-2.3.6-2.3H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><path d="M7 10h.01M10 6h.01M15 7h.01M18 11h.01"/>'],
+    ['company','/company','Моя компания','<path d="M3 21h18M5 21V7l7-4v18m0-12h7v12M8 9h1m-1 4h1m-1 4h1m6-4h1m-1 4h1"/>'],
+    ['about','/about','О проекте','<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>']
+  ];
+  const more = '<details class="mobile-more"><summary class="mobile-tab" aria-label="Ещё"'+(moreItems.some(([id])=>id===currentPage)?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Ещё</span></summary><div class="mobile-more-panel"><strong>Ещё</strong>'+moreItems.map(([id,href,label,icon])=>'<a href="'+href+'"'+(id===currentPage?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span><span aria-hidden="true">›</span></a>').join('')+'</div></details>';
   const nav = document.createElement('nav');
   nav.className = 'mobile-nav';
   nav.setAttribute('aria-label', 'Основная навигация');
@@ -58,7 +67,13 @@
       ${map}
       ${list}
     </div>
-    ${links.join('\n')}
+    ${filters}\n    ${account}\n    ${more}
   `;
   placeholder.replaceWith(nav);
+  if (typeof nav.querySelector === 'function') {
+    const details = nav.querySelector('.mobile-more');
+    document.addEventListener('click', event => { if (details.open && !details.contains(event.target)) details.open = false; });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && details.open) { details.open = false; details.querySelector('summary').focus(); } });
+    window.addEventListener('pageshow', () => { details.open = false; });
+  }
 })();
