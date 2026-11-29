@@ -22,6 +22,7 @@ $page = match ($_GET['page'] ?? null) {
   'tesla' => 'tesla',
   'wraps' => 'wraps',
   'shop' => 'shop',
+  'orders' => 'orders',
   default => 'dashboard',
 };
 $donationError = '';
@@ -184,6 +185,16 @@ if ($allowed && $page==='shop') {
   }
 }
 
+$orderError='';$orderRows=[];
+if($allowed&&$page==='orders'){
+ require_once __DIR__.'/api/order-storage.php';
+ try{
+  if(($_SERVER['REQUEST_METHOD']??'GET')==='POST'){
+   ev_csrf($_POST);order_update($_POST);header('Location: /root?page=orders&saved=1',true,303);exit;
+  }
+ }catch(InvalidArgumentException $e){$orderError=$e->getMessage();}catch(Throwable $e){error_log('Order update: '.$e->getMessage());$orderError='Не удалось обновить заказ.';}
+ try{$orderRows=order_read();uasort($orderRows,static fn($a,$b)=>$b['created_at']<=>$a['created_at']);}catch(Throwable $e){error_log('Order read: '.$e->getMessage());$orderError='Не удалось загрузить заказы.';}
+}
 $csrf = $_SESSION['csrf'] ?? '';
 session_write_close();
 $userCount = null;
@@ -268,7 +279,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <?php if ($allowed && $page === 'faq'): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">
   <?php endif; ?>
-  <?php if ($allowed && $page === 'shop'): ?>
+  <?php if ($allowed && in_array($page,['shop','orders'],true)): ?>
   <link rel="stylesheet" href="/root-shop.css?v=<?= hash_file('sha256', __DIR__.'/root-shop.css') ?>">
   <?php endif; ?>
 </head>
@@ -282,6 +293,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=users"<?= $page === 'users' ? ' aria-current="page"' : '' ?>>Пользователи</a>
       <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
       <a href="/root?page=shop"<?= $page === 'shop' ? ' aria-current="page"' : '' ?>>Магазин</a>
+      <a href="/root?page=orders"<?= $page === 'orders' ? ' aria-current="page"' : '' ?>>Заказы</a>
       <a href="/root?page=wraps"<?= $page === 'wraps' ? ' aria-current="page"' : '' ?>>Скины</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
       <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>>Компании</a>
@@ -289,7 +301,9 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=faq"<?= $page === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
       <a href="/root?page=donation"<?= $page === 'donation' ? ' aria-current="page"' : '' ?>>Поддержка проекта</a>
     </nav>
-    <?php if ($page === 'shop'): ?>
+    <?php if ($page === 'orders'): ?>
+    <?php require __DIR__.'/root-orders-view.php'; ?>
+    <?php elseif ($page === 'shop'): ?>
     <?php require __DIR__.'/root-shop-view.php'; ?>
     <?php elseif ($page === 'faq'): ?>
     <div class="section-heading"><h2>Вопросы и ответы</h2><a href="/faq">Открыть FAQ</a></div><p class="note">Изменения сохраняются в базе данных и сразу становятся доступны посетителям. Скрытые вопросы видны только здесь.</p>

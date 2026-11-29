@@ -1,0 +1,69 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/shop-storage.php';
+const ORDER_STATUS=['new'=>'Новый','confirmed'=>'Подтверждён','awaiting_payment'=>'Ожидает оплаты','paid'=>'Оплачен','shipping'=>'В пути','ready'=>'Готов к выдаче','completed'=>'Завершён','cancelled'=>'Отменён'];
+const ORDER_TRANSITIONS=['new'=>['confirmed','cancelled'],'confirmed'=>['awaiting_payment','cancelled'],'awaiting_payment'=>['paid','cancelled'],'paid'=>['shipping','ready','cancelled'],'shipping'=>['ready','cancelled'],'ready'=>['completed','cancelled'],'completed'=>[],'cancelled'=>[]];
+function order_path():string{return dirname(shop_path()).'/.tesla-shop-orders.json';}
+function order_read():array{$p=order_path();return is_file($p)?json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR):[];}
+function order_atomic(callable $callback):array{
+ $path=order_path();$lock=fopen($path.'.lock','c');if(!$lock)throw new RuntimeException('Orders unavailable');chmod($path.'.lock',0600);
+ try{
+  if(!flock($lock,LOCK_EX))throw new RuntimeException('Orders lock unavailable');
+  $rows=order_read();$result=$callback($rows);
+  $tmp=tempnam(dirname($path),'.orders-');if($tmp===false)throw new RuntimeException('Orders temp unavailable');
+  try{chmod($tmp,0600);$json=json_encode($rows,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);if(file_put_contents($tmp,$json)!==strlen($json)||!rename($tmp,$path))throw new RuntimeException('Orders save failed');}finally{if(is_file($tmp))unlink($tmp);}
+  return $result;
+ }finally{flock($lock,LOCK_UN);fclose($lock);}
+}
+function order_money(string $raw):?int{
+ if($raw==='')return null;
+ if(!preg_match('/^(?:0|[1-9][0-9]{0,8})(?:\.[0-9]{1,2})?$/D',$raw))throw new InvalidArgumentException('Некорректная сумма.');
+ $parts=explode('.',$raw);return (int)$parts[0]*100+(int)str_pad($parts[1]??'',2,'0');
+}
+function order_lines(array $input,array $catalog):array{
+ if(!array_is_list($input)||!count($input)||count($input)>20)throw new InvalidArgumentException('Добавьте от 1 до 20 позиций.');
+ $seen=[];$lines=[];$total=0;$unknown=false;
+ foreach($input as $line){
+  if(!is_array($line))throw new InvalidArgumentException('Некорректный товар.');
+  $id=$line['id']??null;$qty=$line['qty']??null;
+  if(!shop_photo_valid($id)||isset($seen[$id])||!is_int($qty)||$qty<1||$qty>20)throw new InvalidArgumentException('Некорректное количество или товар.');
+  $seen[$id]=true;$product=$catalog[$id]??null;
+  if(!$product||empty($product['published'])||!in_array($product['stock'],['available','order'],true))throw new InvalidArgumentException('Один из товаров больше недоступен. Обновите корзину.');
+  $price=order_money($product['price']);$subtotal=$price===null?null:$price*$qty;
+  if($subtotal===null)$unknown=true;else $total+=$subtotal;
+  $photos=shop_photo_ids($product);$lines[]=['id'=>$id,'photo'=>$photos?shop_photo_url($id,$photos[0]):'','name'=>$product['name'],'qty'=>$qty,'unit_price'=>$price,'subtotal'=>$subtotal,'delivery_time'=>$product['delivery_time']??'','stock'=>$product['stock']];
+ }
+ return ['lines'=>$lines,'total'=>$unknown?null:$total];
+}
+function order_create(array $data,array $user,string $vehicle):array{
+ $key=shop_text($data,'request_id',32);if(!shop_photo_valid($key))throw new InvalidArgumentException('Не удалось подготовить заказ.');
+ $phone=shop_text($data,'phone',32);$digits=preg_replace('/[^0-9]/','',$phone);
+ if(!preg_match('/^[+0-9 ()-]+$/D',$phone)||strlen($digits)<7||strlen($digits)>15)throw new InvalidArgumentException('Укажите корректный номер телефона.');
+ $method=$data['method']??'';if(!in_array($method,['pickup','delivery'],true))throw new InvalidArgumentException('Выберите способ получения.');
+ $address=shop_text($data,'address',250);if($method==='delivery'&&$address==='')throw new InvalidArgumentException('Укажите адрес доставки.');
+ if($method==='pickup')$address='';
+ $comment=shop_text($data,'comment',500);$items=$data['items']??null;if(!is_array($items))throw new InvalidArgumentException('Корзина пуста.');
+ return order_atomic(function(array &$rows)use($user,$key,$phone,$method,$address,$comment,$vehicle,$items){
+  $uid=(int)$user['id'];$daily=0;$open=0;
+  foreach($rows as $row){if((int)$row['user_id']!==$uid)continue;if($row['request_id']===$key)return $row;if($row['created_at']>=time()-86400)$daily++;if(!in_array($row['status'],['completed','cancelled'],true))$open++;}
+  if($daily>=10||$open>=20)throw new InvalidArgumentException('Достигнут лимит заявок. Попробуйте позже.');
+  $snapshot=order_lines($items,shop_read());$id=bin2hex(random_bytes(16));$now=time();
+  $row=['id'=>$id,'request_id'=>$key,'user_id'=>$uid,'email'=>$user['email'],'phone'=>$phone,'method'=>$method,'address'=>$address,'vehicle'=>$vehicle,'comment'=>$comment,'lines'=>$snapshot['lines'],'total'=>$snapshot['total'],'quoted_total'=>null,'status'=>'new','created_at'=>$now,'updated_at'=>$now,'eta'=>'','admin_note'=>'','payment_note'=>''];
+  $rows[$id]=$row;return $row;
+ });
+}
+function order_owned(array $rows,int $uid):array{return array_values(array_filter($rows,static fn($r)=>(int)$r['user_id']===$uid));}
+function order_update(array $form):array{
+ $id=shop_text($form,'id',32);if(!shop_photo_valid($id))throw new InvalidArgumentException('Заказ не найден.');
+ $status=shop_text($form,'status',25);$note=shop_text($form,'admin_note',1000);$payment=shop_text($form,'payment_note',500);$eta=shop_text($form,'eta',120);$quote=order_money(shop_text($form,'quoted_total',15));
+ return order_atomic(function(array &$rows)use($id,$status,$note,$payment,$eta,$quote){
+  $row=$rows[$id]??null;if(!$row)throw new InvalidArgumentException('Заказ не найден.');
+  $old=$row['status'];if(!isset(ORDER_STATUS[$status])||($status!==$old&&!in_array($status,ORDER_TRANSITIONS[$old],true)))throw new InvalidArgumentException('Недопустимый переход статуса.');
+  if(in_array($old,['completed','cancelled'],true))throw new InvalidArgumentException('Заказ закрыт.');
+  if(in_array($old,['paid','shipping','ready'],true)&&$quote!==$row['quoted_total'])throw new InvalidArgumentException('Оплаченную сумму нельзя изменять.');
+  if(in_array($status,['awaiting_payment','paid','shipping','ready','completed'],true)&&$quote===null)throw new InvalidArgumentException('Укажите подтверждённую сумму заказа.');
+  if($status==='awaiting_payment'&&$payment==='')throw new InvalidArgumentException('Добавьте реквизиты или инструкции по оплате.');
+  $row['status']=$status;$row['admin_note']=$note;$row['payment_note']=$payment;$row['eta']=$eta;$row['quoted_total']=$quote;$row['updated_at']=time();$rows[$id]=$row;return $row;
+ });
+}
+function order_customer(array $row):array{unset($row['user_id'],$row['request_id'],$row['email']);return $row;}

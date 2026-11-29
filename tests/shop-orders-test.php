@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../public/api/order-storage.php';
+function check(bool $condition,string $label):void{if(!$condition)throw new RuntimeException($label);echo "OK: $label\n";}
+function rejected(callable $fn,string $label):void{try{$fn();}catch(InvalidArgumentException $e){echo "OK: $label\n";return;}throw new RuntimeException('Expected validation: '.$label);}
+$dir=sys_get_temp_dir().'/shop-test-'.bin2hex(random_bytes(8));mkdir($dir,0700);putenv('EV_PRIVATE_ENV='.$dir.'/config');
+$id=str_repeat('a',32);$second=str_repeat('b',32);$catalog=[$id=>['id'=>$id,'name'=>'Коврики','price'=>'123.45','stock'=>'available','published'=>true],$second=>['id'=>$second,'name'=>'Чехол','price'=>'','stock'=>'order','published'=>true,'delivery_time'=>'14 дней']];
+try{
+ file_put_contents(shop_path(),json_encode($catalog,JSON_THROW_ON_ERROR));
+ check(order_money('123.45')===12345,'Exact decimal conversion');
+ check(order_money('')===null,'Unknown price');
+ rejected(fn()=>order_money('-1'),'Negative amount rejected');
+ $lines=order_lines([['id'=>$id,'qty'=>2]],$catalog);check($lines['total']===24690,'Server price and quantity calculation');
+ check(order_lines([['id'=>$second,'qty'=>1]],$catalog)['total']===null,'Unknown price handled');
+ rejected(fn()=>order_lines([['id'=>$id,'qty'=>0]],$catalog),'Quantity boundary');
+ rejected(fn()=>order_lines([['id'=>$id,'qty'=>1],['id'=>$id,'qty'=>2]],$catalog),'Duplicate items rejected');
+ $draft=$catalog;$draft[$id]['published']=false;rejected(fn()=>order_lines([['id'=>$id,'qty'=>1]],$draft),'Draft products unavailable');
+ $sold=$catalog;$sold[$id]['stock']='unavailable';rejected(fn()=>order_lines([['id'=>$id,'qty'=>1]],$sold),'Unavailable product rejected');
+ $data=['request_id'=>str_repeat('c',32),'phone'=>'+996 555 123 456','method'=>'pickup','items'=>[['id'=>$id,'qty'=>2]],'comment'=>''];
+ $user=['id'=>1,'email'=>'customer@example.invalid'];$row=order_create($data,$user,'Model 3');$again=order_create($data,$user,'Model 3');
+ check($row['id']===$again['id']&&count(order_read())===1,'Idempotent creation');
+ check(count(order_owned(order_read(),1))===1&&count(order_owned(order_read(),2))===0,'Customer isolation');
+ check(!isset(order_customer($row)['user_id']),'Private metadata omitted');
+ $form=['id'=>$row['id'],'status'=>'paid','quoted_total'=>'246.90','admin_note'=>'','payment_note'=>'','eta'=>''];
+ rejected(fn()=>order_update($form),'Invalid status transition');
+ $form['status']='confirmed';order_update($form);
+ $form['status']='awaiting_payment';rejected(fn()=>order_update($form),'Payment requires instructions');
+ $form['payment_note']='Manual payment';order_update($form);$form['status']='paid';order_update($form);
+ $form['quoted_total']='300';rejected(fn()=>order_update($form),'Paid amount immutable');
+ $form['quoted_total']='246.90';$form['status']='ready';order_update($form);$form['status']='completed';order_update($form);
+ check(order_read()[$row['id']]['status']==='completed','Order lifecycle');
+ echo "All shop order checks passed.\n";
+}finally{foreach(glob($dir.'/{*,.*}',GLOB_BRACE)?:[] as $file)if(is_file($file))unlink($file);rmdir($dir);}
