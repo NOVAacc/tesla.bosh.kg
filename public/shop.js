@@ -59,9 +59,19 @@ function renderCart(){
  $('cartTotal').textContent=unknown?'Уточняется':money(total/100);$('cartCount').textContent=entries.length+' поз.';$('cartLink').textContent='Корзина · '+entries.reduce((n,[,qty])=>n+qty,0);
  form.hidden=!entries.length;fieldsBox.hidden=!signedIn;loginBox.hidden=signedIn;form.querySelector('button[type=submit]').disabled=invalid||busy;
 }
+function showOrderBadge(value){const count=Number.isInteger(value)&&value>0?value:0;const badge=$('shopOrdersBadge');badge.textContent=count>99?'99+':String(count);badge.hidden=!count;$('shopOrdersLink').setAttribute('aria-label',count?'Мои заказы, обновлено: '+count:'Мои заказы')}
+let badgeBusy=false;
+async function refreshOrderBadge(){
+ if(document.hidden||badgeBusy)return;badgeBusy=true;
+ try{const r=await fetch('/api/orders.php?action=unread',{cache:'no-store'});if(r.status===401||r.status===403){showOrderBadge(0);return}if(r.ok){const data=await r.json();showOrderBadge(data.unread)}}catch{}finally{badgeBusy=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshOrderBadge()});
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshOrderBadge()});
+window.addEventListener('focus',refreshOrderBadge);
+setInterval(()=>{if(signedIn)refreshOrderBadge()},60000);
 async function session(){
  try{
-  const r=await fetch('/api/orders.php?action=checkout',{cache:'no-store'});if(!r.ok)return;const d=await r.json();csrf=d.csrf;signedIn=true;
+  const r=await fetch('/api/orders.php?action=checkout',{cache:'no-store'});if(!r.ok)return;const d=await r.json();csrf=d.csrf;signedIn=true;showOrderBadge(d.unread);
   for(const car of d.tesla_vehicles||[])option($('checkoutVehicle'),'tesla:'+car.id,car.label);
   const v=await fetch('/api/account.php?action=vehicles',{cache:'no-store'});if(v.ok){const data=await v.json();for(const car of data.vehicles||[])option($('checkoutVehicle'),String(car.id),[car.make,car.model,car.model_year].filter(Boolean).join(' '))}
  }catch{}finally{if(catalog)renderCart()}

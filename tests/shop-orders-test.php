@@ -28,6 +28,7 @@ try{
  $events=[];$notify=function($row,$event)use(&$events){$events[]=$event;};
  $user=['id'=>1,'email'=>'customer@example.invalid'];$row=order_create($data,$user,'Model 3',$notify);$again=order_create($data,$user,'Model 3',$notify);
  check(count($events)===1,'Notification once for new order');
+ check(order_unread_count(order_read(),1)===0,'New purchase is already known to buyer');
  $qrRow=$row;$qrRow['payment_qr']='fixture';$qrRow['status']='awaiting_payment';
  check(order_qr_allowed($qrRow,1)&&!order_qr_allowed($qrRow,2)&&order_qr_allowed($qrRow,2,true),'QR access restricted to customer and admin');
  check(!isset(order_customer($qrRow)['payment_qr'])&&order_customer($qrRow)['has_payment_qr'],'QR data excluded from order response');
@@ -37,9 +38,14 @@ try{
  check(!isset(order_customer($row)['user_id']),'Private metadata omitted');
  $form=['id'=>$row['id'],'status'=>'paid','quoted_total'=>'246.90','admin_note'=>'','payment_note'=>'','eta'=>''];
  rejected(fn()=>order_update($form),'Invalid status transition');
- $form['status']='confirmed';order_update($form,[],$notify);check(count($events)===2,'Status notification');order_update($form,[],$notify);check(count($events)===2,'No notification on unchanged save');
+ $form['status']='confirmed';order_update($form,[],$notify);check(count($events)===2,'Status notification');
+ check(order_unread_count(order_read(),1)===1&&order_unread_count(order_read(),2)===0,'Unread status scoped to customer');
+ $revision=order_revision(order_read()[$row['id']]);
+ order_mark_seen(2,[['id'=>$row['id'],'revision'=>$revision]]);check(order_unread_count(order_read(),1)===1,'Other account cannot mark order read');
+ order_mark_seen(1,[['id'=>$row['id'],'revision'=>$revision]]);check(order_unread_count(order_read(),1)===0,'Seen status cleared');order_update($form,[],$notify);check(count($events)===2,'No notification on unchanged save');
  $form['status']='awaiting_payment';rejected(fn()=>order_update($form),'Payment requires instructions');
- $form['payment_note']='Manual payment';order_update($form);$form['status']='paid';order_update($form);
+ $form['payment_note']='Manual payment';order_update($form);
+ order_mark_seen(1,[['id'=>$row['id'],'revision'=>$revision]]);check(order_unread_count(order_read(),1)===1,'Earlier revision cannot clear a newer update');$form['status']='paid';order_update($form);
  $form['quoted_total']='300';rejected(fn()=>order_update($form),'Paid amount immutable');
  $form['quoted_total']='246.90';$form['status']='ready';order_update($form);$form['status']='completed';order_update($form);
  check(order_read()[$row['id']]['status']==='completed','Order lifecycle');

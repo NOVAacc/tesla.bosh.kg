@@ -105,11 +105,30 @@ function order_create(array $data,array $user,string $vehicle,?callable $notify=
   foreach($rows as $row){if((int)$row['user_id']!==$uid)continue;if($row['request_id']===$key)return $row;if($row['created_at']>=time()-86400)$daily++;if(!in_array($row['status'],['completed','cancelled'],true))$open++;}
   if($daily>=10||$open>=20)throw new InvalidArgumentException('Достигнут лимит заявок. Попробуйте позже.');
   $snapshot=order_lines($items,shop_read());$id=bin2hex(random_bytes(16));$now=time();
-  $row=['id'=>$id,'request_id'=>$key,'user_id'=>$uid,'email'=>$user['email'],'phone'=>$phone,'method'=>$method,'address'=>$address,'vehicle'=>$vehicle,'comment'=>$comment,'lines'=>$snapshot['lines'],'total'=>$snapshot['total'],'quoted_total'=>null,'status'=>'new','created_at'=>$now,'updated_at'=>$now,'eta'=>'','admin_note'=>'','payment_note'=>''];
+  $row=['id'=>$id,'request_id'=>$key,'user_id'=>$uid,'email'=>$user['email'],'phone'=>$phone,'method'=>$method,'address'=>$address,'vehicle'=>$vehicle,'comment'=>$comment,'lines'=>$snapshot['lines'],'total'=>$snapshot['total'],'quoted_total'=>null,'status'=>'new','revision'=>0,'seen_revision'=>0,'created_at'=>$now,'updated_at'=>$now,'eta'=>'','admin_note'=>'','payment_note'=>''];
   $rows[$id]=$row;$created=true;return $row;
  });
  if($created&&$notify!==null)$notify($result,'Новый заказ');
  return $result;
+}
+function order_revision(array $row):int{
+ return isset($row['revision'])?(int)$row['revision']:(($row['status']??'new')!=='new'||($row['updated_at']??0)>($row['created_at']??0)?1:0);
+}
+function order_unread(array $row):bool{return order_revision($row)>(int)($row['seen_revision']??0);}
+function order_unread_count(array $rows,int $uid):int{
+ return count(array_filter(order_owned($rows,$uid),'order_unread'));
+}
+function order_mark_seen(int $uid,array $items):array{
+ if(!array_is_list($items)||count($items)>100)throw new InvalidArgumentException('Некорректный список заказов.');
+ foreach($items as $item)if(!is_array($item)||!shop_photo_valid($item['id']??null)||!is_int($item['revision']??null)||$item['revision']<0)throw new InvalidArgumentException('Некорректный заказ.');
+ return order_atomic(function(array &$rows)use($uid,$items){
+  foreach($items as $item){
+   $id=$item['id'];$row=$rows[$id]??null;
+   if(!$row||(int)$row['user_id']!==$uid||$item['revision']!==order_revision($row))continue;
+   $row['seen_revision']=$item['revision'];$rows[$id]=$row;
+  }
+  return ['unread'=>order_unread_count($rows,$uid)];
+ });
 }
 function order_owned(array $rows,int $uid):array{return array_values(array_filter($rows,static fn($r)=>(int)$r['user_id']===$uid));}
 function order_update(array $form,array $upload=[],?callable $notify=null):array{
@@ -127,6 +146,8 @@ function order_update(array $form,array $upload=[],?callable $notify=null):array
   if($status==='awaiting_payment'&&$payment===''&&$qr==='')throw new InvalidArgumentException('Добавьте реквизиты, инструкции или QR оплаты.');
   if($old!==$status)$event=ORDER_STATUS[$old].' → '.ORDER_STATUS[$status];
   elseif($row['admin_note']!==$note||$row['payment_note']!==$payment||$row['eta']!==$eta||$row['quoted_total']!==$quote||($row['payment_qr']??'')!==$qr)$event='Заказ обновлён';
+  if($event!=='')$row['revision']=order_revision($row)+1;
+  else $row['revision']=order_revision($row);
   $row['payment_qr']=$qr;
   $row['status']=$status;$row['admin_note']=$note;$row['payment_note']=$payment;$row['eta']=$eta;$row['quoted_total']=$quote;$row['updated_at']=time();$rows[$id]=$row;return $row;
  });
@@ -134,6 +155,7 @@ function order_update(array $form,array $upload=[],?callable $notify=null):array
  return $result;
 }
 function order_customer(array $row):array{
+ $row['revision']=order_revision($row);$row['unread']=order_unread($row);unset($row['seen_revision']);
  $row['has_payment_qr']=order_qr_allowed($row,(int)$row['user_id']);unset($row['user_id'],$row['request_id'],$row['email'],$row['payment_qr']);
  if($row['status']!=='awaiting_payment')$row['payment_note']='';return $row;
 }

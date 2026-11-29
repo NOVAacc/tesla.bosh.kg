@@ -9,12 +9,18 @@ if(!in_array($method,['GET','POST'],true))ev_response(405,['error'=>'method_not_
 try{
  ev_session();$user=ev_require_user();
  if(empty($user['email_verified_at']))ev_response(403,['error'=>'verification_required','message'=>'Подтвердите почту.']);
+ $action=$_GET['action']??'';
  if($method==='GET'){
-  if(($_GET['action']??'')==='checkout')ev_response(200,['csrf'=>$_SESSION['csrf'],'tesla_vehicles'=>order_tesla_vehicles((int)$user['id'])]);
-  $rows=order_owned(order_read(),(int)$user['id']);usort($rows,static fn($a,$b)=>$b['created_at']<=>$a['created_at']);
+  if($action==='unread')ev_response(200,['unread'=>order_unread_count(order_read(),(int)$user['id'])]);
+  if($action==='checkout')ev_response(200,['csrf'=>$_SESSION['csrf'],'tesla_vehicles'=>order_tesla_vehicles((int)$user['id']),'unread'=>order_unread_count(order_read(),(int)$user['id'])]);
+  $rows=order_owned(order_read(),(int)$user['id']);usort($rows,static fn($a,$b)=>(int)order_unread($b)<=>(int)order_unread($a)?:$b['created_at']<=>$a['created_at']);
   ev_response(200,['items'=>array_map('order_customer',array_slice($rows,0,100)),'statuses'=>ORDER_STATUS,'csrf'=>$_SESSION['csrf']]);
  }
  $data=ev_input();ev_csrf($data);
+ if($action==='seen'){
+  if(!is_array($data['items']??null))throw new InvalidArgumentException('Некорректный список заказов.');
+  ev_response(200,order_mark_seen((int)$user['id'],$data['items']));
+ }
  $vehicleId=$data['vehicle_id']??null;$teslaId=$data['tesla_vehicle_id']??null;$vehicle='';
  if($vehicleId!==null&&$teslaId!==null)throw new InvalidArgumentException('Выберите один автомобиль.');
  if($teslaId!==null){
