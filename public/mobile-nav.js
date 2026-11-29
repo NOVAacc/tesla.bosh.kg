@@ -58,7 +58,7 @@
     ['company','/company','Моя компания','<path d="M3 21h18M5 21V7l7-4v18m0-12h7v12M8 9h1m-1 4h1m-1 4h1m6-4h1m-1 4h1"/>'],
     ['about','/about','О проекте','<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>']
   ];
-  const more = '<details class="mobile-more"><summary class="mobile-tab" aria-label="Ещё"'+(moreItems.some(([id])=>id===currentPage)?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Ещё</span></summary><div class="mobile-more-panel"><strong>Ещё</strong>'+moreItems.map(([id,href,label,icon])=>'<a href="'+href+'"'+(id===currentPage?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span><span aria-hidden="true">›</span></a>').join('')+'</div></details>';
+  const more = '<details class="mobile-more"><summary class="mobile-tab" aria-label="Ещё"'+(moreItems.some(([id])=>id===currentPage)?' aria-current="page"':'')+'><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Ещё</span></summary><div class="mobile-more-panel"><strong>Ещё</strong>'+moreItems.map(([id,href,label,icon])=>'<a href="'+href+'"'+(id===currentPage?' aria-current="page"':'')+'><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">'+icon+'</svg><span>'+label+'</span><span aria-hidden="true">›</span></a>').join('')+'</div></details>';
   const nav = document.createElement('nav');
   nav.className = 'mobile-nav';
   nav.setAttribute('aria-label', 'Основная навигация');

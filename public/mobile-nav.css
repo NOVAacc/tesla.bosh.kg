@@ -30,3 +30,11 @@
 .mobile-more[open] summary{background:#ffffffa6;color:#0755a5}
 @supports ((-webkit-backdrop-filter:blur(18px)) or (backdrop-filter:blur(18px))){.mobile-more-panel{background:#f7f9fcee;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}}
 @media(min-width:851px){.mobile-nav{display:block;position:fixed;z-index:1101;right:18px;bottom:18px}.mobile-nav>.mobile-view-switch,.mobile-nav>.mobile-tab{display:none}.mobile-more summary{display:flex;align-items:center;gap:8px;padding:12px 18px;background:#fff;border:1px solid #e0e5eb;border-radius:999px;box-shadow:0 3px 14px #17243920;font:600 14px/1.2 system-ui;color:#334155}.mobile-more summary svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}}
+
+/* Explicit SVG geometry prevents WebKit intrinsic-size expansion in details/flex. */
+.mobile-nav .mobile-more{min-width:0}
+.mobile-nav .mobile-more-panel{box-sizing:border-box;width: min(300px, calc(100vw - 32px));}
+.mobile-nav .mobile-more-panel>a{display:grid;grid-template-columns:22px minmax(0,1fr) 16px;align-items:center;gap:12px;box-sizing:border-box;min-height:48px}
+.mobile-nav .mobile-more-panel>a>svg{display:block;box-sizing:border-box;width:22px;height:22px;min-width:22px;min-height:22px;max-width:22px;max-height:22px;flex:none;overflow:hidden;aspect-ratio:1}
+.mobile-nav .mobile-more-panel>a>span:last-child{margin:0;text-align:right;line-height:1}
+.mobile-nav .mobile-more>summary>svg{display:block;width:19px;height:19px;min-width:19px;min-height:19px;max-width:19px;max-height:19px;flex:none}

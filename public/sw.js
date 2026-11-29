@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ev-map-pwa-v2';
+const CACHE_NAME = 'ev-map-pwa-v3';
 const OFFLINE = '/offline.html';
 const FAQ_API = '/api/faq.php';
 const STATIC = [OFFLINE, '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css', '/mobile-nav.js',
