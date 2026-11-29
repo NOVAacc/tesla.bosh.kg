@@ -90,8 +90,10 @@ function shop_save(array $form,array $upload=[]): void {
       $items[$id]['published']=false;
     } else {
       $item=[];
-      foreach(['name'=>150,'description'=>2000,'notes'=>1000,'price'=>12,'category'=>20,'stock'=>20,'from'=>7,'to'=>7] as $key=>$max) $item[$key]=shop_text($form,$key,$max);
+      foreach(['name'=>150,'description'=>2000,'notes'=>1000,'price'=>12,'category'=>20,'stock'=>20,'delivery_time'=>120,'from'=>7,'to'=>7] as $key=>$max) $item[$key]=shop_text($form,$key,$max);
       if ($item['name']===''||!isset(SHOP_CATEGORIES[$item['category']])||!in_array($item['stock'],['available','order','unavailable'],true)) throw new InvalidArgumentException('Укажите название, категорию и наличие.');
+      if ($item['stock']==='order'&&$item['delivery_time']==='') throw new InvalidArgumentException('Укажите ориентировочный срок доставки для товара под заказ.');
+      if ($item['stock']!=='order') $item['delivery_time']='';
       if ($item['price']!==''&&!preg_match('/^(?:0|[1-9][0-9]{0,7})(?:\.[0-9]{1,2})?$/D',$item['price'])) throw new InvalidArgumentException('Некорректная цена.');
       foreach(['from','to'] as $k) if($item[$k]!==''&&!preg_match('/^20[0-9]{2}-(0[1-9]|1[0-2])$/D',$item[$k])) throw new InvalidArgumentException('Некорректный месяц производства.');
       if($item['from']!==''&&$item['to']!==''&&$item['from']>$item['to']) throw new InvalidArgumentException('Проверьте диапазон производства.');

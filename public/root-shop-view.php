@@ -54,7 +54,8 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
       <div class="shop-step"><span>02</span><div><h3>Цена и наличие</h3><p>Информация, которую увидит покупатель.</p></div></div>
       <div class="shop-fields">
         <label>Цена в сомах<span class="shop-price-field"><input name="price" type="number" min="0" max="99999999.99" step=".01" placeholder="0,00" value="<?=sh($item['price']??'')?>"><span>сом</span></span><small>Оставьте пустым, если цену нужно уточнить.</small></label>
-        <label>Наличие<select name="stock"><?php foreach($stockLabels as $k=>$v):?><option value="<?=sh($k)?>"<?=shop_selected('stock',$k,$item)?>><?=sh($v)?></option><?php endforeach;?></select></label>
+        <label>Наличие<select name="stock" id="shopStock"><?php foreach($stockLabels as $k=>$v):?><option value="<?=sh($k)?>"<?=shop_selected('stock',$k,$item)?>><?=sh($v)?></option><?php endforeach;?></select></label>
+        <label class="shop-full shop-delivery" id="shopDeliveryField">Ориентировочный срок доставки<input type="text" name="delivery_time" id="shopDeliveryTime" maxlength="120" placeholder="Например, 10–15 рабочих дней" value="<?=sh($item['delivery_time']??'')?>"><small>Можно указать диапазон дней, недель или конкретную дату. Срок увидят покупатели.</small></label>
       </div>
     </section>
     <section class="card shop-form-card">
@@ -78,4 +79,4 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
     </section>
   </form>
 </div>
-<script src="/root-shop.js?v=1" defer></script>
+<script src="/root-shop.js?v=2" defer></script>

@@ -22,6 +22,7 @@ function render(){
   for(const [k,title] of Object.entries(labels))if(p[k].length)card.append(node('p',title+': '+p[k].join(', ')));
   if(p.notes)card.append(node('p','Совместимость: '+p.notes));
   card.append(node('span',p.price!==''?new Intl.NumberFormat('ru-KG').format(Number(p.price))+' сом':'Цена уточняется','shop-price'),node('span',({available:'В наличии',order:'Под заказ',unavailable:'Нет в наличии'})[p.stock],'shop-status'));
+  if(p.stock==='order')card.append(node('p','Срок доставки: '+(p.delivery_time||'уточняется'),'shop-delivery-time'));
   grid.append(card);
  }
  for(const b of cats.children)b.setAttribute('aria-pressed',String(b.dataset.category===category));

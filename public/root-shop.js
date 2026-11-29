@@ -1,5 +1,10 @@
 (()=>{'use strict';
 const form=document.getElementById('shop-editor');if(!form)return;
+const stock=document.getElementById('shopStock'),delivery=document.getElementById('shopDeliveryTime'),deliveryField=document.getElementById('shopDeliveryField');
+if(stock&&delivery&&deliveryField){
+ const sync=()=>{const show=stock.value==='order';deliveryField.hidden=!show;delivery.required=show;delivery.disabled=!show;};
+ stock.addEventListener('change',sync);sync();
+}
 const input=form.querySelector('input[name="photos[]"]'),status=document.getElementById('shopUploadStatus');
 const remove=[...form.querySelectorAll('input[name="remove_photos[]"]')];
 if(!input||!status)return;
