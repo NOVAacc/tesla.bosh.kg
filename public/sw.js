@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ev-map-pwa-v3';
+const CACHE_NAME = 'ev-map-pwa-v4';
 const OFFLINE = '/offline.html';
 const FAQ_API = '/api/faq.php';
-const STATIC = [OFFLINE, '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css', '/mobile-nav.js',
+const STATIC = [OFFLINE, '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=4', '/mobile-nav.js?v=4',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png', '/pwa.js', '/pwa.css'];
 
 self.addEventListener('install', event => {
@@ -57,7 +57,7 @@ self.addEventListener('fetch', event => {
 
   if (url.pathname === FAQ_API && !url.search) {
     event.respondWith(fetchPublic(new Request(FAQ_API, { credentials: 'omit', cache: 'no-cache' }), FAQ_API));
-  } else if (STATIC.includes(url.pathname) && !url.search) {
+  } else if (STATIC.includes(url.pathname + url.search)) {
     event.respondWith(fetch(request).catch(async () =>
       (await caches.match(request, { cacheName: CACHE_NAME })) ?? Response.error()));
   }

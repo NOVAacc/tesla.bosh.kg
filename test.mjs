@@ -73,7 +73,7 @@ function renderMobileNav(page){
 
 test('Mobile navigation: persistent tabs and bottom sheets are wired',()=>{
  const html=fs.readFileSync('public/index.html','utf8');
- assert.match(html,/<script src="\/mobile-nav\.js" data-page="map"><\/script>/);
+ assert.match(html,/<script src="\/mobile-nav\.js(?:\?v=\d+)?" data-page="map"><\/script>/);
  const dock=renderMobileNav('map');
  for(const tab of ['map','list','filters'])assert.match(dock,new RegExp('data-mobile-tab="'+tab+'"'));
  assert.doesNotMatch(dock,/data-mobile-tab="search"/);
