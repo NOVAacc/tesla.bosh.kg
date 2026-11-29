@@ -7,6 +7,14 @@ $dir=sys_get_temp_dir().'/shop-test-'.bin2hex(random_bytes(8));mkdir($dir,0700);
 $id=str_repeat('a',32);$second=str_repeat('b',32);$catalog=[$id=>['id'=>$id,'name'=>'Коврики','price'=>'123.45','stock'=>'available','published'=>true],$second=>['id'=>$second,'name'=>'Чехол','price'=>'','stock'=>'order','published'=>true,'delivery_time'=>'14 дней']];
 try{
  file_put_contents(shop_path(),json_encode($catalog,JSON_THROW_ON_ERROR));
+ $fixture=[['model'=>'3','vin_suffix'=>'1234','display_name'=>'Test Tesla','battery_level'=>90],['model'=>'Y','vin_suffix'=>'5678','display_name'=>'Test Tesla Y']];
+ $teslas=order_tesla_options(1,$fixture);
+ check(count($teslas)===2&&$teslas[0]['label']==='Tesla Model 3 · ••••1234 (Tesla API)','Connected Tesla checkout choices');
+ check(!isset($teslas[0]['battery_level'])&&!isset($teslas[0]['display_name']),'Only necessary vehicle identity exposed');
+ check(order_tesla_label($teslas,$teslas[0]['id'])===$teslas[0]['label'],'Tesla choice resolved on server');
+ $other=order_tesla_options(2,$fixture);
+ rejected(fn()=>order_tesla_label($teslas,$other[0]['id']),'Vehicle choice scoped to account');
+ check(order_tesla_options(1,[['model'=>'3','vin_suffix'=>'']])===[],'Invalid cached record skipped');
  check(order_money('123.45')===12345,'Exact decimal conversion');
  check(order_money('')===null,'Unknown price');
  rejected(fn()=>order_money('-1'),'Negative amount rejected');

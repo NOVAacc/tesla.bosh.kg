@@ -10,12 +10,16 @@ try{
  ev_session();$user=ev_require_user();
  if(empty($user['email_verified_at']))ev_response(403,['error'=>'verification_required','message'=>'Подтвердите почту.']);
  if($method==='GET'){
+  if(($_GET['action']??'')==='checkout')ev_response(200,['csrf'=>$_SESSION['csrf'],'tesla_vehicles'=>order_tesla_vehicles((int)$user['id'])]);
   $rows=order_owned(order_read(),(int)$user['id']);usort($rows,static fn($a,$b)=>$b['created_at']<=>$a['created_at']);
   ev_response(200,['items'=>array_map('order_customer',array_slice($rows,0,100)),'statuses'=>ORDER_STATUS,'csrf'=>$_SESSION['csrf']]);
  }
  $data=ev_input();ev_csrf($data);
- $vehicleId=$data['vehicle_id']??null;$vehicle='';
- if($vehicleId!==null){
+ $vehicleId=$data['vehicle_id']??null;$teslaId=$data['tesla_vehicle_id']??null;$vehicle='';
+ if($vehicleId!==null&&$teslaId!==null)throw new InvalidArgumentException('Выберите один автомобиль.');
+ if($teslaId!==null){
+  $vehicle=order_tesla_label(order_tesla_vehicles((int)$user['id']),$teslaId);
+ }elseif($vehicleId!==null){
   if(!is_int($vehicleId)||$vehicleId<1)throw new InvalidArgumentException('Некорректный автомобиль.');
   $query=ev_db()->prepare('SELECT make,model,model_year FROM user_vehicles WHERE id=? AND user_id=?');$query->execute([$vehicleId,$user['id']]);$car=$query->fetch();
   if(!$car)throw new InvalidArgumentException('Автомобиль не найден.');

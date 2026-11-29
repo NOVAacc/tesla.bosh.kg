@@ -3,6 +3,33 @@ declare(strict_types=1);
 require_once __DIR__.'/shop-storage.php';
 const ORDER_STATUS=['new'=>'Новый','confirmed'=>'Подтверждён','awaiting_payment'=>'Ожидает оплаты','paid'=>'Оплачен','shipping'=>'В пути','ready'=>'Готов к выдаче','completed'=>'Завершён','cancelled'=>'Отменён'];
 const ORDER_TRANSITIONS=['new'=>['confirmed','cancelled'],'confirmed'=>['awaiting_payment','cancelled'],'awaiting_payment'=>['paid','cancelled'],'paid'=>['shipping','ready','cancelled'],'shipping'=>['ready','cancelled'],'ready'=>['completed','cancelled'],'completed'=>[],'cancelled'=>[]];
+// Checkout needs only the cached Tesla identity, not telemetry or access tokens.
+function order_tesla_options(int $uid,array $vehicles):array{
+ $options=[];
+ foreach(array_slice($vehicles,0,3) as $car){
+  if(!is_array($car))continue;
+  $suffix=$car['vin_suffix']??null;
+  if(!is_string($suffix)||!preg_match('/^[A-HJ-NPR-Z0-9]{4}$/D',$suffix))continue;
+  $model=is_string($car['model']??null)?strtoupper($car['model']):'';
+  $name=is_string($car['display_name']??null)?$car['display_name']:'';
+  $title=match($model){'3','Y','S','X'=>'Tesla Model '.$model,default=>'Tesla'};
+  $key=substr(hash('sha256',json_encode([$uid,$suffix,$model,$name],JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR)),0,32);
+  $options[$key]=['id'=>$key,'label'=>$title.' · ••••'.$suffix.' (Tesla API)'];
+ }
+ return array_values($options);
+}
+function order_tesla_vehicles(int $uid):array{
+ if($uid<1||!is_file('/home/g143326/.tesla-oauth-tokens/user-'.$uid.'.json'))return [];
+ $path='/home/g143326/.tesla-vehicle-cache/user-'.$uid.'.json';
+ if(!is_file($path)||!is_readable($path))return [];
+ $cache=json_decode((string)file_get_contents($path),true);
+ return is_array($cache['vehicles']??null)?order_tesla_options($uid,$cache['vehicles']):[];
+}
+function order_tesla_label(array $options,$requested):string{
+ if(!shop_photo_valid($requested))throw new InvalidArgumentException('Некорректный автомобиль Tesla.');
+ foreach($options as $option)if(hash_equals($option['id'],$requested))return $option['label'];
+ throw new InvalidArgumentException('Подключённая Tesla больше недоступна. Обновите список автомобилей.');
+}
 function order_path():string{return dirname(shop_path()).'/.tesla-shop-orders.json';}
 function order_read():array{$p=order_path();return is_file($p)?json_decode(file_get_contents($p),true,512,JSON_THROW_ON_ERROR):[];}
 function order_atomic(callable $callback):array{

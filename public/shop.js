@@ -61,7 +61,8 @@ function renderCart(){
 }
 async function session(){
  try{
-  const r=await fetch('/api/orders.php',{cache:'no-store'});if(!r.ok)return;const d=await r.json();csrf=d.csrf;signedIn=true;
+  const r=await fetch('/api/orders.php?action=checkout',{cache:'no-store'});if(!r.ok)return;const d=await r.json();csrf=d.csrf;signedIn=true;
+  for(const car of d.tesla_vehicles||[])option($('checkoutVehicle'),'tesla:'+car.id,car.label);
   const v=await fetch('/api/account.php?action=vehicles',{cache:'no-store'});if(v.ok){const data=await v.json();for(const car of data.vehicles||[])option($('checkoutVehicle'),String(car.id),[car.make,car.model,car.model_year].filter(Boolean).join(' '))}
  }catch{}finally{if(catalog)renderCart()}
 }
@@ -72,7 +73,7 @@ form.addEventListener('submit',async e=>{
  if(!requestId)requestId=token();
  const f=form.elements;
  try{
-  const r=await fetch('/api/orders.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf,request_id:requestId,items:Object.entries(cart).map(([id,qty])=>({id,qty})),phone:f.phone.value,vehicle_id:f.vehicle_id.value?Number(f.vehicle_id.value):null,vehicle:f.vehicle.value,method:f.method.value,address:f.address.value,comment:f.comment.value})});
+  const r=await fetch('/api/orders.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf,request_id:requestId,items:Object.entries(cart).map(([id,qty])=>({id,qty})),phone:f.phone.value,vehicle_id:f.vehicle_id.value&&!f.vehicle_id.value.startsWith('tesla:')?Number(f.vehicle_id.value):null,tesla_vehicle_id:f.vehicle_id.value.startsWith('tesla:')?f.vehicle_id.value.slice(6):null,vehicle:f.vehicle.value,method:f.method.value,address:f.address.value,comment:f.comment.value})});
   const d=await r.json();if(!r.ok)throw Error(d.message||'Не удалось отправить заказ. Проверьте вход в кабинет.');
   cart={};changed();form.reset();checkoutSync();status.replaceChildren(node('span','Заказ принят! '));const link=node('a','Перейти к моим заказам');link.href='/orders.html';status.append(link);
  }catch(e){status.textContent=e.message||'Не удалось отправить заказ.'}finally{busy=false;renderCart()}
