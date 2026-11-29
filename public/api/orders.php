@@ -25,6 +25,6 @@ try{
   if(!$car)throw new InvalidArgumentException('Автомобиль не найден.');
   $vehicle=trim($car['make'].' '.$car['model'].' '.($car['model_year']??''));
  }else{$vehicle=shop_text($data,'vehicle',100);}
- $row=order_create($data,$user,$vehicle);
+ $row=order_create($data,$user,$vehicle,'order_notify');
  ev_response(201,['order'=>order_customer($row)]);
 }catch(InvalidArgumentException $e){ev_response(422,['error'=>'invalid_order','message'=>$e->getMessage()]);}catch(Throwable $e){error_log('Shop orders: '.$e->getMessage());ev_response(503,['error'=>'service_unavailable','message'=>'Не удалось обработать заказ. Попробуйте позже.']);}

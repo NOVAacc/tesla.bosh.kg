@@ -54,6 +54,7 @@ jobs:
           php -l public/api/root-analytics.php
           php -l public/api/order-storage.php
           php -l public/api/orders.php
+          php -l public/api/order-qr.php
           php -l public/root-orders-view.php
           php tests/shop-orders-test.php
           php -l public/api/shop-storage.php

@@ -13,6 +13,7 @@ async function init(){try{
  card.append(n('p','Получение: '+(o.method==='pickup'?'Самовывоз':'Доставка · '+o.address)));
  if(o.vehicle)card.append(n('p','Автомобиль: '+o.vehicle));if(o.eta)card.append(n('p','Ожидаемый срок: '+o.eta));if(o.admin_note)card.append(n('p','Комментарий магазина: '+o.admin_note));
  if(o.status==='awaiting_payment'&&o.payment_note)card.append(n('p','Инструкции по оплате: '+o.payment_note,'orders-payment'));
+ if(o.status==='awaiting_payment'&&o.has_payment_qr){const qr=n('div',undefined,'orders-qr');qr.append(n('strong','QR для оплаты'));const img=n('img');img.src='/api/order-qr.php?id='+encodeURIComponent(o.id);img.alt='QR продавца для оплаты';qr.append(img);const a=n('a','Открыть QR');a.href=img.src;a.target='_blank';a.rel='noopener';qr.append(a,n('small','Проверьте получателя и подтверждённую сумму перед оплатой.'));card.append(qr)}
  if(o.status==='new'||o.status==='confirmed')card.append(n('small','Оплачивать заказ следует только после подтверждения.'));
  list.append(card)}
  }catch{status.textContent='Не удалось загрузить заказы. Попробуйте обновить страницу.'}}
