@@ -11,7 +11,12 @@ function render(){
  grid.replaceChildren();
  for(const p of items){
   const card=node('article','','shop-card');
-  if(p.image){const img=node('img');img.src=p.image;img.alt=p.name;img.loading='lazy';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove());card.append(img)}
+  const photos=Array.isArray(p.photos)?p.photos:[];
+  if(photos.length){
+   const gallery=node('div','','shop-gallery'),img=node('img');img.alt=p.name;img.loading='lazy';img.src=photos[0];gallery.append(img);
+   if(photos.length>1){const controls=node('div','','shop-gallery-controls');photos.forEach((src,i)=>{const b=node('button',String(i+1));b.type='button';b.setAttribute('aria-label','Фото '+(i+1));b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{img.src=src;for(const btn of controls.children)btn.setAttribute('aria-pressed',String(btn===b))});controls.append(b)});gallery.append(controls)}
+   card.append(gallery);
+  }
   card.append(node('h3',p.name),node('p',p.description),node('span',p.generations.map(g=>catalog.generations[g]).join(' / '),'shop-model'));
   if(p.from||p.to)card.append(node('p','Производство: '+(p.from||'без ограничения')+' — '+(p.to||'без ограничения')));
   for(const [k,title] of Object.entries(labels))if(p[k].length)card.append(node('p',title+': '+p[k].join(', ')));

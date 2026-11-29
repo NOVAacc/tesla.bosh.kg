@@ -155,8 +155,9 @@ if ($allowed && $page==='shop') {
   require_once __DIR__.'/api/shop-storage.php';
   try {
     if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
+      if(empty($_POST)&&!empty($_SERVER['CONTENT_LENGTH'])) throw new InvalidArgumentException('Размер запроса превышает лимит сервера.');
       ev_csrf($_POST);
-      shop_save($_POST);
+      shop_save($_POST,$_FILES['photos']??[]);
       header('Location: /root?page=shop&saved=1',true,303);
       exit;
     }
@@ -175,7 +176,12 @@ if ($allowed && $page==='shop') {
   $shopEdit=is_string($_GET['edit']??null)?$_GET['edit']:'';
   if ($shopEdit!==''&&!isset($shopRows[$shopEdit])&&$shopError==='') $shopError='Товар не найден.';
   $shopItem=$shopRows[$shopEdit]??[];
-  if ($shopError!==''&&($_SERVER['REQUEST_METHOD']??'GET')==='POST') $shopItem=$_POST;
+  if ($shopError!==''&&($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
+    $shopItem=$_POST;
+    $submittedId=is_string($_POST['id']??null)?$_POST['id']:'';
+    $shopItem['photos']=shop_photo_ids($shopRows[$submittedId]??[]);
+    $shopItem['image']=$shopRows[$submittedId]['image']??'';
+  }
 }
 
 $csrf = $_SESSION['csrf'] ?? '';

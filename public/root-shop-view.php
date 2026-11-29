@@ -32,7 +32,7 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
       </article>
     <?php endforeach;?>
   </section>
-  <form method="post" action="/root?page=shop" class="shop-admin-form" id="shop-editor">
+  <form method="post" action="/root?page=shop" enctype="multipart/form-data" class="shop-admin-form" id="shop-editor">
     <input type="hidden" name="csrf" value="<?=sh($csrf)?>"><input type="hidden" name="id" value="<?=sh($item['id']??'')?>">
     <div class="shop-section-head shop-editor-head"><div><span class="shop-eyebrow">КАРТОЧКА ТОВАРА</span><h2><?=empty($item['id'])?'Новый товар':'Редактирование товара'?></h2></div><?php if(!empty($item['id'])):?><a class="shop-secondary" href="/root?page=shop#shop-editor">Новый товар</a><?php endif;?></div>
     <section class="card shop-form-card">
@@ -41,7 +41,13 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
         <label><span>Название товара <span class="shop-required">*</span></span><input name="name" maxlength="150" placeholder="Например, коврики Model 3 Highland" required value="<?=sh($item['name']??'')?>"></label>
         <label><span>Категория <span class="shop-required">*</span></span><select name="category"><?php foreach(SHOP_CATEGORIES as $k=>$v):?><option value="<?=sh($k)?>"<?=shop_selected('category',$k,$item)?>><?=sh($v)?></option><?php endforeach;?></select></label>
         <label class="shop-full">Описание<textarea name="description" maxlength="2000" rows="4" placeholder="Материал, особенности, комплектация…"><?=sh($item['description']??'')?></textarea></label>
-        <label class="shop-full">Фотография товара<input type="url" name="image" maxlength="1000" placeholder="https://…" value="<?=sh($item['image']??'')?>"><small>Прямая HTTPS-ссылка на изображение.</small></label>
+        <div class="shop-full shop-photo-field">
+          <h4>Фотографии товара</h4><p class="shop-help">До 5 изображений, каждое строго .jpg и не более 1 МБ. Первое фото — обложка.</p>
+          <?php $photos=shop_photo_ids($item); if($photos):?><div class="shop-photo-preview"><?php foreach($photos as $index=>$photo):?><div class="shop-photo-tile"><img src="<?=sh(shop_photo_url((string)$item['id'],$photo,true))?>" alt="Фото <?=($index+1)?>" loading="lazy"><span><?=$index===0?'Обложка':'Фото '.($index+1)?></span><label class="shop-choice"><input type="checkbox" name="remove_photos[]" value="<?=sh($photo)?>">Удалить</label></div><?php endforeach;?></div><?php endif;?>
+          <?php if(!empty($item['image'])&&!$photos):?><p class="shop-help">Ранее использовалась ссылка на фото. Загрузите JPG, чтобы заменить её.</p><?php endif;?>
+          <label class="shop-upload"><span class="shop-upload-icon" aria-hidden="true">＋</span><strong>Выбрать JPG-фотографии</strong><small>Можно выбрать несколько файлов одновременно</small><input type="file" name="photos[]" accept=".jpg,image/jpeg" multiple></label>
+          <p id="shopUploadStatus" class="shop-help" aria-live="polite"></p><p class="shop-help">Чтобы заменить снимки, отметьте ненужные для удаления и выберите новые. Сохранение применит изменения.</p>
+        </div>
       </div>
     </section>
     <section class="card shop-form-card">
@@ -72,3 +78,4 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
     </section>
   </form>
 </div>
+<script src="/root-shop.js?v=1" defer></script>
