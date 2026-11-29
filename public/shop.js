@@ -7,6 +7,12 @@ const labels={market:'Рынок',trim:'Комплектация',connector:'Р�
 function node(tag,text,cls){const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
 function option(select,value,label){const o=node('option',label);o.value=value;select.append(o)}
 function render(){
+ const count=[model,date,...Object.values(fields)].filter(f=>f.value).length;
+ $('categoryFilterLabel').textContent=category==='all'?'Все':catalog.categories[category];
+ $('modelFilterLabel').textContent=count?'Выбрано: '+count:'Все';
+ $('categoryFilter').classList.toggle('is-active',category!=='all');
+ $('modelFilter').classList.toggle('is-active',count>0);
+ $('resetFilters').hidden=category==='all'&&!count;
  const q=search.value.trim().toLocaleLowerCase('ru'),month=date.value;
  const items=catalog.items.filter(p=>(category==='all'||p.category===category)&&(!model.value||p.generations.includes(model.value))&&(!month||(!p.from||month>=p.from)&&(!p.to||month<=p.to))&&Object.entries(fields).every(([k,select])=>!select.value||!p[k].length||p[k].includes(select.value))&&(!q||[p.name,p.description,p.notes,catalog.categories[p.category],...p.generations.map(g=>catalog.generations[g])].join(' ').toLocaleLowerCase('ru').includes(q)));
  grid.replaceChildren();
@@ -76,7 +82,11 @@ async function init(){
   catalog=await response.json();
   for(const [k,v] of Object.entries(catalog.generations))option(model,k,v);
   for(const [k,select] of Object.entries(fields))for(const v of catalog.options[k])option(select,v,v);
-  for(const [k,v] of Object.entries({all:'Все',...catalog.categories})){const b=node('button',v,'shop-chip');b.type='button';b.dataset.category=k;b.addEventListener('click',()=>{category=k;render()});cats.append(b)}
+  for(const [k,v] of Object.entries({all:'Все',...catalog.categories})){const b=node('button',v,'shop-chip');b.type='button';b.dataset.category=k;b.addEventListener('click',()=>{category=k;render();$('categoryFilter').open=false});cats.append(b)}
+  const categoryPanel=$('categoryFilter'),modelPanel=$('modelFilter');
+  categoryPanel.addEventListener('toggle',()=>{if(categoryPanel.open)modelPanel.open=false});
+  modelPanel.addEventListener('toggle',()=>{if(modelPanel.open)categoryPanel.open=false});
+  $('resetFilters').addEventListener('click',()=>{category='all';for(const f of [model,date,...Object.values(fields)])f.value='';categoryPanel.open=false;modelPanel.open=false;render()});
   search.addEventListener('input',render);for(const f of [model,date,...Object.values(fields)])f.addEventListener('change',render);render();renderCart();
  }catch(e){$('shopCount').textContent='';$('shopEmpty').hidden=false;$('shopEmpty').textContent='Не удалось загрузить каталог. Обновите страницу.'}
 }
