@@ -6,7 +6,7 @@ header('Referrer-Policy: no-referrer');
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') ev_response(405,['error'=>'method_not_allowed']);
 ev_session();
 $returnToRoot=($_GET['return']??null)==='root';
-$returnSection=in_array($_GET['return']??null,['studio','company'],true)?$_GET['return']:null;
+$returnSection=in_array($_GET['return']??null,['studio','company','drive-confirm'],true)?$_GET['return']:null;
 $c=ev_config();
 if (empty($c['GOOGLE_CLIENT_ID']) || empty($c['GOOGLE_CLIENT_SECRET'])) {
   header('Location: '.($returnToRoot?'/root':($returnSection?'/'.$returnSection:'/account.html')).'?auth_error=not_configured',true,303); exit;

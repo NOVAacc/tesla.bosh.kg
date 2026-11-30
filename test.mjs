@@ -210,3 +210,30 @@ test('EVION production backend matches charging sessions without exposing person
 });
 
 test('More navigation exposes dedicated sections on every page',()=>{for(const page of ['map','account','faq','studio','company','shop','about']){const html=renderMobileNav(page);for(const route of ['/faq','/shop','/studio','/company','/about'])assert.ok(html.includes('href="'+route+'"'));assert.ok(html.includes('class="mobile-more"'));}const routes=fs.readFileSync('public/.htaccess','utf8');assert.match(routes,/studio\|company/);});
+
+test('BOSH Drive: QR generator supports local pairing URL', async () => {
+  const vm=await import('node:vm');
+  const fs=await import('node:fs/promises');
+  const sandbox={window:{}};
+  vm.runInNewContext(await fs.readFile('public/drive/qr.js','utf8'),sandbox);
+  const q=new sandbox.window.DriveQR(-1,1);
+  q.addData('https://tesla.bosh.kg/drive-confirm#'+'a'.repeat(64));q.make();
+  if(q.getModuleCount()<21||!q.isDark(0,0))throw Error('QR generation failed');
+});
+
+test('BOSH Drive: stale or blocked provider never appears available; filter and GPS distance', async () => {
+  const vm=await import('node:vm');
+  const fs=await import('node:fs/promises');
+  const source=await fs.readFile('public/drive/drive.js','utf8');
+  const prefix=source.split("if(!window.L)")[0];
+  const context={};
+  vm.runInNewContext(prefix+`
+    meta.spark={source:'live',updatedAt:new Date().toISOString()};
+    var device={operator:'SPARK KG',active:true,connectors:[{type:'C_CCS2',status:'AVAILABLE',available:true},{type:'GBT',status:'CHARGING'}]};
+    if(summarize(device).free!==1)throw Error('free status');
+    types=['GB/T'];if(summarize(device).state!=='busy')throw Error('connector filter');
+    types=[];device.blocked=true;if(summarize(device).state!=='unavailable')throw Error('blocked');
+    device.blocked=false;meta.spark.error='offline';if(summarize(device).state!=='unknown')throw Error('stale');
+    coords={lat:42.87,lng:74.56};if(distance({lat:42.87,lng:74.56})!==0||distance({lat:43,lng:75})<10)throw Error('distance');
+  })();`,context);
+});
