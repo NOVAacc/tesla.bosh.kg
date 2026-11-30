@@ -16,8 +16,24 @@ zoom.addEventListener('click',e=>{if(e.target===zoom)closeZoom()});
 zoom.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'&&zoomIndex>0){zoomIndex--;updateZoom()}if(e.key==='ArrowRight'&&zoomIndex<zoomPhotos.length-1){zoomIndex++;updateZoom()}});
 let leadCsrf='';let preparing=false;const leadKeys=new Map();
 function randomId(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+function whatsappIcon(){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.classList.add('shop-wa-icon');const path=document.createElementNS(ns,'path');path.setAttribute('fill','currentColor');path.setAttribute('d','M12.04 2a9.84 9.84 0 0 0-8.51 14.79L2 22l5.33-1.4A9.85 9.85 0 1 0 12.04 2Zm0 1.67a8.18 8.18 0 1 1-4.17 15.21l-.3-.18-3.16.83.84-3.08-.2-.32a8.18 8.18 0 0 1 6.99-12.46Zm-2.7 3.7c-.18-.4-.35-.41-.52-.42h-.45c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.11 3.62 2.03.88 2.44.7 2.88.66.44-.04 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28l-1.73-.82c-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1.01-.37-1.92-1.19-.71-.63-1.19-1.42-1.33-1.66-.14-.24-.02-.37.1-.49.11-.11.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42l-.7-1.68Z');svg.append(path);return svg}
+function setWhatsAppLabel(button,label){button.replaceChildren(whatsappIcon(),node('span',label))}
+const confirmation=$('shopOrderConfirm'),confirmYes=$('shopConfirmYes'),confirmNo=$('shopConfirmNo'),confirmError=$('shopConfirmError');let pendingOrder=null;
+function askOrder(product,button){
+ if(preparing||confirmation.open)return;
+ if(typeof confirmation.showModal!=='function'){if(window.confirm('Заказать «'+product.name+'» и перейти в WhatsApp?'))requestLead(product,button);return}
+ pendingOrder={product,button};$('shopConfirmProduct').textContent=product.name;
+ $('shopConfirmPrice').textContent=product.price!==''?new Intl.NumberFormat('ru-KG').format(Number(product.price))+' сом':'Цена уточняется';
+ confirmError.textContent='';confirmation.showModal();
+}
+function dismissConfirmation(){if(preparing)return;confirmation.close();pendingOrder=null}
+confirmNo.addEventListener('click',dismissConfirmation);
+confirmation.addEventListener('cancel',e=>{if(preparing)e.preventDefault();else pendingOrder=null});
+confirmation.addEventListener('click',e=>{if(e.target===confirmation)dismissConfirmation()});
+confirmYes.addEventListener('click',()=>{if(pendingOrder&&!preparing)requestLead(pendingOrder.product,pendingOrder.button)});
+setWhatsAppLabel(confirmYes,'Перейти в WhatsApp');
 async function requestLead(product,button){
- if(preparing)return;preparing=true;button.disabled=true;button.textContent='Открываем WhatsApp…';
+ if(preparing)return;preparing=true;button.disabled=true;confirmYes.disabled=true;confirmNo.disabled=true;confirmError.textContent='';$('shopLeadStatus').textContent='';setWhatsAppLabel(button,'Открываем WhatsApp…');setWhatsAppLabel(confirmYes,'Открываем…');
  const generation=model.value;const key=product.id+':'+generation;
  try{
   if(!leadCsrf){const r=await fetch('/api/shop-lead.php',{cache:'no-store'});if(!r.ok)throw Error('Не удалось подготовить заявку.');leadCsrf=(await r.json()).csrf}
@@ -25,9 +41,9 @@ async function requestLead(product,button){
   const r=await fetch('/api/shop-lead.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({csrf:leadCsrf,product_id:product.id,generation,request_id:leadKeys.get(key)})});
   const d=await r.json();if(!r.ok)throw Error(d.message||'Не удалось зарегистрировать заявку.');
   const url=new URL(d.url);if(url.origin!=='https://wa.me')throw Error('Не удалось открыть WhatsApp.');
-  location.assign(url.href);
- }catch(e){$('shopLeadStatus').textContent=e.message||'Не удалось зарегистрировать заявку.';leadCsrf='';}
- finally{preparing=false;button.disabled=false;button.textContent='Заказать'}
+  if(confirmation.open)confirmation.close();pendingOrder=null;location.assign(url.href);
+ }catch(e){const message=e.message||'Не удалось зарегистрировать заявку.';if(confirmation.open)confirmError.textContent=message;else $('shopLeadStatus').textContent=message;leadCsrf='';}
+ finally{preparing=false;button.disabled=false;confirmYes.disabled=false;confirmNo.disabled=false;setWhatsAppLabel(button,'Заказать');setWhatsAppLabel(confirmYes,'Перейти в WhatsApp')}
 }
 function render(){
  const count=[model,date,...Object.values(fields)].filter(f=>f.value).length;
@@ -59,7 +75,7 @@ function render(){
   if(p.stock==='unavailable'||!phone){
    const buy=node('button',p.stock==='unavailable'?'Нет в наличии':'Контакт не указан','shop-buy');buy.type='button';buy.disabled=true;card.append(buy);
   }else{
-   const buy=node('button','Заказать','shop-buy shop-buy-whatsapp');buy.type='button';buy.setAttribute('aria-label','Заказать '+p.name+' в WhatsApp');buy.addEventListener('click',()=>requestLead(p,buy));card.append(buy);
+   const buy=node('button','Заказать','shop-buy shop-buy-whatsapp');buy.type='button';buy.setAttribute('aria-label','Заказать '+p.name+' в WhatsApp');setWhatsAppLabel(buy,'Заказать');buy.addEventListener('click',()=>askOrder(p,buy));card.append(buy);
   }
   grid.append(card);
  }
