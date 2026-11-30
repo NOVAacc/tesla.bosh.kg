@@ -38,10 +38,10 @@ http.createServer(async(req,res)=>{
   if(url.pathname==='/api/health') return send(res,200,Object.fromEntries(
     Object.entries(cache).map(([name,{at,error,source}])=>[name,{at,error,source}])
   ));
-  const p=url.pathname==='/'?'index.html':url.pathname.slice(1);
-  if(!['index.html','map-config.js'].includes(p)) return send(res,404,{error:'not found'});
+  const p=url.pathname==='/'?'index.html':['/drive','/drive/'].includes(url.pathname)?'drive/index.html':['/drive-confirm','/drive-confirm/'].includes(url.pathname)?'drive/confirm.html':url.pathname.slice(1);
+  if(!['index.html','map-config.js','drive/index.html','drive/confirm.html','drive/drive.css','drive/drive.js','drive/confirm.js','drive/qr.js'].includes(p)) return send(res,404,{error:'not found'});
   const content=await fs.readFile(path.join(root,'public',p));
-  const type=p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':'text/plain';
+  const type=p.endsWith('.html')?'text/html; charset=utf-8':p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':'text/plain';
   res.writeHead(200,{'content-type':type});res.end(content);
  }catch(e){ if(e.code==='ENOENT')send(res,404,{error:'not found'});else send(res,500,{error:'internal server error'})}
 }).listen(PORT,()=>console.log('Общая карта: http://localhost:'+PORT));

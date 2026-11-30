@@ -24,6 +24,9 @@ jobs:
           node-version: '22'
       - run: npm test
       - run: |
+          node --check public/drive/drive.js
+          node --check public/drive/confirm.js
+          node --check public/drive/qr.js
           node --check public/orders.js
           node --check public/shop.js
           node --check public/root-shop.js
@@ -65,6 +68,7 @@ jobs:
           php -l public/root.php
           php -l public/api/google-start.php
           php -l public/api/google-callback.php
+          php -l public/api/drive.php
           php -l public/api/tesla.php
           php -l public/api/donation.php
           php -l public/api/donation-storage.php
@@ -107,6 +111,8 @@ jobs:
           published="$(mktemp)"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/?deploy=$GITHUB_SHA" -o "$published"
           cmp public/index.html "$published"
+          curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/drive/?deploy=$GITHUB_SHA" -o "$published"
+          cmp public/drive/index.html "$published"
           for asset in orders.html orders.js orders.css shop-orders.css shop.html shop.js root-shop.css root-shop.js account.html tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js pwa.css offline.html icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
             curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/$asset?deploy=$GITHUB_SHA" -o "$published"
             cmp "public/$asset" "$published"

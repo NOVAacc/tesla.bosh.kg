@@ -37,7 +37,7 @@ unset($_SESSION['google_oauth']); // Single-use OAuth state; replay cannot sign 
 if (!is_array($pending)||time()-(int)($pending['created']??0)>600||time()<(int)($pending['created']??0)
     ||!isset($_GET['state'])||!is_string($_GET['state'])||!hash_equals((string)$pending['state'],$_GET['state'])) oauth_fail('expired');
 $returnToRoot=($pending['returnToRoot']??false)===true;
-$returnSection=in_array($pending['returnSection']??null,['studio','company'],true)?$pending['returnSection']:null;
+$returnSection=in_array($pending['returnSection']??null,['studio','company','drive-confirm'],true)?$pending['returnSection']:null;
 if (isset($_GET['error'])) oauth_fail('cancelled');
 $code=$_GET['code']??null;
 if (!is_string($code)||$code===''||strlen($code)>4096) oauth_fail('invalid_response');

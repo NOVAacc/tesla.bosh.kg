@@ -68,12 +68,13 @@ function tesla_request(string $url,array $fields,?string $bearer=null): array {
   return [$status,is_array($json)?$json:[]];
 }
 function tesla_redirect(string $code): never {
-  header('Location: /account.html?tesla_result='.rawurlencode($code),true,303); exit;
+  $path=!empty($GLOBALS['tesla_drive_return'])?'/drive/':'/account.html';
+  header('Location: '.$path.'?tesla_result='.rawurlencode($code),true,303); exit;
 }
 try {
   $method=$_SERVER['REQUEST_METHOD']??'';
   $incoming=$_GET['action']??'status';
-  if (!(($method==='GET' && $incoming!=='disconnect') || ($method==='POST' && in_array($incoming,['disconnect','connectors'],true)))) ev_response(405,['error'=>'method_not_allowed']);
+  if (!(($method==='GET' && $incoming!=='disconnect') || ($method==='POST' && in_array($incoming,['disconnect','connectors','drive_navigate'],true)))) ev_response(405,['error'=>'method_not_allowed']);
   ev_session();
   $u=ev_user();
   if (!$u) {
@@ -128,12 +129,13 @@ try {
     ev_response(200,['ok'=>true,'disconnected'=>true,'tesla_revoke_required'=>true]);
   }
   if ($action==='start') {
+    $drive=($_GET['drive']??'')==='1';
     $state=bin2hex(random_bytes(32));
-    $_SESSION['tesla_oauth']=['state'=>$state,'uid'=>(int)$u['id'],'created'=>time()];
+    $_SESSION['tesla_oauth']=['state'=>$state,'uid'=>(int)$u['id'],'created'=>time(),'drive'=>$drive];
     $params=[
       'response_type'=>'code','client_id'=>$cfg['TESLA_CLIENT_ID'],
       'redirect_uri'=>TESLA_CALLBACK,
-      'scope'=>'openid offline_access vehicle_device_data',
+      'scope'=>'openid offline_access vehicle_device_data'.($drive?' vehicle_cmds':''),
       'state'=>$state
     ];
     header('Location: https://auth.tesla.com/oauth2/v3/authorize?'.http_build_query($params,'','&',PHP_QUERY_RFC3986),true,302);
@@ -141,6 +143,7 @@ try {
   }
   if ($action==='callback' || str_starts_with($_SERVER['REQUEST_URI']??'','/auth/tesla/callback')) {
     $pending=$_SESSION['tesla_oauth']??null; unset($_SESSION['tesla_oauth']);
+    $GLOBALS['tesla_drive_return']=!empty($pending['drive']);
     if (!is_array($pending)||!is_string($_GET['state']??null)
         ||!hash_equals((string)($pending['state']??''),$_GET['state'])
         ||(int)$pending['uid']!==(int)$u['id']
@@ -155,8 +158,58 @@ try {
     ]);
     if ($status!==200||!is_string($tokens['access_token']??null)) tesla_redirect('token_failed');
     $tokens['expires_at']=time()+max(60,(int)($tokens['expires_in']??3600));
+    $tokens['drive_authorized']=in_array('vehicle_cmds',explode(' ',(string)($tokens['scope']??'')),true);
     tesla_store((int)$u['id'],$tokens,$cfg);
     tesla_redirect('connected');
+  }
+  if (in_array($action,['drive_vehicles','drive_navigate'],true)) {
+    if ($action==='drive_navigate') {
+      if ($method!=='POST') ev_response(405,['error'=>'method_not_allowed']);
+      $input=ev_input(); ev_csrf($input);
+      $vin=$input['vin']??null; $lat=$input['lat']??null; $lng=$input['lng']??null;
+      if (!is_string($vin)||!preg_match('/^[A-HJ-NPR-Z0-9]{17}$/D',$vin)||!(is_int($lat)||is_float($lat))||!(is_int($lng)||is_float($lng))||abs($lat)>90||abs($lng)>180) ev_response(422,['error'=>'invalid_destination']);
+      if (time()-(int)($_SESSION['drive_last_command']??0)<15) ev_response(429,['error'=>'wait_before_retry']);
+    }
+    $uid=(int)$u['id'];
+    $cacheDir='/home/g143326/.tesla-vehicle-cache';
+    if (!is_dir($cacheDir)&&!@mkdir($cacheDir,0700)&&!is_dir($cacheDir)) throw new RuntimeException('Tesla cache unavailable');
+    $lock=fopen($cacheDir.'/user-'.$uid.'.json.lock','c');
+    if (!$lock||!flock($lock,LOCK_EX)) throw new RuntimeException('Tesla lock unavailable');
+    $tokens=tesla_load($uid,$cfg);
+    if (!$tokens||empty($tokens['drive_authorized'])) {
+      if ($action==='drive_navigate') ev_response(403,['error'=>'reauthorize_tesla']);
+      ev_response(200,['authorized'=>false,'vehicles'=>[]]);
+    }
+    if (($tokens['expires_at']??0)<time()+120) {
+      [$status,$next]=tesla_request('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token',[
+        'grant_type'=>'refresh_token','client_id'=>$cfg['TESLA_CLIENT_ID'],'client_secret'=>$cfg['TESLA_CLIENT_SECRET'],
+        'refresh_token'=>$tokens['refresh_token']??'','audience'=>TESLA_AUDIENCE
+      ]);
+      if ($status!==200||empty($next['access_token'])) ev_response(409,['error'=>'reauthorize_tesla']);
+      $tokens=array_merge($tokens,$next);
+      $tokens['expires_at']=time()+max(60,(int)($next['expires_in']??3600));
+      tesla_store($uid,$tokens,$cfg);
+    }
+    // Always verify the vehicle belongs to the current Tesla account.
+    [$status,$body]=tesla_request(TESLA_AUDIENCE.'/api/1/vehicles',[],(string)$tokens['access_token']);
+    if ($status!==200) ev_response(502,['error'=>'vehicle_list_unavailable']);
+    $vehicles=[];
+    foreach ($body['response']??[] as $vehicle) {
+      $v=$vehicle['vin']??'';
+      if (is_string($v)&&preg_match('/^[A-HJ-NPR-Z0-9]{17}$/D',$v)) $vehicles[]=['vin'=>$v,'suffix'=>substr($v,-4),'name'=>(string)($vehicle['display_name']??'Tesla')];
+    }
+    if ($action==='drive_vehicles') ev_response(200,['authorized'=>true,'vehicles'=>$vehicles]);
+    if (!in_array($vin,array_column($vehicles,'vin'),true)) ev_response(403,['error'=>'vehicle_not_owned']);
+    $_SESSION['drive_last_command']=time();
+    // Only the navigation command is exposed; no wake-up or vehicle-control commands.
+    $ch=curl_init(TESLA_AUDIENCE.'/api/1/vehicles/'.rawurlencode($vin).'/command/navigation_gps_request');
+    curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode(['lat'=>$lat,'lon'=>$lng,'order'=>0],JSON_THROW_ON_ERROR),
+      CURLOPT_HTTPHEADER=>['Content-Type: application/json','Accept: application/json','Authorization: Bearer '.$tokens['access_token']],
+      CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>6,CURLOPT_TIMEOUT=>18,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_FOLLOWLOCATION=>false]);
+    $raw=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+    $result=is_string($raw)?json_decode($raw,true):null;
+    if ($http!==200||($result['response']['result']??false)!==true) ev_response(502,['error'=>'navigation_rejected']);
+    ev_response(200,['ok'=>true]);
   }
   if ($action==='status') {
     $tokens=tesla_load((int)$u['id'],$cfg);

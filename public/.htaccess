@@ -1,5 +1,7 @@
 DirectoryIndex index.html
 RewriteEngine On
+RewriteRule ^drive-confirm/?$ drive/confirm.html [L]
+RewriteRule ^drive/?$ drive/index.html [L]
 RewriteRule ^auth/tesla/callback/?$ api/tesla.php?action=callback [QSA,L]
 RewriteRule ^root/?$ root.php [L]
 RewriteRule ^faq/?$ faq.html [L]
