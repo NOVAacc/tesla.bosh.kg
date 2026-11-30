@@ -261,6 +261,10 @@ html[data-theme=dark] .brand h1 b{color:#f4ce46}html[data-theme=dark] .nearby-pi
 html[data-theme=dark] :is(.port,.station-charge){background:#282d35;color:#edf0f5}
 html[data-theme=dark] :is(.donation-card,.donation-total-value,.donation-card .donation-close){color:#edf0f5}html[data-theme=dark] .donation-card{background:#1b1e24;border-color:#343943}html[data-theme=dark] .donation-card .donation-totals{background:#282d35}html[data-theme=dark] :is(.donation-total-label,.donation-total-date){color:#b6c1cf}
 html[data-theme=dark] #filterSheet{color:#edf0f5;background:#1b1e24}html[data-theme=dark] #filterSheet :is(.filter-group,.control,.connector-card,.chip,.filter-row){color:#edf0f5;background:#282d35;border-color:#414852}html[data-theme=dark] #filterSheet .connector-card[aria-pressed=true]{border-color:#f4ce46}html[data-theme=dark] #filterSheet .filter-networks .chip[aria-pressed=true]{background:var(--network-color);color:#fff}
+
+/* Drive-style station list, shared by desktop and mobile. */
+.nearby-entry{margin-bottom:9px}.nearby-card{border-radius:12px;padding:14px 58px 14px 14px;box-shadow:none;transition:border-color .15s}.nearby-card-title,.nearby-card-address,.nearby-card-connectors,.nearby-card-charge{display:block}.nearby-card-title{font-size:18px;font-weight:750}.nearby-card-address,.nearby-card-connectors{font-size:14px;line-height:1.35;margin:5px 0;color:#64748b}.nearby-card-line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:15px}.nearby-card-status{font-weight:650}.nearby-card-status.available{color:#087b49}.nearby-card-status.occupied,.nearby-card-charge{color:#a15a00}.nearby-card-status.faulted{color:#ba303b}.nearby-card-status.unknown{color:#64748b}.nearby-card-distance{background:transparent!important;color:inherit!important;padding:0;font-size:15px;font-weight:500;white-space:nowrap}.nearby-card-charge{font-size:15px;font-weight:650;margin-top:6px}.nearby-card:hover,.nearby-card:focus-visible{border-color:#b8860b}.nearby-entry .station-favorite-button{width:38px;height:38px;right:10px}
+html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color:#edf0f5}html[data-theme=dark] .nearby-card:hover,html[data-theme=dark] .nearby-card:focus-visible{border-color:#f4ce46}html[data-theme=dark] :is(.nearby-card-address,.nearby-card-connectors,.nearby-card-status.unknown){color:#b7c0ce}html[data-theme=dark] .nearby-card-status.available{color:#54df9a}html[data-theme=dark] :is(.nearby-card-status.occupied,.nearby-card-charge){color:#ffb04e}html[data-theme=dark] .nearby-card-status.faulted{color:#ed737c}
 </style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/pwa.js" defer></script><script src="/analytics.js?v=1" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
   <p></p>
@@ -276,7 +280,7 @@ html[data-theme=dark] #filterSheet{color:#edf0f5;background:#1b1e24}html[data-th
   </div>
 </aside>
 <script type="module" src="/donation.js?v=3"></script>
-<div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>TESLA.<b>BOSH</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/shop">Магазин</a><a class="chip" href="/studio">Студия</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/drive">DRIVE</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
+<div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>TESLA.<b>BOSH</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/shop">Магазин</a><a class="chip" href="/studio">Студия</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
 <div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button></div>
 </div><div class="divider"></div><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу">
@@ -869,24 +873,25 @@ function renderStationList(){
  const entries=nearbySortedStations();
  if(!entries.length){const empty=document.createElement('p');empty.className='nearby-empty';empty.textContent='По выбранным фильтрам станции не найдены';container.append(empty);return}
  for(const site of entries){
-   const ports=flatten(site),availability=stationAvailability(site);
-   const types=[...new Set(ports.map(x=>type(x.connector)).filter(Boolean))].slice(0,3);
+   const ports=relevantPorts(site),availability=stationAvailability(site);
+   const types=[...new Set(ports.map(x=>type(x.connector)).filter(Boolean))];
    const entry=document.createElement('article');entry.className='nearby-entry';
    const card=document.createElement('button');card.type='button';card.className='nearby-card';
-   const head=document.createElement('div');head.className='nearby-card-head';
-   const title=document.createElement('span');title.className='nearby-card-title';title.textContent=site.name;
-   head.append(title);
-   if(userCoords){
-     const km=distanceKm(userCoords,site),distance=document.createElement('span');
-     distance.className='nearby-card-distance';distance.textContent=km<1?Math.round(km*1000)+' м':km.toLocaleString('ru-RU',{maximumFractionDigits:1})+' км';
-     head.append(distance);
-   }
-   const address=document.createElement('div');address.className='nearby-card-address';address.textContent=(site.address||'Адрес не указан')+' · '+site.operator;
-   const footer=document.createElement('div');footer.className='nearby-card-foot';
-   const freeTag=document.createElement('span');freeTag.className='nearby-pill '+(availability.kind==='available'?'free':availability.kind==='occupied'?'busy':'');freeTag.textContent=availabilityText(availability);
-   footer.append(freeTag);
-   for(const v of types){const tag=document.createElement('span');tag.className='nearby-pill';tag.textContent=v;footer.append(tag)}
-   card.append(head,address,footer);
+   const title=document.createElement('strong');title.className='nearby-card-title';title.textContent=site.name||site.operator;
+   const address=document.createElement('small');address.className='nearby-card-address';address.textContent=site.operator+' · '+(site.address||'Адрес не указан');
+   const line=document.createElement('div');line.className='nearby-card-line';
+   const status=document.createElement('span');status.className='nearby-card-status '+availability.kind;
+   status.textContent=availability.kind==='available'?availability.free+' свободно из '+availability.total:availability.kind==='occupied'?'Занята':availability.kind==='faulted'?'Недоступна':'Нет актуальных данных';
+   const distance=document.createElement('span');distance.className='nearby-card-distance';distance.textContent=userCoords?distanceKm(userCoords,site).toFixed(1)+' км':'—';
+   line.append(status,distance);
+   const connectors=document.createElement('small');connectors.className='nearby-card-connectors';connectors.textContent=types.join(' · ');
+   card.append(title,address,line,connectors);
+   const providerKey={'SPARK KG':'spark','Charge24':'charge24','WeWay':'weway','EVION':'evion','TazaTok':'tazatok'}[site.operator];
+   const provider=meta[providerKey];
+   const fresh=provider?.source==='live'&&!provider.error&&provider.updatedAt&&Date.now()-Date.parse(provider.updatedAt)<360000;
+   if(!fresh){status.className='nearby-card-status unknown';status.textContent='Нет актуальных данных'}
+   const charging=fresh?ports.filter(p=>!p.connector.pending).map(p=>({type:type(p.connector)||'Разъём',percentage:chargingPercentage(p.connector,connectorStatus(p))})).filter(p=>p.percentage!==null):[];
+   if(charging.length){const charge=document.createElement('span');charge.className='nearby-card-charge';charge.textContent='⚡ Заряд: '+charging.map(p=>p.type+' '+Math.round(p.percentage)+'%').join(' · ');card.append(charge)}
    card.addEventListener('click',()=>{
      if(mobileMQ.matches)openStationPanel(site);
      else{setChargingLayer(true);const markerRef=visibleMarkers.get(site.id);map.setView([site.lat,site.lng],Math.max(map.getZoom(),15));if(markerRef)markerRef.openPopup()}
@@ -908,6 +913,7 @@ function setListMode(enabled){
  for(const tab of document.querySelectorAll('[data-mobile-tab]')){
    if(tab.dataset.mobileTab==='list'||tab.dataset.mobileTab==='map')tab.setAttribute('aria-pressed',String(tab.dataset.mobileTab===(listMode?'list':'map')));
  }
+ setTimeout(()=>map.invalidateSize({pan:false}),60);
  if(listMode){
     window.evTrack?.('list_open');
     renderStationList();
@@ -1140,6 +1146,7 @@ map.on('click',()=>{if(mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);
 setupMapLayers();
 syncMobileLayout();
+if(!mobileMQ.matches)setListMode(true);
 function measureToolbar(){document.documentElement.style.setProperty('--toolbar-height',Math.ceil(document.querySelector('.toolbar').getBoundingClientRect().height)+'px')}
 measureToolbar();window.addEventListener('resize',measureToolbar);
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});measureToolbar()});observer.observe($('map'));observer.observe(document.querySelector('.toolbar'))}
