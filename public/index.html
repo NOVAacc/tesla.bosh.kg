@@ -265,6 +265,24 @@ html[data-theme=dark] #filterSheet{color:#edf0f5;background:#1b1e24}html[data-th
 /* Drive-style station list, shared by desktop and mobile. */
 .nearby-entry{margin-bottom:9px}.nearby-card{border-radius:12px;padding:14px 58px 14px 14px;box-shadow:none;transition:border-color .15s}.nearby-card-title,.nearby-card-address,.nearby-card-connectors,.nearby-card-charge{display:block}.nearby-card-title{font-size:18px;font-weight:750}.nearby-card-address,.nearby-card-connectors{font-size:14px;line-height:1.35;margin:5px 0;color:#64748b}.nearby-card-line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:15px}.nearby-card-status{font-weight:650}.nearby-card-status.available{color:#087b49}.nearby-card-status.occupied,.nearby-card-charge{color:#a15a00}.nearby-card-status.faulted{color:#ba303b}.nearby-card-status.unknown{color:#64748b}.nearby-card-distance{background:transparent!important;color:inherit!important;padding:0;font-size:15px;font-weight:500;white-space:nowrap}.nearby-card-charge{font-size:15px;font-weight:650;margin-top:6px}.nearby-card:hover,.nearby-card:focus-visible{border-color:#b8860b}.nearby-entry .station-favorite-button{width:38px;height:38px;right:10px}
 html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color:#edf0f5}html[data-theme=dark] .nearby-card:hover,html[data-theme=dark] .nearby-card:focus-visible{border-color:#f4ce46}html[data-theme=dark] :is(.nearby-card-address,.nearby-card-connectors,.nearby-card-status.unknown){color:#b7c0ce}html[data-theme=dark] .nearby-card-status.available{color:#54df9a}html[data-theme=dark] :is(.nearby-card-status.occupied,.nearby-card-charge){color:#ffb04e}html[data-theme=dark] .nearby-card-status.faulted{color:#ed737c}
+
+/* Large DRIVE-style charging-station card on wide screens. */
+.station-panel-actions{display:none}
+@media(min-width:851px){
+ .station-panel{display:flex;flex-direction:column;position:absolute;right:76px;bottom:24px;width:min(690px,calc(100% - 100px));max-height:min(82%,740px);min-height:0;z-index:930;background:#fff;color:#1b2430;border:1px solid #dce2e9;border-radius:20px;box-shadow:0 8px 32px #0005;visibility:hidden;opacity:0;transform:translateY(10px);pointer-events:none;transition:transform .18s ease,opacity .18s ease,visibility .18s}
+ .main:has(.station-list-view.is-open) .station-panel{width:min(690px,calc(100% - var(--drive-sidebar) - 100px))}
+ .station-panel.is-open{visibility:visible;opacity:1;transform:none;pointer-events:auto}
+ .station-panel .station-grip{display:none}
+ .station-panel-header{padding:19px 22px 16px;flex-shrink:0;border-bottom:1px solid #dce2e9}
+ .station-headings{min-width:0}.station-operator{font-size:14px;letter-spacing:.07em}.station-name{font-size:26px;line-height:1.18;overflow-wrap:anywhere}.station-address{font-size:17px;line-height:1.4}.station-dismiss{width:48px;height:48px;font-size:30px;cursor:pointer}
+ .station-panel .station-favorite-button{width:48px;height:48px;font-size:28px}
+ .station-panel-body{min-height:0;flex:1;overflow-y:auto;padding:18px 22px 12px}.station-summary{font-size:17px;line-height:1.45;flex-wrap:wrap;padding-bottom:16px}.station-summary .availability-icon{width:22px;height:22px}
+ .station-device-title{font-size:18px;line-height:1.35}.station-power{font-size:15px;white-space:normal;text-align:right}.station-port{padding:15px;margin-bottom:10px;border-radius:14px}.station-plug{font-size:19px}.station-status{font-size:15px;white-space:normal;text-align:right;padding:7px 10px}.station-port-price,.station-charge-label,.station-unavailable,.station-detail-note{font-size:15px;line-height:1.4}
+ .station-percent{font-size:36px}.station-charge{padding:12px}.station-report-link{font-size:15px;min-height:46px}.station-panel-actions{display:block;flex-shrink:0;padding:12px 22px;border-top:1px solid #dce2e9}.station-panel-actions .drive-nav-button{font-size:18px;min-height:52px;margin:0}.station-mobile-navigation{display:none}
+ .main:has(.station-panel.is-open) .status{display:none}
+ html[data-theme=dark] :is(.station-panel-header,.station-panel-actions){border-color:#414852}
+}
+@media(prefers-reduced-motion:reduce){.station-panel{transition:none}}
 </style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/pwa.js" defer></script><script src="/analytics.js?v=1" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
   <p></p>
@@ -316,7 +334,7 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
   <span class="map-loading-spinner" id="mapLoadingSpinner" aria-hidden="true"></span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в BOSH Drive</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
@@ -769,8 +787,10 @@ function enrichSparkPopup(event,site){
 function stationPanelMarkup(site){
   const availability=stationAvailability(site);
   let html=`<div class="station-summary"><span>${availabilityIcon(availability.kind)}${esc(availabilityText(availability))}</span>${connectorFilterActive()?'<span>По выбранным разъёмам</span>':''}</div>`;
+  if(site.restricted)html+='<p class="station-detail-note">Ограниченный доступ к станции</p>';
   for(const d of site.devices||[site]){
-    html+=`<section class="station-device"><div class="station-device-title"><span>${esc(d.name)}</span><span class="station-power">${power(d)??'—'} кВт</span></div>`;
+    const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
+    html+=`<section class="station-device"><div class="station-device-title"><span>${esc(d.name||site.name)}</span><span class="station-power">${esc(current(d)||'')} ${power(d)??'—'} кВт${!active(d)?' · неактивна':''}</span></div>${unresolvedTypes.length?'<p class="station-unavailable">На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</p>':''}`;
     for(const c of d.connectors||[]){
       const status=connectorStatus({device:d,connector:c}),pct=chargingPercentage(c,status);
       const price=tariffText(c.tariff);
@@ -791,7 +811,7 @@ function stationPanelMarkup(site){
     html+='</section>';
   }
   if(site.detailError)html+=`<div class="station-detail-note">${esc(site.detailError)}</div>`;
-  html+=driveNavigationButton(site)+stationCommentsButton(site);
+  html+='<div class="station-mobile-navigation">'+driveNavigationButton(site)+'</div>'+stationCommentsButton(site);
   return html;
 }
 let selectedStation=null,stopSelectedDetails=null;
@@ -802,6 +822,7 @@ function renderStationPanel(){
  $('stationAddress').textContent=selectedStation.address||'Адрес не указан';
  const body=$('stationPanelBody'),scroll=body.scrollTop;
  body.innerHTML=stationPanelMarkup(selectedStation);
+ $('stationPanelActions').innerHTML=driveNavigationButton(selectedStation);
  body.scrollTop=scroll;
 }
 function closeStationPanel(){
@@ -811,7 +832,6 @@ function closeStationPanel(){
  $('stationPanel').setAttribute('aria-hidden','true');
 }
 function openStationPanel(site){
- if(!mobileMQ.matches)return;
   window.evTrack?.('station_open');
  closeStationPanel();
  closeSheet();
@@ -824,7 +844,7 @@ function openStationPanel(site){
  $('stationPanelBody').scrollTop=0;
  $('stationPanel').classList.add('is-open');
  $('stationPanel').setAttribute('aria-hidden','false');
- stopSelectedDetails=startSparkDetails(site,()=>selectedStation===site&&mobileMQ.matches,renderStationPanel);
+ stopSelectedDetails=startSparkDetails(site,()=>selectedStation===site,renderStationPanel);
 }
 
 
@@ -894,7 +914,7 @@ function renderStationList(){
    if(charging.length){const charge=document.createElement('span');charge.className='nearby-card-charge';charge.textContent='⚡ Заряд: '+charging.map(p=>p.type+' '+Math.round(p.percentage)+'%').join(' · ');card.append(charge)}
    card.addEventListener('click',()=>{
      if(mobileMQ.matches)openStationPanel(site);
-     else{setChargingLayer(true);const markerRef=visibleMarkers.get(site.id);map.setView([site.lat,site.lng],Math.max(map.getZoom(),15));if(markerRef)markerRef.openPopup()}
+     else{setChargingLayer(true);map.setView([site.lat,site.lng],Math.max(map.getZoom(),15));openStationPanel(site)}
    });
    const actions=document.createElement('div');
    actions.innerHTML=`${favoriteButton(site.id)}<div class="station-favorite-message" data-favorite-status="${esc(site.id)}" role="status">${favoriteNotice(site.id)}</div>`;
@@ -922,7 +942,7 @@ function setListMode(enabled){
 }
 
 const visibleMarkers=new Map();
-function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.bindPopup(()=>popup(s),{maxHeight:350,maxWidth:350}).on('popupopen',event=>{window.evTrack?.('station_open');enrichSparkPopup(event,s)})}visibleMarkers.set(s.id,markerRef)}updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}`}
+function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}`}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
@@ -948,7 +968,7 @@ async function refresh(){
   message.textContent='Загружаем зарядные станции…';
  }
  old.textContent=firstLoad?'Загрузка станций…':'Обновление данных…';
- try{const r=await fetch('/api/stations?view=map');if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const popupId=[...visibleMarkers].find(([,m])=>m.isPopupOpen())?.[0];draw();if(openId&&mobileMQ.matches){const site=stations.find(s=>s.id===openId&&matches(s));if(site)openStationPanel(site)}else if(popupId&&!mobileMQ.matches){visibleMarkers.get(popupId)?.openPopup()}old.innerHTML=[
+ try{const r=await fetch('/api/stations?view=map');if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&matches(s));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
   providerStatus('SPARK',meta.spark),
   providerStatus('Charge24',meta.charge24),
   providerStatus('WeWay',meta.weway),
@@ -1089,7 +1109,7 @@ function updateSearchResults(){
    const details=document.createElement('span'),name=document.createElement('b'),address=document.createElement('small');
    name.textContent=station.name;address.textContent=station.address||station.operator;details.append(name,address);
    btn.append(details);const arrow=document.createElement('span');arrow.textContent='›';btn.append(arrow);
-   btn.onclick=()=>{closeSheet();setChargingLayer(true);const mark=visibleMarkers.get(station.id);map.setView([station.lat,station.lng],Math.max(map.getZoom(),15),{animate:true});if(mobileMQ.matches){setListMode(false);openStationPanel(station)}else if(mark)mark.openPopup()};
+   btn.onclick=()=>{closeSheet();setChargingLayer(true);const mark=visibleMarkers.get(station.id);map.setView([station.lat,station.lng],Math.max(map.getZoom(),15),{animate:true});if(mobileMQ.matches){setListMode(false);openStationPanel(station)}else openStationPanel(station)};
    wrap.append(btn);
  }
 }
@@ -1143,6 +1163,7 @@ $('mapGps').addEventListener('click',()=>requestLocation(true));
 $('mapLoadingRetry').addEventListener('click',()=>refresh());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open){if(activeSheet)closeSheet();else closeStationPanel()}});
 map.on('click',()=>{if(mobileMQ.matches&&selectedStation)closeStationPanel()});
+map.on('click',()=>{if(!mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);
 setupMapLayers();
 syncMobileLayout();
