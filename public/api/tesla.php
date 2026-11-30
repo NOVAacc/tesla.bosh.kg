@@ -67,6 +67,38 @@ function tesla_request(string $url,array $fields,?string $bearer=null): array {
   $json=json_decode($body,true);
   return [$status,is_array($json)?$json:[]];
 }
+// OAuth scope metadata comes only from Tesla's server response / stored access token.
+// This is a UI capability hint: Fleet API itself enforces permissions for every command.
+function tesla_granted_scopes(array $tokens): ?array {
+  $normalize=static function($raw): ?array {
+    if (is_string($raw)) return preg_split('/\\s+/',trim($raw),-1,PREG_SPLIT_NO_EMPTY)?:[];
+    if (is_array($raw)) return array_values(array_filter($raw,'is_string'));
+    return null;
+  };
+  if (array_key_exists('scope',$tokens)) return $normalize($tokens['scope']);
+  $parts=explode('.',(string)($tokens['access_token']??''));
+  if (count($parts)===3) {
+    $encoded=strtr($parts[1],'-_','+/');
+    $decoded=base64_decode($encoded.str_repeat('=',(4-strlen($encoded)%4)%4),true);
+    $claims=is_string($decoded)?json_decode($decoded,true):null;
+    if (is_array($claims)) {
+      foreach (['scp','scope'] as $key) if (array_key_exists($key,$claims)) return $normalize($claims[$key]);
+    }
+  }
+  return null;
+}
+function tesla_drive_authorized(array $tokens): bool {
+  $scopes=tesla_granted_scopes($tokens);
+  return $scopes!==null?in_array('vehicle_cmds',$scopes,true):($tokens['drive_authorized']??false)===true;
+}
+function tesla_merge_refresh(array $tokens,array $next): array {
+  $previous=tesla_drive_authorized($tokens);
+  $granted=tesla_granted_scopes($next);
+  $merged=array_merge($tokens,$next);
+  if ($granted!==null) $merged['scope']=implode(' ',$granted);
+  $merged['drive_authorized']=$granted!==null?in_array('vehicle_cmds',$granted,true):$previous;
+  return $merged;
+}
 function tesla_redirect(string $code): never {
   $path=!empty($GLOBALS['tesla_drive_return'])?'/drive/':'/account.html';
   header('Location: '.$path.'?tesla_result='.rawurlencode($code),true,303); exit;
@@ -131,13 +163,15 @@ try {
   if ($action==='start') {
     $drive=($_GET['drive']??'')==='1';
     $state=bin2hex(random_bytes(32));
-    $_SESSION['tesla_oauth']=['state'=>$state,'uid'=>(int)$u['id'],'created'=>time(),'drive'=>$drive];
+    $scope='openid offline_access vehicle_device_data'.($drive?' vehicle_cmds':'');
+    $_SESSION['tesla_oauth']=['state'=>$state,'uid'=>(int)$u['id'],'created'=>time(),'drive'=>$drive,'scope'=>$scope,'required_scopes'=>$drive];
     $params=[
       'response_type'=>'code','client_id'=>$cfg['TESLA_CLIENT_ID'],
       'redirect_uri'=>TESLA_CALLBACK,
-      'scope'=>'openid offline_access vehicle_device_data'.($drive?' vehicle_cmds':''),
+      'scope'=>$scope,
       'state'=>$state
     ];
+    if ($drive) { $params['prompt_missing_scopes']='true'; $params['require_requested_scopes']='true'; }
     header('Location: https://auth.tesla.com/oauth2/v3/authorize?'.http_build_query($params,'','&',PHP_QUERY_RFC3986),true,302);
     exit;
   }
@@ -154,13 +188,20 @@ try {
     [$status,$tokens]=tesla_request('https://fleet-auth.prd.vn.cloud.tesla.com/oauth2/v3/token',[
       'grant_type'=>'authorization_code','client_id'=>$cfg['TESLA_CLIENT_ID'],
       'client_secret'=>$cfg['TESLA_CLIENT_SECRET'],'code'=>$code,
-      'audience'=>TESLA_AUDIENCE,'redirect_uri'=>TESLA_CALLBACK
+      'audience'=>TESLA_AUDIENCE,'redirect_uri'=>TESLA_CALLBACK,
+      'scope'=>(string)($pending['scope']??'openid offline_access vehicle_device_data')
     ]);
     if ($status!==200||!is_string($tokens['access_token']??null)) tesla_redirect('token_failed');
     $tokens['expires_at']=time()+max(60,(int)($tokens['expires_in']??3600));
-    $tokens['drive_authorized']=in_array('vehicle_cmds',explode(' ',(string)($tokens['scope']??'')),true);
+    $granted=tesla_granted_scopes($tokens);
+    if ($granted===null && !empty($pending['required_scopes']) && !empty($pending['drive'])) {
+      // Tesla was explicitly instructed to require every requested scope. OAuth may omit an unchanged scope.
+      $granted=explode(' ',(string)$pending['scope']);
+    }
+    if ($granted!==null) $tokens['scope']=implode(' ',$granted);
+    $tokens['drive_authorized']=$granted!==null&&in_array('vehicle_cmds',$granted,true);
     tesla_store((int)$u['id'],$tokens,$cfg);
-    tesla_redirect('connected');
+    tesla_redirect(!empty($pending['drive'])&&!tesla_drive_authorized($tokens)?'scope_missing':'connected');
   }
   if (in_array($action,['drive_vehicles','drive_navigate'],true)) {
     if ($action==='drive_navigate') {
@@ -176,7 +217,7 @@ try {
     $lock=fopen($cacheDir.'/user-'.$uid.'.json.lock','c');
     if (!$lock||!flock($lock,LOCK_EX)) throw new RuntimeException('Tesla lock unavailable');
     $tokens=tesla_load($uid,$cfg);
-    if (!$tokens||empty($tokens['drive_authorized'])) {
+    if (!$tokens) {
       if ($action==='drive_navigate') ev_response(403,['error'=>'reauthorize_tesla']);
       ev_response(200,['authorized'=>false,'vehicles'=>[]]);
     }
@@ -186,9 +227,13 @@ try {
         'refresh_token'=>$tokens['refresh_token']??'','audience'=>TESLA_AUDIENCE
       ]);
       if ($status!==200||empty($next['access_token'])) ev_response(409,['error'=>'reauthorize_tesla']);
-      $tokens=array_merge($tokens,$next);
+      $tokens=tesla_merge_refresh($tokens,$next);
       $tokens['expires_at']=time()+max(60,(int)($next['expires_in']??3600));
       tesla_store($uid,$tokens,$cfg);
+    }
+    if (!tesla_drive_authorized($tokens)) {
+      if ($action==='drive_navigate') ev_response(403,['error'=>'reauthorize_tesla']);
+      ev_response(200,['authorized'=>false,'vehicles'=>[],'reason'=>'scope_missing']);
     }
     // Always verify the vehicle belongs to the current Tesla account.
     [$status,$body]=tesla_request(TESLA_AUDIENCE.'/api/1/vehicles',[],(string)$tokens['access_token']);
@@ -208,6 +253,7 @@ try {
       CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>6,CURLOPT_TIMEOUT=>18,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2,CURLOPT_FOLLOWLOCATION=>false]);
     $raw=curl_exec($ch);$http=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
     $result=is_string($raw)?json_decode($raw,true):null;
+    if ($http===401||$http===403) ev_response(403,['error'=>'tesla_permission_denied']);
     if ($http!==200||($result['response']['result']??false)!==true) ev_response(502,['error'=>'navigation_rejected']);
     ev_response(200,['ok'=>true]);
   }
@@ -243,7 +289,7 @@ try {
           'refresh_token'=>$tokens['refresh_token'],'audience'=>TESLA_AUDIENCE
         ]);
         if ($refreshStatus!==200 || empty($next['access_token'])) throw new RuntimeException('Tesla refresh unavailable');
-        $tokens=array_merge($tokens,$next);
+        $tokens=tesla_merge_refresh($tokens,$next);
         $tokens['expires_at']=time()+max(60,(int)($next['expires_in']??3600));
         tesla_store((int)$u['id'],$tokens,$cfg);
       }
