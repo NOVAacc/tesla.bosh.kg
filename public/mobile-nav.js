@@ -56,7 +56,6 @@
     ['shop','/shop','Магазин','<path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'],
     ['studio','/studio','Студия','<path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7c-1-.6-.6-2.3.6-2.3H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><path d="M7 10h.01M10 6h.01M15 7h.01M18 11h.01"/>'],
     ['company','/company','Моя компания','<path d="M3 21h18M5 21V7l7-4v18m0-12h7v12M8 9h1m-1 4h1m-1 4h1m6-4h1m-1 4h1"/>'],
-    ['drive','/drive','DRIVE — экран Tesla','<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4m1-13-3 4h4l-3 4"/>'],
     ['about','/about','О проекте','<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>']
   ];
   const panelStyle = 'position:absolute;right:0;bottom:calc(100% + 12px);width:min(280px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 110px);overflow:auto;padding:10px;border:1px solid #fff;border-radius:24px;background:#f7f9fcee;box-shadow:0 8px 36px #14213b35;color:#1b2430;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,Arial,sans-serif';
