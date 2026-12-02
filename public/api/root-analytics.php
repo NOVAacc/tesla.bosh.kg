@@ -18,6 +18,12 @@ try {
   $counts['favorite_stations']=(int)$db->query('SELECT COUNT(DISTINCT station_hash) FROM user_station_favorites')->fetchColumn();
   $counts['favorite_links']=(int)$db->query('SELECT COUNT(*) FROM user_station_favorites')->fetchColumn();
   $topFavorites=$db->query('SELECT station_id,COUNT(*) AS total FROM user_station_favorites GROUP BY station_hash,station_id ORDER BY total DESC LIMIT 10')->fetchAll();
+  $manualVehicles=$db->query(
+    'SELECT make, model, COUNT(*) AS total
+     FROM user_vehicles
+     GROUP BY make, model
+     ORDER BY total DESC, make, model'
+  )->fetchAll();
   try{
     $statement=$db->prepare('SELECT COUNT(DISTINCT visitor_hash) visitors,COUNT(*) events, COUNT(DISTINCT CASE WHEN event_name <> \'map_open\' THEN visitor_hash END) engaged FROM map_analytics_events WHERE occurred_at >= ?');
     $statement->execute([$today]);
@@ -36,7 +42,7 @@ try {
       $events=[];$filters=[];$daily=[];
     } else throw $e;
   }
-  ev_response(200,['days'=>$days,'counts'=>$counts,'events'=>$events,'filters'=>$filters,'daily'=>$daily,'topFavorites'=>$topFavorites]);
+  ev_response(200,['days'=>$days,'counts'=>$counts,'events'=>$events,'filters'=>$filters,'daily'=>$daily,'topFavorites'=>$topFavorites,'manualVehicles'=>$manualVehicles]);
 }catch(Throwable $e){
   error_log('EV analytics report: '.$e->getMessage());
   ev_response(503,['error'=>'analytics_unavailable']);

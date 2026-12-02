@@ -28,6 +28,11 @@ function render(data){
  const ranking=node('details','','analytics-details');ranking.append(node('summary','Топ-10 станций в избранном'),node('p','Рейтинг по текущему числу сохранений. Код станции используется, если название не хранится в отчёте.','analytics-description'),favorites.length?table(favorites.map(x=>[x.station_id,fmt(x.total)]),['Код станции','Сохранений']):empty('Сохранённых станций пока нет.'));
  account.append(ranking);
  container.append(section('4. Пользователи и избранное','Текущее состояние базы — не зависит от выбранного периода.',account));
+ const manualVehicles=Array.isArray(data.manualVehicles)?data.manualVehicles:[];
+ const vehicles=manualVehicles.length
+  ? table(manualVehicles.map(vehicle=>[vehicle.make,vehicle.model,fmt(vehicle.total)]),['Марка','Модель','Автомобилей'])
+  : empty('Пользователи пока не добавили автомобили вручную.');
+ container.append(section('5. Автомобили, добавленные вручную','Текущий список по всем пользователям, включая добавленные вручную Tesla.',vehicles));
 }
 async function load(){
  const request=++revision,days=Number(period.value);
