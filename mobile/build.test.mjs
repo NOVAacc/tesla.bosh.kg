@@ -11,7 +11,7 @@ test('bundle contains only allowlisted files',async()=>{
  for(const asset of assets)await writeFile(join(source,asset),'fixture');
  await writeFile(join(source,'root.php'),'not for mobile');
  await build(source,output);
- assert.deepEqual((await readdir(output)).sort(),['app.js','icons','index.html','style.css']);
+ assert.deepEqual((await readdir(output)).sort(),['app.js','icons','index.html','leaflet','model.js','style.css']);
  assert.deepEqual((await readdir(join(output,'icons'))).sort(),assets.map(x=>x.split('/')[1]).sort());
  }finally{await rm(root,{recursive:true,force:true});}
 });

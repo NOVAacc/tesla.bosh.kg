@@ -1,23 +1,18 @@
+import {stations,ports,distance,percent,tariff,labels} from './model.js';
+const $=id=>document.getElementById(id), native=window.Capacitor?.isNativePlatform?.();
 const endpoint='https://tesla.bosh.kg/api/stations?view=map';
-const button=document.querySelector('#check');
-const status=document.querySelector('#status');
-button.addEventListener('click',async()=>{
- button.disabled=true;status.textContent='Подключение…';
- try {
-  const native=window.Capacitor?.isNativePlatform?.();
-  let data;
-  if(native){
-   const result=await window.Capacitor.Plugins.CapacitorHttp.get({url:endpoint,connectTimeout:15000,readTimeout:45000});
-   if(result.status!==200)throw Error('HTTP '+result.status);
-   data=typeof result.data==='string'?JSON.parse(result.data):result.data;
-  }else{
-   const url=location.origin==='https://tesla.bosh.kg'?'/api/stations?view=map':endpoint;
-   const response=await fetch(url,{signal:AbortSignal.timeout(45000),credentials:'omit'});
-   if(!response.ok)throw Error('HTTP '+response.status);
-   data=await response.json();
-  }
-  if(!Array.isArray(data.sites)&&!Array.isArray(data.stations))throw Error('Неверный формат данных');
-  status.textContent='Сервер ответил. Объекты: '+(data.sites?.length??0)+', записи станций: '+(data.stations?.length??0)+'.';
- }catch(e){status.textContent='Не удалось получить данные: '+e.message;}
- finally{button.disabled=false;}
-});
+const operators={'SPARK KG':['S','#29964d'],Charge24:['24','#a67a00'],WeWay:['W','#c93838'],EVION:['E','#176447'],TazaTok:['T','#3389bc']};
+let all=[],position=null,map=null,layer=null,selected=null,loading=false,lastSuccess=null,detailStation=null;
+const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+const relevant=s=>ports(s).filter(c=>!$('connector').value||c.kind===$('connector').value);
+const count=s=>relevant(s).filter(c=>c.state==='AVAILABLE').length;
+const state=s=>{const p=relevant(s);return count(s)?'free':p.some(c=>['OCCUPIED','PREPARING','FINISHING','RESERVED'].includes(c.state))?'busy':p.length&&p.every(c=>['FAULTED','UNAVAILABLE'].includes(c.state))?'off':'unknown'};
+function filtered(){return all.filter(s=>(!$('operator').value||s.operator===$('operator').value)&&(!$('connector').value||relevant(s).length)&&(!$('free').checked||count(s))).sort((a,b)=>position?distance(position,a)-distance(position,b):String(a.name).localeCompare(String(b.name),'ru'))}
+function options(id,values){const e=$(id),old=e.value;e.replaceChildren(new Option('Все',''),...values.map(v=>new Option(v,v)));e.value=values.includes(old)?old:''}
+function render(){const rows=filtered();$('list').replaceChildren();for(const s of rows){const b=node('button',null,'station'),top=node('div',null,'top');top.append(node('strong',s.name??'Станция'),node('span',position?distance(position,s).toFixed(1)+' км':s.operator,'tag'));b.append(top,node('small',s.address??''),node('small',s.operator+' · '+[...new Set(relevant(s).map(c=>c.kind))].join(', ')),node('p',count(s)?'Свободно: '+count(s)+' из '+relevant(s).length:state(s)==='busy'?'Свободных нет':state(s)==='off'?'Недоступна':'Нет подтверждённых свободных разъёмов',state(s)));b.onclick=()=>details(s);$('list').append(b)}if(!rows.length)$('list').append(node('p','Нет станций по выбранным фильтрам'));if(map){layer.clearLayers();for(const s of rows){const [letter,color]=operators[s.operator]??['•','#888'];const icon=L.divIcon({className:'',html:'<div class="pin" style="background:'+color+'">'+letter+'<em class="'+state(s)+'"></em></div>',iconSize:[32,32],iconAnchor:[16,16]});L.marker([+s.lat,+s.lng],{icon,title:String(s.name??'Станция')}).addTo(layer).on('click',()=>details(s))}}}
+function details(s){detailStation=s;const e=$('detailContent');e.replaceChildren(node('h2',s.name),node('small',s.operator+' · '+(s.address??'')));if(s.restricted)e.append(node('p','Ограниченный доступ'));for(const c of ports(s)){const a=node('article');a.append(node('strong',c.kind+' · '+(labels[c.state]??labels.UNKNOWN)),node('small',tariff(c,s)+(c.powerKw?' · '+c.powerKw+' кВт':'')));const p=percent(c);if(p!==null){const bar=node('progress');bar.max=100;bar.value=p;a.append(node('p','Заряд автомобиля: '+p+'%'),bar)}e.append(a)}if(!ports(s).length)e.append(node('p','Нет информации о разъёмах'));const a=node('a','Маршрут в 2ГИС','route');a.href='https://2gis.kg/directions/tab/car/points/%7C'+Number(s.lng)+','+Number(s.lat);a.target='_blank';a.rel='noopener noreferrer';e.append(a);if(!$('details').open)$('details').showModal()}
+function show(mode){$('map').hidden=mode!=='map';$('list').hidden=mode!=='list';$('showMap').setAttribute('aria-pressed',String(mode==='map'));$('showList').setAttribute('aria-pressed',String(mode==='list'));if(mode==='map'){if(!map){map=L.map('map',{preferCanvas:true}).setView(position?[position.lat,position.lng]:[42.865,74.59],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);layer=L.layerGroup().addTo(map)}map.invalidateSize();render()}}
+async function load(){if(loading)return;loading=true;$('refresh').disabled=true;$('status').textContent='Обновление…';try{let d;if(native){const r=await window.Capacitor.Plugins.CapacitorHttp.get({url:endpoint,connectTimeout:15000,readTimeout:45000});if(r.status!==200)throw Error('HTTP '+r.status);d=typeof r.data==='string'?JSON.parse(r.data):r.data}else{const r=await fetch(location.origin==='https://tesla.bosh.kg'?'/api/stations?view=map':endpoint,{signal:AbortSignal.timeout(45000),credentials:'omit'});if(!r.ok)throw Error('HTTP '+r.status);d=await r.json()}if(!Array.isArray(d.sites)&&!Array.isArray(d.stations))throw Error('Формат ответа');all=stations(d);lastSuccess=new Date();options('operator',[...new Set(all.map(s=>s.operator).filter(Boolean))]);options('connector',[...new Set(all.flatMap(s=>ports(s).map(c=>c.kind)))].sort());render();$('status').textContent=all.length+' станций · '+lastSuccess.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});if($('details').open&&detailStation){const s=all.find(x=>x.id===detailStation.id&&x.operator===detailStation.operator);if(s)details(s);else $('details').close()}}catch(e){$('status').textContent=lastSuccess?'Не обновлено · данные на '+lastSuccess.toLocaleTimeString('ru-RU'):'Нет соединения · повторите';}finally{loading=false;$('refresh').disabled=false}}
+$('showMap').onclick=()=>show('map');$('showList').onclick=()=>show('list');$('showFilters').onclick=()=>$('filters').showModal();$('apply').onclick=()=>{$('filters').close();render()};$('close').onclick=()=>$('details').close();$('refresh').onclick=load;
+$('locate').onclick=()=>{if(!navigator.geolocation){$('status').textContent='Геолокация недоступна';return}navigator.geolocation.getCurrentPosition(p=>{position={lat:p.coords.latitude,lng:p.coords.longitude};if(map)map.setView([position.lat,position.lng],13);render()},()=>{$('status').textContent='Разрешите доступ к геолокации'},{timeout:12000})};
+show('list');load();

@@ -10,7 +10,11 @@ export async function build(source = resolve(root,'../public'), output = resolve
     await mkdir(dirname(resolve(output,asset)),{recursive:true});
     await copyFile(resolve(source,asset),resolve(output,asset));
   }
-  for (const file of ['index.html','app.js','style.css']) {
+  await mkdir(resolve(output,'leaflet'),{recursive:true});
+  for(const file of ['leaflet.js','leaflet.css']) await copyFile(resolve(root,'node_modules/leaflet/dist',file),resolve(output,'leaflet',file));
+  await mkdir(resolve(output,'leaflet/images'),{recursive:true});
+  for(const file of ['layers.png','layers-2x.png','marker-icon.png','marker-icon-2x.png','marker-shadow.png']) await copyFile(resolve(root,'node_modules/leaflet/dist/images',file),resolve(output,'leaflet/images',file));
+  for (const file of ['index.html','app.js','style.css','model.js']) {
     await writeFile(resolve(output,file),await readFile(resolve(root,'src',file)));
   }
 }
