@@ -1,0 +1,26 @@
+import { readFile, writeFile } from 'node:fs/promises';
+
+const platform = process.env.CAPACITOR_PLATFORM_NAME;
+const locationPurpose = 'TESLA.BOSH использует местоположение для поиска ближайших зарядных станций.';
+const androidPermissions = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'];
+
+async function insertMissing(file, closingTag, entries) {
+  const xml = await readFile(file, 'utf8');
+  const missing = entries.filter(([name]) => !xml.includes(name));
+  if (!missing.length) return;
+  if (!xml.includes(closingTag)) throw new Error('Unexpected XML structure in ' + file);
+  await writeFile(file, xml.replace(closingTag, missing.map(([, entry]) => entry).join('\n') + '\n' + closingTag));
+}
+
+if (platform === 'ios') {
+  await insertMissing('ios/App/App/Info.plist', '</dict>\n</plist>', [
+    ['<key>NSLocationWhenInUseUsageDescription</key>',
+      '\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>' + locationPurpose + '</string>']
+  ]);
+} else if (platform === 'android') {
+  await insertMissing('android/app/src/main/AndroidManifest.xml', '</manifest>',
+    androidPermissions.map(permission => {
+      const name = 'android.permission.' + permission;
+      return ['"' + name + '"', '    <uses-permission android:name="' + name + '" />'];
+    }));
+}

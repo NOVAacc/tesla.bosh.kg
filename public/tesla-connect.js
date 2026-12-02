@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+  const platform=window.TeslaMapPlatform;
   const el=id=>document.getElementById(id);
   const box=el('teslaConnectCard'),status=el('teslaConnectStatus'),link=el('teslaConnectLink');
   if(!box||!status||!link)return;
@@ -57,7 +58,7 @@
   const connectorMsg=el('teslaConnectorsMsg'),connectorSave=el('teslaConnectorsSave');
   async function loadConnectors(){
     try{
-      const response=await fetch('/api/tesla.php?action=connectors',{credentials:'same-origin',cache:'no-store'});
+      const response=await platform.fetchData('/api/tesla.php?action=connectors',{credentials:'same-origin',cache:'no-store'});
       if(!response.ok)throw new Error('load');
       const data=await response.json();
       const chosen=new Set(data.connectors||[]);
@@ -73,7 +74,7 @@
     connectorSave.disabled=true;
     connectorMsg.textContent='Сохраняем…';
     try{
-      const response=await fetch('/api/tesla.php?action=connectors',{
+      const response=await platform.fetchData('/api/tesla.php?action=connectors',{
         method:'POST',credentials:'same-origin',cache:'no-store',
         headers:{'Accept':'application/json','Content-Type':'application/json'},
         body:JSON.stringify({csrf,connectors:connectorInputs.filter(input=>input.checked).map(input=>input.value)})
@@ -86,12 +87,12 @@
   });
   async function load(){
     try{
-      const auth=await fetch('/api/account.php?action=me',{credentials:'same-origin',cache:'no-store'});
+      const auth=await platform.fetchData('/api/account.php?action=me',{credentials:'same-origin',cache:'no-store'});
       if(!auth.ok)return;
       const user=await auth.json();
       if(!user.user)return;
       csrf=user.csrf||'';
-      const response=await fetch('/api/tesla.php?action=status',{credentials:'same-origin',cache:'no-store'});
+      const response=await platform.fetchData('/api/tesla.php?action=status',{credentials:'same-origin',cache:'no-store'});
       const data=await response.json();
       if(!response.ok){
         status.textContent=data.error==='tesla_not_configured'?'Подключение Tesla не настроено.':'Не удалось прочитать данные Tesla.';
@@ -123,7 +124,7 @@
     disconnect.disabled=true;
     feedback.textContent='Удаляем подключение…';
     try{
-      const response=await fetch('/api/tesla.php?action=disconnect',{
+      const response=await platform.fetchData('/api/tesla.php?action=disconnect',{
         method:'POST',credentials:'same-origin',cache:'no-store',
         headers:{'Accept':'application/json','Content-Type':'application/json'},
         body:JSON.stringify({csrf})
@@ -151,5 +152,8 @@
       disconnect.disabled=false;
     }
   });
-  void load();
+  if(platform.native){
+    window.addEventListener('tesla-account-return',()=>void load());
+    void accountReady.then(()=>{if(!el('authenticated').classList.contains('hidden'))return load()});
+  }else void load();
 })();

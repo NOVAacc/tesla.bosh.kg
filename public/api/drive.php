@@ -8,7 +8,7 @@ try {
   $action=$_GET['action']??'state';
   if ($action==='state' && $_SERVER['REQUEST_METHOD']==='GET') {
     $u=ev_user();
-    ev_response(200,['signedIn'=>(bool)$u,'csrf'=>$_SESSION['csrf'],'connectors'=>$u?ev_tesla_connector_read((int)$u['id']):[]]);
+    ev_response(200,['signedIn'=>(bool)$u,'appleSignIn'=>($u && ($_SESSION['apple_sign_in']??false)===true),'csrf'=>$_SESSION['csrf'],'connectors'=>$u?ev_tesla_connector_read((int)$u['id']):[]]);
   }
   if ($_SERVER['REQUEST_METHOD']!=='POST') ev_response(405,['error'=>'method_not_allowed']);
   $in=ev_input(); ev_csrf($in);

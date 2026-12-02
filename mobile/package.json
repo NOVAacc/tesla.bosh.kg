@@ -1,0 +1,29 @@
+{
+  "name": "tesla-bosh-mobile",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test *.test.mjs",
+    "ios:add": "cap add ios",
+    "android:add": "cap add android",
+    "ios:sync": "npm run build && cap sync ios",
+    "android:sync": "npm run build && cap sync android",
+    "ios:open": "cap open ios",
+    "android:open": "cap open android",
+    "capacitor:sync:before": "node configure-location.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.0",
+    "@capacitor/core": "8.5.0",
+    "@capacitor/ios": "8.5.0",
+    "leaflet": "1.9.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.0"
+  }
+}
