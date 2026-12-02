@@ -1,0 +1,22 @@
+name: Mobile bundle checks
+on:
+  push:
+    branches: [mobile/cross-platform]
+  pull_request:
+    paths: ['mobile/**', 'public/icons/**', '.github/workflows/mobile-check.yml']
+permissions:
+  contents: read
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - run: npm run build
+      - run: node --check dist/app.js
