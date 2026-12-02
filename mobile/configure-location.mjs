@@ -13,7 +13,18 @@ async function insertMissing(file, closingTag, entries) {
 }
 
 if (platform === 'ios') {
-  await insertMissing('ios/App/App/Info.plist', '</dict>\n</plist>', [
+  const plist = 'ios/App/App/Info.plist';
+  const displayName = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
+  const xml = await readFile(plist, 'utf8');
+  if (displayName.test(xml)) {
+    const updated = xml.replace(displayName, '$1T.Bosh$2');
+    if (updated !== xml) await writeFile(plist, updated);
+  } else {
+    await insertMissing(plist, '</dict>\n</plist>', [
+      ['<key>CFBundleDisplayName</key>', '\t<key>CFBundleDisplayName</key>\n\t<string>T.Bosh</string>']
+    ]);
+  }
+  await insertMissing(plist, '</dict>\n</plist>', [
     ['<key>NSLocationWhenInUseUsageDescription</key>',
       '\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>' + locationPurpose + '</string>']
   ]);

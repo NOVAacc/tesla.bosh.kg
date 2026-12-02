@@ -33,3 +33,17 @@ app opens the same browser approval flow it uses for Google. Apple email
 addresses are never used to automatically link existing accounts.
 Test first-time and repeat Apple sign-in, private relay email, cancellation,
 deletion and sign-in again with a disposable test account before distributing.
+
+
+## Internal iOS TestFlight build
+
+Run `npm run ios:sync` to update the existing iOS project's display name to
+T.Bosh, then `npm run ios:open`. In Xcode, select your paid Apple Developer team
+with automatic signing. The Bundle ID stays `kg.bosh.tesla`.
+
+Create the T.Bosh iOS app record in App Store Connect with that Bundle ID if it
+does not exist. Select a generic iOS device in Xcode and choose **Product →
+Archive**. In Organizer choose **Distribute App → TestFlight Internal Only**.
+Use a higher build number if that version and build number have already been
+uploaded. After processing, answer any export compliance prompts, add the
+build to an internal testing group, and install it through TestFlight.
