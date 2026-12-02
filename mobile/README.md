@@ -16,3 +16,20 @@ Sync adds foreground location permissions to the generated native projects. The 
 To sign in, open **Кабинет → Продолжить с Google**. Confirm the displayed code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same TESLA.BOSH account.
 
 The mobile branch does not trigger the production site's deploy workflow.
+
+## Apple sign-in and account deletion
+
+Deploy the API and browser approval page together, and apply database migration
+`013_apple_identity.sql` before enabling the features. Configure an Apple
+Services ID linked to the primary Sign in with Apple App ID, register domain
+`tesla.bosh.kg` and return URL
+`https://tesla.bosh.kg/api/apple-callback.php`. In the server's private
+`EV_PRIVATE_ENV` file set `APPLE_SERVICES_ID`, `APPLE_CLIENT_SECRET` (the signed
+Apple client-secret JWT, rotate it before expiry), and `APPLE_TOKEN_KEY` (64
+random hex characters, kept stable to decrypt saved refresh tokens).
+
+The Apple button appears after the server reports it is enabled. The native
+app opens the same browser approval flow it uses for Google. Apple email
+addresses are never used to automatically link existing accounts.
+Test first-time and repeat Apple sign-in, private relay email, cancellation,
+deletion and sign-in again with a disposable test account before distributing.

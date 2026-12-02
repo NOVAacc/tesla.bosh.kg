@@ -4,7 +4,9 @@
   if (!platform?.native) return;
 
   const google = document.getElementById('googleSignIn');
-  google.href = '#';
+  const apple = document.getElementById('appleSignIn');
+  const providers = [google, apple];
+  for (const link of providers) link.href = '#';
   const status = document.createElement('p');
   status.className = 'message';
   status.setAttribute('role', 'status');
@@ -16,7 +18,7 @@
   cancel.className = 'secondary';
   cancel.textContent = 'Отменить вход';
   cancel.hidden = true;
-  google.after(status, continueLink, cancel);
+  providers.at(-1).after(status, continueLink, cancel);
 
   let active = false;
   let polling = false;
@@ -36,7 +38,7 @@
   function finish(message) {
     active = false;
     clearTimeout(timer);
-    google.removeAttribute('aria-disabled');
+    for (const link of providers) link.removeAttribute('aria-disabled');
     continueLink.hidden = true;
     continueLink.removeAttribute('href');
     cancel.hidden = true;
@@ -64,15 +66,16 @@
     }
   }
 
-  google.addEventListener('click', async event => {
+  for (const link of providers) link.addEventListener('click', async event => {
     event.preventDefault();
     if (active) return;
     active = true;
-    google.setAttribute('aria-disabled', 'true');
-    status.textContent = 'Готовим вход через Google…';
+    for (const button of providers) button.setAttribute('aria-disabled', 'true');
+    const useApple = link === apple;
+    status.textContent = useApple ? 'Готовим вход с Apple…' : 'Готовим вход через Google…';
     try {
       const result = await pair('start');
-      const url = platform.siteUrl('/drive-confirm#' + encodeURIComponent(result.token));
+      const url = platform.siteUrl('/drive-confirm#' + (useApple ? 'apple:' : '') + encodeURIComponent(result.token));
       status.textContent = 'Код подтверждения: ' + result.code + '. Сверьте его в браузере, затем вернитесь в приложение.';
       continueLink.href = url;
       continueLink.hidden = false;
@@ -82,7 +85,7 @@
     } catch (error) {
       finish(error.message === 'wait'
         ? 'Подождите несколько секунд и попробуйте снова.'
-        : 'Не удалось начать вход через Google. Попробуйте ещё раз.');
+        : 'Не удалось начать вход. Попробуйте ещё раз.');
     }
   });
 

@@ -10,7 +10,10 @@ ev_session();
 $action = $_GET['action'] ?? 'me';
 try {
   if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
-    if ($action === 'me') ev_response(200,['user'=>ev_user(),'csrf'=>$_SESSION['csrf']]);
+    if ($action === 'me') {
+      require_once __DIR__.'/apple-auth.php';
+      ev_response(200,['user'=>ev_user(),'csrf'=>$_SESSION['csrf'],'appleSignIn'=>ev_apple_config()!==null]);
+    }
     if ($action === 'station_favorites') {
       $user = ev_user();
       if (!$user) ev_response(200,['signedIn'=>false]);
@@ -149,6 +152,14 @@ try {
     if (!$u['email_verified_at']) ev_response(403,['error'=>'email_not_verified']);
     ev_sign_in((int)$u['id']);
     ev_response(200,['user'=>ev_user(),'csrf'=>$_SESSION['csrf']]);
+  }
+  if ($action === 'delete_account') {
+    $user = ev_require_user();
+    if (($data['confirm']??null) !== true) ev_response(422,['error'=>'confirmation_required']);
+    require_once __DIR__.'/account-deletion.php';
+    $revokeFailed = ev_delete_account(ev_db(), (int)$user['id']);
+    ev_reset_session();
+    ev_response(200,['ok'=>true,'appleRevokeFailed'=>$revokeFailed]);
   }
   if ($action === 'logout') {
     ev_reset_session();

@@ -21,3 +21,15 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: node --check dist/map-platform.js
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - run: |
+          php -l public/api/account.php
+          php -l public/api/account-deletion.php
+          php -l public/api/apple-auth.php
+          php -l public/api/apple-start.php
+          php -l public/api/apple-callback.php
+          php -l public/api/drive.php
+          php tests/apple-auth-test.php
+        working-directory: .
