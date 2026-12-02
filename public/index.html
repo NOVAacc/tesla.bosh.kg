@@ -203,13 +203,15 @@
 .map-layer-icon{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
 .map-layer-icon[hidden]{display:none}
 a.map-layer-icon{text-decoration:none}
+.map-layers>summary{margin:4px auto;list-style:none}
 .map-layer-icon::-webkit-details-marker{display:none}
 .map-layer-icon:focus-visible{outline:2px solid #2675bd;outline-offset:-2px}
 .map-layer-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .map-layers[open]>summary{background:#f0f3f8}
-.map-layer-options{padding:4px}
+.map-layer-options{padding:0 4px 4px}
 .map-layer-options .map-layer-icon[aria-pressed=true]{background:#23364d;color:#fff}
 #mapLayerOptions{display:grid;gap:4px}
+@media(max-width:850px){.map-layers{top:calc(50% - 40px)}}
 .map-layer-feedback{display:grid;place-items:center}
 .map-layer-feedback[hidden]{display:none}
 .map-layer-feedback .map-loading-spinner{margin:10px}
@@ -253,6 +255,7 @@ a.map-layer-icon{text-decoration:none}
 html[data-theme=dark]{color-scheme:dark;color:#edf0f5;background:#111317}
 html[data-theme=dark] :is(body,.app,.main,.station-list-view){background:#111317;color:#edf0f5}
 html[data-theme=dark] :is(.toolbar,.nearby-header,.nearby-card,.station-panel,.station-port,.map-layers,.map-loading,.status,.mobile-map-refresh,.connector-picker-options,.leaflet-popup-content-wrapper,.leaflet-popup-tip,.drive-dialog){background:#1b1e24;color:#edf0f5;border-color:#343943}
+html[data-theme=dark] .map-layers[open]>summary{background:#282d35;color:var(--drive-accent)}
 html[data-theme=dark] :is(.chip,.control,.search,.connector-picker-option,.station-dismiss,.station-favorite-button,.nearby-pill,.station-charge,.station-report-link,.drive-dialog button,.drive-dialog select){background:#282d35;color:#edf0f5;border-color:#414852}
 html[data-theme=dark] :is(.chip[aria-pressed=true],.connector-picker-option[aria-pressed=true]){background:#f4ce46;color:#151515;border-color:#f4ce46}
 html[data-theme=dark] .filter-networks .chip[aria-pressed=true]{background:var(--network-color);color:white;border-color:var(--network-color)}
