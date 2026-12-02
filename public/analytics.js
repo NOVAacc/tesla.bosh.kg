@@ -7,7 +7,7 @@
   function choice(){
     try{return localStorage.getItem(choiceKey)}catch{return null}
   }
-  function enabled(){return !browserOptOut && choice()==='on'}
+  function enabled(){return !browserOptOut && choice()!=='off'}
   function visitorId(){
     try{
       let visitor=localStorage.getItem(visitorKey);
@@ -45,21 +45,6 @@
     return;
   }
   if(browserOptOut)return;
-  if(!choice()){
-    try{localStorage.removeItem(visitorKey)}catch{}
-    const notice=document.createElement('section');
-    notice.className='analytics-notice';
-    notice.setAttribute('aria-label','Настройки аналитики');
-    notice.innerHTML='<p>Разрешить статистику использования карты?</p><a href="/cookies/">Файлы cookie и настройки</a><div class="analytics-actions"><button type="button" data-choice="on">Разрешить</button><button type="button" data-choice="off">Отклонить</button></div>';
-    notice.addEventListener('click',event=>{
-      const value=event.target.dataset.choice;
-      if(!value)return;
-      if(saveChoice(value) && value==='on')track('map_open');
-      notice.remove();
-    });
-    window.addEventListener('storage',event=>{if(event.key===choiceKey && event.newValue)notice.remove()});
-    document.body.append(notice);
-  }
   let queue=[],scheduled=false;
   function flush(){
     scheduled=false;
