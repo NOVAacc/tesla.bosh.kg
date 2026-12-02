@@ -302,7 +302,7 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
  .toolbar .filters .divider{height:28px;align-self:center}
  html[data-theme=dark] .toolbar .filters .favorite-filter{background:#282d35;color:#edf0f5;border-color:#414852}
 }
-.native-map #nativeSignIn,.native-map #pair a{min-height:44px}
+.native-map #pair a{min-height:44px}
 .native-map .sheet-close,.native-map .station-dismiss{min-width:44px;min-height:44px}
 @media(min-width:851px){
  .native-map .toolbar{padding-top:calc(12px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
@@ -364,11 +364,6 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
 </div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
-</dialog><dialog class="drive-dialog" id="nativeAccount" aria-labelledby="nativeAccountTitle">
- <h2 id="nativeAccountTitle">Кабинет</h2>
- <button id="nativeSignIn" type="button">Войти в приложение</button>
- <a href="/account.html">Открыть кабинет на сайте</a>
- <form method="dialog"><button type="submit">Закрыть</button></form>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в BOSH Drive</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
 <dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=5" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/map-config.js"></script><script>
 const platform=window.TeslaMapPlatform;
@@ -1227,7 +1222,9 @@ function loadMapAccount(){
 }
 if(!platform.native)loadMapAccount();
 window.addEventListener('pageshow',event=>{
- if(event.persisted&&!platform.native)loadMapAccount();
+ if(!event.persisted)return;
+ if(platform.native)location.reload();
+ else loadMapAccount();
 });
 function stationNavigationActions(s){
   const teslaButton='<button class="drive-nav-button" type="button" data-drive-nav="'+esc(s.id)+'">➤ В навигатор Tesla</button>';
@@ -1245,7 +1242,6 @@ function state(){return api('drive.php?action=state').then(function(s){
  csrf=s.csrf;signed=s.signedIn;
  $('login').textContent=signed?'Выйти':'Войти по QR';
  $('login').disabled=false;
- if(platform.native)$('nativeSignIn').textContent=signed?'Выйти из приложения':'Войти в приложение';
  });}
 function qr(token){var q=new DriveQR(-1,1);q.addData(platform.siteUrl('/drive-confirm#'+token));q.make();var c=$('qr'),ctx=c.getContext('2d'),n=q.getModuleCount(),size=Math.floor(c.width/(n+8)),offset=Math.floor((c.width-n*size)/2);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect(offset+x*size,offset+y*size,size,size);}
 function stopPair(){pairEpoch++;clearTimeout(pairTimer);if($('pair').open)$('pair').close();api('drive.php?action=cancel',{}).catch(function(){});}
@@ -1253,22 +1249,6 @@ $('closePair').onclick=stopPair;$('pair').addEventListener('cancel',function(e){
 $('login').onclick=function(){if(signed){if(confirm('Выйти из аккаунта на этом экране?'))api('account.php?action=logout',{}).then(function(){location.reload();}).catch(function(){alert('Не удалось выйти');});return;}openPair();};
 const pairLink=$('pair').querySelector('a');
 if(platform.native){
- const account=$('nativeAccount');
- document.addEventListener('click',event=>{
-  const link=event.target.closest('a[href="/account.html"]');
-  if(!link||account.contains(link))return;
-  event.preventDefault();
-  if(!account.open)account.showModal();
- },true);
- $('nativeSignIn').onclick=async function(){
-  account.close();
-  try{
-   await stateReady;
-   await state();
-   loadMapAccount();
-   $('login').click();
-  }catch{alert('Не удалось подключиться. Повторите попытку.');}
- };
  $('pair').querySelector('h2').textContent='Вход в TESLA.BOSH';
  $('pair').querySelector('p').textContent='Откройте подтверждение в браузере или отсканируйте QR другим устройством. Сравните код и вернитесь в приложение.';
  pairLink.textContent='Подтвердить вход в браузере';

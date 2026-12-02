@@ -13,6 +13,6 @@ Xcode 27 requires an iOS project with the UIScene lifecycle. The pinned Capacito
 
 Sync adds foreground location permissions to the generated native projects. The map asks for location when you use the location button or request distance sorting.
 
-To sign in, open **Кабинет → Войти в приложение**. Confirm the displayed code in the browser and return to the app. You can also scan the QR from another device. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. Account management, authorization for Tesla commands, station comments and the other site sections open in the system browser. Confirm Tesla access with the same TESLA.BOSH account.
+To sign in, open **Кабинет → Продолжить с Google**. Confirm the displayed code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same TESLA.BOSH account.
 
 The mobile branch does not trigger the production site's deploy workflow.

@@ -9,9 +9,9 @@
   ]);
 
   const sessionActions = new Map([
-    ['/api/account.php', { GET: ['station_favorites', 'map_preferences'], POST: ['station_favorites', 'map_preferences', 'logout'] }],
+    ['/api/account.php', { GET: ['station_favorites', 'map_preferences', 'me', 'vehicles', 'vehicle_catalog'], POST: ['station_favorites', 'map_preferences', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout'] }],
     ['/api/drive.php', { GET: ['state'], POST: ['start', 'poll', 'cancel'] }],
-    ['/api/tesla.php', { GET: ['drive_vehicles'], POST: ['drive_navigate'] }]
+    ['/api/tesla.php', { GET: ['drive_vehicles', 'status', 'connectors'], POST: ['drive_navigate', 'connectors', 'disconnect'] }]
   ]);
 
   function siteUrl(path) {
@@ -69,6 +69,9 @@
       if (!link || event.defaultPrevented) return;
       const path = link.getAttribute('href');
       if (/^\/(?!\/)|^https:\/\/|^tel:/i.test(path)) {
+        const destination = new URL(path, location.href);
+        if (destination.protocol === location.protocol && destination.host === location.host &&
+            ['/', '/account.html'].includes(destination.pathname)) return;
         event.preventDefault();
         // Capacitor hands external top-level navigation to the OS.
         openSite(path);

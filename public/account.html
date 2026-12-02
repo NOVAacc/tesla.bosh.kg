@@ -105,7 +105,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 .wrap-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media(max-width:520px){.wrap-toolbar{grid-template-columns:1fr}.wrap-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wrap-item{padding:8px}.account-tab-list button{font-size:12px}}
 [hidden]{display:none!important}
-</style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/pwa.js" defer></script></head><body>
+</style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js"></script><script src="/pwa.js" defer></script></head><body>
 <header><a class="back" href="/" aria-label="Вернуться к карте">←</a><div class="header-end"><strong>EV Карта</strong>
   <details id="accountMenu" class="account-menu hidden">
     <summary id="accountAvatar" class="account-avatar" aria-label="Мой профиль"><span id="accountInitials" aria-hidden="true"></span></summary>
@@ -243,6 +243,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+const platform=window.TeslaMapPlatform;
 const sectionRoute=location.pathname.replace(/\/$/,'');
 const sectionMode=sectionRoute==='/studio'?'studio':sectionRoute==='/company'?'company':'account';
 const sectionTab=sectionMode==='studio'?'wrapsTab':sectionMode==='company'?'companyTab':'settingsTab';
@@ -266,7 +267,7 @@ let csrf='';
 async function api(action,data){
  const options={credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}};
  if(data){options.method='POST';if(action==='map_preferences')options.keepalive=true;options.headers['Content-Type']='application/json';options.body=JSON.stringify({...data,csrf});}
- const response=await fetch('/api/account.php?action='+encodeURIComponent(action),options);
+ const response=await platform.fetchData('/api/account.php?action='+encodeURIComponent(action),options);
  const body=await response.json();
  if(!response.ok)throw Object.assign(new Error(body.message||({invalid_credentials:'Неверная почта или пароль',email_not_verified:'Почта ещё не подтверждена',try_later:'Слишком много попыток. Попробуйте позже',unauthorized:'Сначала войдите',service_unavailable:'Сервис временно недоступен'}[body.error]||body.error||'Ошибка запроса')),{code:body.error});
  return body;
@@ -591,7 +592,7 @@ $('vehicleDelete').addEventListener('click',async()=>{
 });
 async function boot(){try{const r=await api('me');csrf=r.csrf;showUser(r.user);if(r.user&&sectionMode==='account')await loadVehicles();}catch(e){$('accountLoading').classList.add('hidden');$('globalMsg').textContent='Не удалось загрузить кабинет: '+e.message;}}
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='';try{const r=await api('login',{email:$('email').value,password:$('password').value});csrf=r.csrf;$('password').value='';showUser(r.user);if(sectionMode==='account')await loadVehicles();}catch(err){$('loginMsg').textContent=err.message;}});
-$('logout').addEventListener('click',async()=>{$('logoutMsg').textContent='';try{const r=await api('logout',{});csrf=r.csrf;showUser(null);vehicleLimitReached=false;closeVehicleForm();$('vehicleMsg').textContent='';$('password').value='';document.querySelector('.google-link').focus();}catch(err){$('logoutMsg').textContent=err.message;}});
+$('logout').addEventListener('click',async()=>{$('logoutMsg').textContent='';try{const r=await api('logout',{});csrf=r.csrf;if(platform.native){location.reload();return;}showUser(null);vehicleLimitReached=false;closeVehicleForm();$('vehicleMsg').textContent='';$('password').value='';document.querySelector('.google-link').focus();}catch(err){$('logoutMsg').textContent=err.message;}});
 $('vehicleForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(savingVehicle||$('vehicleSubmit').disabled)return;
@@ -792,5 +793,15 @@ $('businessForm').addEventListener('submit',async event=>{
 const oauthErrors={not_configured:'Google вход ещё не настроен администратором',expired:'Срок входа истёк. Попробуйте снова',cancelled:'Вход через Google отменён',invalid_response:'Некорректный ответ Google',google_unavailable:'Сервис Google временно недоступен',invalid_identity:'Google не подтвердил данные аккаунта',existing_email:'Этот email уже зарегистрирован другим способом. Войдите с прежним способом; привязку Google настроим отдельно.',server_error:'Не удалось завершить вход. Повторите позже'};
 const authError=new URLSearchParams(window.location.search).get('auth_error');
 if(authError){$('globalMsg').textContent=oauthErrors[authError]||'Не удалось выполнить вход через Google';window.history.replaceState(null,'',window.location.pathname);}
-boot();
-</script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=8';document.body.append(script);}</script></body></html>
+const accountReady=boot();
+if(platform.native){
+ $('login').closest('details').hidden=true;
+ $('teslaConnectLink').addEventListener('click',()=>{
+  document.addEventListener('visibilitychange',function refreshAfterTesla(){
+   if(document.hidden)return;
+   document.removeEventListener('visibilitychange',refreshAfterTesla);
+   window.dispatchEvent(new Event('tesla-account-return'));
+  });
+ });
+}
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=9';document.body.append(script);}</script></body></html>
