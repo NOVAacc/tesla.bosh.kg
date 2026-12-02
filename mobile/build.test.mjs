@@ -1,17 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp,mkdir,writeFile,readdir,rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build,assets } from './build.mjs';
-test('bundle contains only allowlisted files',async()=>{
- const root=await mkdtemp(join(tmpdir(),'bosh-mobile-'));
- try{const source=join(root,'public'),output=join(root,'dist');
- await mkdir(join(source,'icons'),{recursive:true});
- for(const asset of assets)await writeFile(join(source,asset),'fixture');
- await writeFile(join(source,'root.php'),'not for mobile');
- await build(source,output);
- assert.deepEqual((await readdir(output)).sort(),['app.js','icons','index.html','leaflet','model.js','style.css']);
- assert.deepEqual((await readdir(join(output,'icons'))).sort(),assets.map(x=>x.split('/')[1]).sort());
- }finally{await rm(root,{recursive:true,force:true});}
+import { Script } from 'node:vm';
+import { build, assets, leafletAssets } from './build.mjs';
+
+test('mobile packages the original map and only its allowlisted dependencies', async () => {
+  const output = await mkdtemp(join(tmpdir(), 'bosh-mobile-'));
+  try {
+    await build(undefined, output);
+    const files = (await readdir(output, { recursive: true, withFileTypes: true }))
+      .filter(entry => entry.isFile())
+      .map(entry => join(entry.parentPath.slice(output.length), entry.name).replace(/^\//, ''));
+    assert.deepEqual(files.sort(), [
+      'index.html', ...assets, ...leafletAssets.map(file => 'leaflet/' + file)
+    ].sort());
+
+    const page = await readFile(join(output, 'index.html'), 'utf8');
+    for (const id of ['map', 'stationPanel', 'filterSheet', 'stationListView', 'mapLayers']) {
+      assert.ok(page.includes('id="' + id + '"'), id);
+    }
+    assert.doesNotMatch(page, /unpkg\.com|pwa\.js|pwa\.css|manifest\.webmanifest|analytics\.js/);
+    for (const [, url] of page.matchAll(/<(?:script|link) [^>]*?(?:src|href)="([^"]+)"/g)) {
+      const file = url.split('?')[0].slice(1);
+      assert.ok(files.includes(file), url);
+    }
+    for (const [, script] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      new Script(script);
+    }
+  } finally {
+    await rm(output, { recursive: true, force: true });
+  }
 });

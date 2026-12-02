@@ -1,4 +1,0 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {status,percent,stations,distance,type} from './src/model.js';
-test('fault and busy take precedence',()=>{assert.equal(status({}, {available:true,ocppStatus:'Faulted'}),'FAULTED');assert.equal(status({}, {status:'FREE',ocppStatus:'Charging'}),'OCCUPIED');assert.equal(status({active:false},{available:true}),'UNAVAILABLE');assert.equal(status({}, {status:'AVAILABLE',available:false}),'UNKNOWN')});
-test('percent only when charging',()=>{assert.equal(percent({state:'OCCUPIED',percentage:0}),0);assert.equal(percent({state:'OCCUPIED',percentage:101}),null);assert.equal(percent({state:'AVAILABLE',percentage:60}),null)});
-test('station normalization',()=>{assert.equal(stations({sites:[{lat:null,lng:1},{lat:42,lng:74}],stations:[{operator:'SPARK KG',lat:42,lng:74}]}).length,1);assert.equal(type({type:'GBT_DC'}),'GB/T');assert.equal(distance({lat:42,lng:74},{lat:42,lng:74}),0)});

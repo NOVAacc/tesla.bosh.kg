@@ -3,7 +3,7 @@ on:
   push:
     branches: [mobile/cross-platform]
   pull_request:
-    paths: ['mobile/**', 'public/icons/**', '.github/workflows/mobile-check.yml']
+    paths: ['mobile/**', 'public/**', '.github/workflows/mobile-check.yml']
 permissions:
   contents: read
 jobs:
@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --ignore-scripts
+      - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run build
-      - run: node --check dist/app.js
+      - run: node --check dist/map-platform.js

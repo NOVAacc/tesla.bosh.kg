@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TESLA.BOSH — by Mederio</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="/mobile-nav.css?v=4">
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>TESLA.BOSH — by Mederio</title><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><link rel="stylesheet" href="/mobile-nav.css?v=5">
 <style>
 :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1b2430}*{box-sizing:border-box}body{margin:0;background:#f6f7f9}.app{height:100dvh;display:flex;flex-direction:column}.toolbar{background:white;border-bottom:1px solid #e5e9ef;z-index:900;padding:12px 16px;box-shadow:0 1px 7px #1020300a}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.brand h1{font-size:18px;margin:0;letter-spacing:-.35px}.sub{font-size:12px;color:#64748b;margin-top:4px}.actions,.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.filters{margin-top:12px}.chip,.control,.search{border:1px solid #dce2e9;background:#fff;color:#273547;font:inherit;font-size:13px;border-radius:10px;min-height:37px;padding:7px 10px}.chip{cursor:pointer;white-space:nowrap}.chip[aria-pressed=true]{background:#1e293b;border-color:#1e293b;color:#fff}.search{width:200px}.control{max-width:190px}.control:disabled{opacity:.45}.summary{color:#64748b;font-size:12px;margin-top:9px}.main{position:relative;flex:1;min-height:0}#map{height:100%;width:100%}.status{position:absolute;z-index:700;bottom:16px;left:16px;background:#fff;border:1px solid #e3e7ec;border-radius:11px;padding:10px 13px;max-width:min(88vw,750px);box-shadow:0 3px 14px #0001;font-size:12px;color:#475569}.dot{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:5px}.marker{border-radius:50%;width:31px;height:31px;display:grid;place-items:center;color:#fff;border:3px solid #fff;box-shadow:0 1px 7px #0005;font-size:12px;font-weight:700}.leaflet-div-icon{background:none;border:none}.leaflet-popup-content{min-width:245px;line-height:1.5}.leaflet-popup-content .device{border-top:1px solid #e8ebee;margin-top:7px;padding-top:7px}.port{display:inline-block;margin:3px 4px 2px 0;border-radius:6px;background:#eff3f7;padding:3px 6px;font-size:12px}.spark-detail-note{font-size:11px;color:#a16207;margin-top:6px}.spark-detail-note:empty{display:none}.muted{color:#718096;font-size:12px}.refresh-note{font-size:11px;color:#64748b}label.mini{font-size:12px;color:#475569}.filters .divider{width:1px;height:25px;background:#e4e9ef;margin:0 2px}@media(max-width:850px){.toolbar{padding:10px}.top{align-items:flex-start}.brand h1{font-size:16px}.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.search{width:160px;flex:none}.status{left:8px;right:8px;bottom:8px;max-width:none;font-size:11px}.control{min-width:125px;max-width:170px}}
 
@@ -68,7 +68,7 @@
 @media(max-width:850px){
  html,body{height:100%;overflow:hidden}
  .app{height:100dvh;overflow:hidden;background:#e6eaed}
- .toolbar{padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;flex-shrink:0;z-index:900;box-shadow:0 1px 10px #14213b0d}
+ .toolbar{padding:calc(10px + var(--safe-area-inset-top,env(safe-area-inset-top,0px))) 14px 10px;flex-shrink:0;z-index:900;box-shadow:0 1px 10px #14213b0d}
  .top{align-items:center;flex-wrap:nowrap}
  .brand h1{font-size:16px;line-height:1.25;letter-spacing:-.4px}
  .brand .sub{font-size:11px;margin-top:3px}
@@ -193,13 +193,13 @@
 @media(max-width:850px){
  .toolbar,.toolbar .top{display:contents}
  .toolbar .brand{display:none}
- .app::after{content:"";position:absolute;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:850;pointer-events:none;background:#1624372e;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
- .nearby-header{padding-top:calc(17px + env(safe-area-inset-top,0px))}
+ .app::after{content:"";position:absolute;inset:0 0 auto;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:850;pointer-events:none;background:#1624372e;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ .nearby-header{padding-top:calc(17px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
  #pwaInstall{position:absolute;left:50%;bottom:var(--dock-clearance);transform:translateX(-50%);z-index:800;margin:0;min-height:38px;background:#fff}
  .app:has(#pwaInstall:not([hidden])) .status{bottom:calc(var(--dock-clearance) + 46px)}
  .app:has(.station-panel.is-open,.mobile-sheet.is-open) #pwaInstall{display:none}
 }
-.map-layers{position:absolute;z-index:710;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26}
+.map-layers{position:absolute;z-index:710;right:max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)));top:50%;transform:translateY(-50%);border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26}
 .map-layer-icon{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
 .map-layer-icon[hidden]{display:none}
 a.map-layer-icon{text-decoration:none}
@@ -302,7 +302,15 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
  .toolbar .filters .divider{height:28px;align-self:center}
  html[data-theme=dark] .toolbar .filters .favorite-filter{background:#282d35;color:#edf0f5;border-color:#414852}
 }
-</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+.native-map #nativeSignIn,.native-map #pair a{min-height:44px}
+.native-map .sheet-close,.native-map .station-dismiss{min-width:44px;min-height:44px}
+@media(min-width:851px){
+ .native-map .toolbar{padding-top:calc(12px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
+}
+@media(prefers-reduced-motion:reduce){
+ .native-map :is(.station-panel,.mobile-sheet){transition:none}
+}
+</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js"></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
   <p></p>
   <button class="donation-toggle" type="button" aria-expanded="false" aria-controls="donationDetails">Поддержать проект</button>
@@ -316,7 +324,7 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
     <img id="donationQr" alt="QR-код для поддержки проекта">
   </div>
 </aside>
-<script type="module" src="/donation.js?v=3"></script>
+<script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>TESLA.<b>BOSH</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/shop">Магазин</a><a class="chip" href="/studio">Студия</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
 <div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button></div>
@@ -356,11 +364,18 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
 </div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
+</dialog><dialog class="drive-dialog" id="nativeAccount" aria-labelledby="nativeAccountTitle">
+ <h2 id="nativeAccountTitle">Кабинет</h2>
+ <button id="nativeSignIn" type="button">Войти в приложение</button>
+ <a href="/account.html">Открыть кабинет на сайте</a>
+ <form method="dialog"><button type="submit">Закрыть</button></form>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в BOSH Drive</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
 <dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=5" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="/map-config.js"></script><script>
+const platform=window.TeslaMapPlatform;
+let nativeSessionReady;
 const driveMode=/^\/drive\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('mode')==='drive';
 document.documentElement.classList.toggle('drive-mode',driveMode);
-const themeMedia=window.matchMedia('(min-width:851px)');
+const themeMedia=window.matchMedia(platform.native?'(prefers-color-scheme: dark)':'(min-width:851px)');
 let savedTheme=null;try{savedTheme=localStorage.getItem('tesla-theme')}catch{}
 function updateTheme(){document.documentElement.dataset.theme=savedTheme||(themeMedia.matches?'dark':'light');document.getElementById('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀':'☾'}
 updateTheme();themeMedia.addEventListener('change',updateTheme);
@@ -387,7 +402,7 @@ async function loadServices(){
  spinner.hidden=false;
  status.textContent='Загружаем сервисы…';
  try{
-  const response=await fetch('/api/map-services.php',{credentials:'omit',signal:AbortSignal.timeout(12000)});
+  const response=await platform.fetchData('/api/map-services.php',{credentials:'omit',signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw Error('Services unavailable');
   const {items}=await response.json();
   const icon=L.divIcon({html:'<span class="marker map-service-marker" aria-hidden="true">С</span>',iconSize:[31,31],popupAnchor:[0,-13]});
@@ -663,6 +678,7 @@ const stationCommentsDialog=$('stationCommentsDialog');
 document.addEventListener('click',event=>{
  const button=event.target.closest('.station-report-link');
  if(!button||event.defaultPrevented)return;
+ if(platform.native){platform.openSite(button.dataset.url);return}
  const url=new URL(button.dataset.url,location.origin);
  if(!stationCommentsDialog.showModal){location.assign(url.href);return}
  url.searchParams.set('embed','1');
@@ -676,7 +692,8 @@ let favoriteMessage=null;
 async function loadStationFavorites(){
  if(favoriteLoad)return favoriteLoad;
  favoriteLoad=(async()=>{
-  const response=await fetch(favoritesUrl,{cache:'no-store'});
+  if(platform.native)await nativeSessionReady;
+  const response=await platform.fetchData(favoritesUrl,{cache:'no-store'});
   if(!response.ok)throw Error('Favorites unavailable');
   const account=await response.json();
   favoriteAccount=account;
@@ -721,7 +738,7 @@ document.addEventListener('click',async event=>{
    return;
   }
   const favorite=!favoriteStations.has(id);
-  const response=await fetch(favoritesUrl,{
+  const response=await platform.fetchData(favoritesUrl,{
    method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
    body:JSON.stringify({csrf:favoriteAccount.csrf,stationId:id,favorite})
   });
@@ -774,7 +791,7 @@ function startSparkDetails(site,isVisible,render){
         if(stopped||!isVisible())return;
         if(!device.sourceId)continue;
         try{
-          const response=await fetch('/api/stations?sparkCard='+encodeURIComponent(device.sourceId),{signal:controller.signal});
+          const response=await platform.fetchData('/api/stations?sparkCard='+encodeURIComponent(device.sourceId),{signal:controller.signal});
           const data=await response.json();
           if(!response.ok){error='Данные SPARK временно недоступны.';continue}
           for(const port of device.connectors||[]){
@@ -956,7 +973,7 @@ function setListMode(enabled){
  if(listMode){
     window.evTrack?.('list_open');
     renderStationList();
-   if(locationState==='idle')requestLocation();
+   if(locationState==='idle'&&!platform.native)requestLocation();
  }else{setTimeout(()=>map.invalidateSize(),60)}
 }
 
@@ -987,7 +1004,7 @@ async function refresh(){
   message.textContent='Загружаем зарядные станции…';
  }
  old.textContent=firstLoad?'Загрузка станций…':'Обновление данных…';
- try{const r=await fetch('/api/stations?view=map');if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&matches(s));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
+ try{const r=await platform.fetchData('/api/stations?view=map',platform.native?{signal:AbortSignal.timeout(45000)}:undefined);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&matches(s));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
   providerStatus('SPARK',meta.spark),
   providerStatus('Charge24',meta.charge24),
   providerStatus('WeWay',meta.weway),
@@ -1034,14 +1051,16 @@ function applySavedFilters(saved){
 async function loadMapPreferences(){
  const revision=filterRevision;
  try{
-  const response=await fetch(preferencesUrl,{cache:'no-store'});
+  const response=await platform.fetchData(preferencesUrl,{cache:'no-store'});
   if(!response.ok)throw Error('Preferences request failed');
   const saved=await response.json();
   const changed=filterRevision!==revision||savingFilters||pendingFilters!==null;
   const wasSignedIn=preferencesCsrf!==null;
   preferencesCsrf=saved.signedIn?saved.csrf:null;
   vehicleConnectorTypes=saved.automatic?new Set(saved.connectors.map(connector=>type({type:connector})).filter(Boolean)):null;
-  if((saved.signedIn&&!changed)||(wasSignedIn&&!saved.signedIn)){
+  if(platform.native&&!saved.signedIn&&!changed){
+   try{applySavedFilters(JSON.parse(localStorage.getItem('tesla-map-filters')))}catch{}
+  }else if((saved.signedIn&&!changed)||(wasSignedIn&&!saved.signedIn)){
    applySavedFilters(saved.filters);
   }else{
    refreshTypes();draw();
@@ -1053,9 +1072,14 @@ async function loadMapPreferences(){
 }
 function saveMapFilters(){
  filterRevision++;
- if(!preferencesCsrf)return;
- pendingFilters={...filter,favoritesOnly:$('favoritesOnly').checked,connectors:[...selectedConnectorTypes]};
- for(const id of selectFilterIds)pendingFilters[id]=$(id).value;
+ if(!platform.native&&!preferencesCsrf)return;
+ const filters={...filter,favoritesOnly:$('favoritesOnly').checked,connectors:[...selectedConnectorTypes]};
+ for(const id of selectFilterIds)filters[id]=$(id).value;
+ if(platform.native&&!preferencesCsrf){
+  try{localStorage.setItem('tesla-map-filters',JSON.stringify(filters))}catch{}
+  return;
+ }
+ pendingFilters=filters;
  if(!savingFilters)flushMapFilters();
 }
 async function flushMapFilters(){
@@ -1064,7 +1088,7 @@ async function flushMapFilters(){
   while(pendingFilters){
    const filters=pendingFilters;
    pendingFilters=null;
-   const response=await fetch(preferencesUrl,{
+   const response=await platform.fetchData(preferencesUrl,{
     method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},
     body:JSON.stringify({csrf:preferencesCsrf,filters})
    });
@@ -1196,14 +1220,14 @@ const initialPanel=new URLSearchParams(window.location.search).get('panel');
 if(initialPanel==='list')setListMode(true);
 if(driveMode&&!mobileMQ.matches)setListMode(true);
 if(initialPanel==='search'||initialPanel==='filters')openSheet(initialPanel);
-loadMapPreferences();
-loadStationFavorites().catch(()=>{});
+function loadMapAccount(){
+ loadMapPreferences();
+ favoriteAccount=null;
+ loadStationFavorites().catch(()=>{});
+}
+if(!platform.native)loadMapAccount();
 window.addEventListener('pageshow',event=>{
- if(event.persisted){
-  loadMapPreferences();
-  favoriteAccount=null;
-  loadStationFavorites().catch(()=>{});
- }
+ if(event.persisted&&!platform.native)loadMapAccount();
 });
 function stationNavigationActions(s){
   const teslaButton='<button class="drive-nav-button" type="button" data-drive-nav="'+esc(s.id)+'">➤ В навигатор Tesla</button>';
@@ -1216,21 +1240,111 @@ function stationNavigationActions(s){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;
 function el(tag,text){var n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n}
 function clear(n){while(n.firstChild)n.removeChild(n.firstChild)}
-function api(path,body){return fetch('/api/'+path,{cache:'no-store',credentials:'same-origin',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(Object.assign({csrf:csrf},body)):undefined}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Ошибка сервера');return d;});});}
-function state(){return api('drive.php?action=state').then(function(s){csrf=s.csrf;signed=s.signedIn;$('login').textContent=signed?'Выйти':'Войти по QR';});}
-function qr(token){var q=new DriveQR(-1,1);q.addData(location.origin+'/drive-confirm#'+token);q.make();var c=$('qr'),ctx=c.getContext('2d'),n=q.getModuleCount(),size=Math.floor(c.width/(n+8)),offset=Math.floor((c.width-n*size)/2);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect(offset+x*size,offset+y*size,size,size);}
+function api(path,body){return platform.fetchData('/api/'+path,{cache:'no-store',credentials:'same-origin',method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(Object.assign({csrf:csrf},body)):undefined}).then(function(r){return r.json().then(function(d){if(!r.ok)throw Error(d.error||'Ошибка сервера');return d;});});}
+function state(){return api('drive.php?action=state').then(function(s){
+ csrf=s.csrf;signed=s.signedIn;
+ $('login').textContent=signed?'Выйти':'Войти по QR';
+ $('login').disabled=false;
+ if(platform.native)$('nativeSignIn').textContent=signed?'Выйти из приложения':'Войти в приложение';
+ });}
+function qr(token){var q=new DriveQR(-1,1);q.addData(platform.siteUrl('/drive-confirm#'+token));q.make();var c=$('qr'),ctx=c.getContext('2d'),n=q.getModuleCount(),size=Math.floor(c.width/(n+8)),offset=Math.floor((c.width-n*size)/2);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#000';for(var y=0;y<n;y++)for(var x=0;x<n;x++)if(q.isDark(y,x))ctx.fillRect(offset+x*size,offset+y*size,size,size);}
 function stopPair(){pairEpoch++;clearTimeout(pairTimer);if($('pair').open)$('pair').close();api('drive.php?action=cancel',{}).catch(function(){});}
 $('closePair').onclick=stopPair;$('pair').addEventListener('cancel',function(e){e.preventDefault();stopPair();});
 $('login').onclick=function(){if(signed){if(confirm('Выйти из аккаунта на этом экране?'))api('account.php?action=logout',{}).then(function(){location.reload();}).catch(function(){alert('Не удалось выйти');});return;}openPair();};
-function openPair(){var epoch=++pairEpoch;$('pair').showModal();$('pairState').textContent='Создаём QR…';$('pairCode').textContent='';$('qr').getContext('2d').clearRect(0,0,260,260);api('drive.php?action=start',{}).then(function(p){if(epoch!==pairEpoch)return;qr(p.token);$('pairCode').textContent=p.code;$('pairState').textContent='Действует 5 минут';function poll(){if(epoch!==pairEpoch)return;api('drive.php?action=poll',{}).then(function(r){if(epoch!==pairEpoch)return;if(r.signedIn){$('pair').close();location.reload();}else pairTimer=setTimeout(poll,2500);}).catch(function(e){$('pairState').textContent=e.message==='expired'?'QR истёк. Закройте окно и создайте новый.':'Связь потеряна. Откройте QR повторно.';});}pairTimer=setTimeout(poll,2500);}).catch(function(){$('pairState').textContent='Не удалось создать QR. Попробуйте ещё раз.';});}
+const pairLink=$('pair').querySelector('a');
+if(platform.native){
+ const account=$('nativeAccount');
+ document.addEventListener('click',event=>{
+  const link=event.target.closest('a[href="/account.html"]');
+  if(!link||account.contains(link))return;
+  event.preventDefault();
+  if(!account.open)account.showModal();
+ },true);
+ $('nativeSignIn').onclick=async function(){
+  account.close();
+  try{
+   await stateReady;
+   await state();
+   loadMapAccount();
+   $('login').click();
+  }catch{alert('Не удалось подключиться. Повторите попытку.');}
+ };
+ $('pair').querySelector('h2').textContent='Вход в TESLA.BOSH';
+ $('pair').querySelector('p').textContent='Откройте подтверждение в браузере или отсканируйте QR другим устройством. Сравните код и вернитесь в приложение.';
+ pairLink.textContent='Подтвердить вход в браузере';
+}
+async function openPair(){
+ const dialog=$('pair');
+ if(dialog.open)return;
+ const epoch=++pairEpoch;
+ if(platform.native)pairLink.hidden=true;
+ dialog.showModal();
+ $('pairState').textContent='Создаём QR…';
+ $('pairCode').textContent='';
+ $('qr').getContext('2d').clearRect(0,0,260,260);
+ try{
+  const pair=await api('drive.php?action=start',{});
+  if(epoch!==pairEpoch)return;
+  qr(pair.token);
+  if(platform.native){
+   pairLink.href=platform.siteUrl('/drive-confirm#'+pair.token);
+   pairLink.hidden=false;
+  }
+  $('pairCode').textContent=pair.code;
+  $('pairState').textContent='Действует 5 минут';
+  async function poll(){
+   if(epoch!==pairEpoch)return;
+   try{
+    const result=await api('drive.php?action=poll',{});
+    if(epoch!==pairEpoch)return;
+    if(result.signedIn){
+     dialog.close();
+     location.reload();
+    }else pairTimer=setTimeout(poll,2500);
+   }catch(error){
+    if(epoch!==pairEpoch)return;
+    $('pairState').textContent=error.message==='expired'
+     ?'QR истёк. Закройте окно и создайте новый.'
+     :'Связь потеряна. Откройте QR повторно.';
+   }
+  }
+  pairTimer=setTimeout(poll,2500);
+ }catch{
+  if(epoch===pairEpoch)$('pairState').textContent='Не удалось создать QR. Попробуйте ещё раз.';
+ }
+}
 function navError(code){return ({reauthorize_tesla:'Срок разрешения истёк. Подключите Tesla повторно.',tesla_permission_denied:'Tesla отклонила команду: проверьте разрешение на управление автомобилем.',vehicle_list_unavailable:'Не удалось получить автомобили из Tesla.',navigation_rejected:'Tesla не приняла маршрут. Проверьте, что автомобиль онлайн.',scope_missing:'Tesla не предоставила разрешение на команды автомобиля.'})[code]||'Tesla временно недоступна. Проверьте подключение в кабинете.';}
 function openNav(s){if(!signed){openPair();return;}target=s;$('destination').textContent=s.name+' · '+(s.address||'');if(!$('navigate').open)$('navigate').showModal();$('navState').textContent='Получаем автомобили…';$('send').disabled=true;$('grant').hidden=true;clear($('vehicles'));api('tesla.php?action=drive_vehicles').then(function(d){if(target!==s)return;if(!d.authorized){$('grant').hidden=false;$('navState').textContent='Tesla ещё не предоставила разрешение на команды автомобиля. Нажмите «Разрешить» и подтвердите все запрошенные права.';return;}d.vehicles.forEach(function(v){var o=el('option',v.name+' · ••••'+v.suffix);o.value=v.vin;$('vehicles').appendChild(o);});$('send').disabled=!d.vehicles.length;$('navState').textContent=d.vehicles.length?'Разрешение получено. Выберите автомобиль и подтвердите отправку маршрута на стоянке.':'Нет доступных автомобилей.';}).catch(function(e){$('navState').textContent=navError(e.message);if(e.message==='reauthorize_tesla')$('grant').hidden=false;});}
-$('grant').addEventListener('click',function(){if(!target)return;try{sessionStorage.setItem('tesla-drive-pending',JSON.stringify({id:String(target.id),at:Date.now()}))}catch{}});
+$('grant').addEventListener('click',function(){if(platform.native||!target)return;try{sessionStorage.setItem('tesla-drive-pending',JSON.stringify({id:String(target.id),at:Date.now()}))}catch{}});
 
 $('closeNav').onclick=function(){$('navigate').close();};$('send').onclick=function(){if(!target||!$('vehicles').value)return;if(!confirm('Отправить маршрут в выбранную Tesla? Текущий маршрут будет заменён.'))return;$('send').disabled=true;$('navState').textContent='Отправляем…';api('tesla.php?action=drive_navigate',{vin:$('vehicles').value,lat:target.lat,lng:target.lng}).then(function(){$('navState').textContent='Маршрут отправлен в Tesla.';}).catch(function(e){$('navState').textContent=navError(e.message);if(e.message==='reauthorize_tesla'||e.message==='tesla_permission_denied')$('grant').hidden=false;}).finally(function(){$('send').disabled=false;});};
 
-document.addEventListener('click',function(e){var b=e.target.closest('[data-drive-nav]');if(!b)return;var station=stations.find(function(s){return String(s.id)===b.dataset.driveNav;});if(station)openNav(station);});
-var stateReady=state().catch(function(){$('login').textContent='Авторизация недоступна';$('login').disabled=true;});
+document.addEventListener('click',async function(event){
+ const button=event.target.closest('[data-drive-nav]');
+ if(!button)return;
+ const station=stations.find(item=>String(item.id)===button.dataset.driveNav);
+ if(!station)return;
+ await stateReady;
+ if(!csrf){
+  try{await state()}
+  catch{alert('Не удалось подключиться. Повторите попытку.');return}
+ }
+ openNav(station);
+});
+$('login').disabled=true;
+var stateReady=state().then(function(){if(platform.native)loadMapAccount();}).catch(function(){
+ $('login').textContent='Авторизация недоступна';
+});
+if(platform.native){
+ nativeSessionReady=stateReady;
+ let waitingForTesla=false;
+ $('grant').addEventListener('click',()=>{waitingForTesla=true});
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden||!waitingForTesla)return;
+  waitingForTesla=false;
+  if(target&&$('navigate').open)openNav(target);
+ });
+}
 window.evRestoreDriveNavigation=function(){
  var url=new URL(location.href),result=url.searchParams.get('tesla_result');if(!result)return;
  url.searchParams.delete('tesla_result');history.replaceState(null,'',url.pathname+url.search+url.hash);
@@ -1245,6 +1359,7 @@ window.evRestoreDriveNavigation=function(){
 })();
 refresh().then(function(){window.evRestoreDriveNavigation?.()});
 setInterval(()=>{if(!document.hidden)refresh()},60000);
+if(platform.native)document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 </script><dialog id="pwaInstallHelp" aria-labelledby="pwaInstallTitle">
   <h2 id="pwaInstallTitle">Установить EV Карту</h2>
   <p><strong>iPhone и iPad:</strong> в Safari нажмите «Поделиться» → «На экран Домой».</p>
