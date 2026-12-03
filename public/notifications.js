@@ -140,6 +140,10 @@
     const api = accountApi;
     if (!api) return;
     button.disabled = true;
+    if (status.dataset.dismissError) {
+      status.textContent = '';
+      delete status.dataset.dismissError;
+    }
     try {
       await api('notification_dismiss', { id });
       if (session !== dismissed) return;
@@ -160,6 +164,7 @@
     } catch {
       if (session === dismissed) {
         button.disabled = false;
+        status.dataset.dismissError = 'true';
         status.textContent = 'Не удалось удалить уведомление. Попробуйте ещё раз.';
       }
     }
@@ -172,6 +177,7 @@
       before = undefined;
     }
     more.hidden = true;
+    delete status.dataset.dismissError;
     status.textContent = 'Загрузка…';
     try {
       const url = '/api/account.php?action=notifications' +
