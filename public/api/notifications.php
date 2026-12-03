@@ -3,21 +3,24 @@ declare(strict_types=1);
 require_once __DIR__.'/account-bootstrap.php';
 
 function ev_push_config(): ?array {
-  $config = ev_config();
-  if (empty($config['APNS_CERT_FILE']) || empty($config['APNS_KEY_FILE'])) return null;
+  static $config = false;
+  if ($config !== false) return $config;
+  $settings = ev_config();
+  $config = null;
+  if (empty($settings['APNS_CERT_FILE']) || empty($settings['APNS_KEY_FILE'])) return null;
   if (!function_exists('curl_version') || !(curl_version()['features'] & CURL_VERSION_HTTP2)) return null;
-  if (!is_readable($config['APNS_CERT_FILE']) || !is_readable($config['APNS_KEY_FILE'])) return null;
-  return $config;
+  if (!is_readable($settings['APNS_CERT_FILE']) || !is_readable($settings['APNS_KEY_FILE'])) return null;
+  return $config = $settings;
 }
 
 function ev_push_session_key(): string {
   return hash('sha256', session_id());
 }
 
-function ev_send_ios_push(array $config, string $token): void {
+function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление'): bool {
   // Keep account and order details inside the authenticated inbox.
   $payload = json_encode([
-    'aps'=>['alert'=>['title'=>'T.Bosh','body'=>'У вас новое уведомление'], 'sound'=>'default'],
+    'aps'=>['alert'=>['title'=>$title,'body'=>$body], 'sound'=>'default'],
     'inbox'=>true,
   ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
   foreach (['api.push.apple.com', 'api.sandbox.push.apple.com'] as $host) {
@@ -32,13 +35,14 @@ function ev_send_ios_push(array $config, string $token): void {
     $response = curl_exec($request);
     $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
     curl_close($request);
-    if ($status === 200) return;
+    if ($status === 200) return true;
     $reason = is_string($response) ? (json_decode($response,true)['reason'] ?? '') : '';
     if ($host === 'api.push.apple.com' && $reason === 'BadDeviceToken') continue;
-    if (in_array($reason, ['BadDeviceToken','Unregistered'], true)) return;
+    if (in_array($reason, ['BadDeviceToken','Unregistered'], true)) return false;
     error_log('APNs delivery failed with HTTP status '.$status);
-    return;
+    return false;
   }
+  return false;
 }
 
 function ev_notify_order_status(array $row, int $revision, string $status): void {

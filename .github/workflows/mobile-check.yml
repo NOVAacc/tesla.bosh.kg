@@ -29,6 +29,12 @@ jobs:
       - run: |
           php -l public/api/account.php
           php -l public/api/notifications.php
+          php -l public/api/fcm-push.php
+          php -l public/api/push-campaigns.php
+          php -l public/api/dispatch-push.php
+          php -l public/root.php
+          php -l public/root-push-view.php
+          node --check public/push/service-worker.js
           php -l public/api/order-storage.php
           php -l public/api/account-deletion.php
           php -l public/api/apple-auth.php

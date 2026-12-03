@@ -2,9 +2,6 @@
   "appId": "kg.bosh.tesla",
   "appName": "TESLA.BOSH",
   "webDir": "dist",
-  "android": {
-    "includePlugins": []
-  },
   "plugins": {
     "PushNotifications": {
       "presentationOptions": [

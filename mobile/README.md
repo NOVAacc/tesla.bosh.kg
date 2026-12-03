@@ -72,3 +72,34 @@ Install the build on an iPhone, sign in, open the bell and enable push.
 Change one of that account's orders in the admin panel. Check the iOS
 notification, tap it to open the history, then sign out and change the
 status again to verify that the signed-out device receives no new alert.
+
+## Admin push campaigns
+
+Apply `database/015_push_campaigns.sql` after migration 014 and deploy the
+updated assets and API. The **Уведомления** admin page accepts a title, text
+and any combination of configured iOS, web and Android destinations. A
+campaign snapshots signed-in devices that opted in. The history shows
+queued, provider-accepted, failed and skipped device counts. Provider
+acceptance does not indicate that the person opened or saw the alert.
+Keep campaign text suitable for lock screens.
+
+Run `php /absolute/path/to/public/api/dispatch-push.php` every minute using
+the hosting account's cron and the same private configuration as PHP-FPM.
+The page records campaigns before dispatch, so a missing worker leaves
+messages queued. An isolated worker processes a bounded batch each run.
+
+Use the iOS configuration above for APNs. For Android and web, enable
+Firebase Cloud Messaging HTTP v1 and configure `FCM_SERVICE_ACCOUNT_FILE`
+in `EV_PRIVATE_ENV` as the absolute path to a service account JSON kept
+outside the webroot, with permission to send FCM messages. Register the
+Android app `kg.bosh.tesla` in the same Firebase project and put its
+`google-services.json` in `mobile/android/app/` before syncing Android.
+For web, set `FCM_WEB_CONFIG` to the web app's public Firebase config as
+one line of JSON and set `FCM_WEB_VAPID_KEY` to the public Web Push
+certificate key from Firebase. Serve the site over HTTPS. The dedicated
+push service worker has scope `/push/`, allowing the existing PWA
+service worker to keep handling site navigation.
+
+On each platform sign in, open the bell, enable notifications and grant
+permission. Queue a test campaign from the admin page. Verify the journal,
+system push and tap to open the account inbox.

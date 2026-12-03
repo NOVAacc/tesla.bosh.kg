@@ -23,8 +23,32 @@ $page = match ($_GET['page'] ?? null) {
   'wraps' => 'wraps',
   'shop' => 'shop',
   'orders' => 'orders',
+  'push' => 'push',
   default => 'dashboard',
 };
+if ($allowed && $page === 'push') {
+  require_once __DIR__.'/api/push-campaigns.php';
+  $pushError = '';
+  $pushHistory = [];
+  $pushAvailable = ev_push_platforms_available();
+  $pushPage = max(1,min(100000,(int)($_GET['p'] ?? 1)));
+  $pushRequest = bin2hex(random_bytes(16));
+  try {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+      ev_csrf($_POST);
+      $campaign = ev_queue_push_campaign($_POST,$pushAvailable);
+      header('Location: /root?page=push&queued='.$campaign,true,303);
+      exit;
+    }
+    $pushHistory = ev_push_campaign_history(($pushPage-1)*30);
+  } catch (InvalidArgumentException $error) {
+    $pushError = $error->getMessage();
+    $pushHistory = ev_push_campaign_history(($pushPage-1)*30);
+  } catch (Throwable $error) {
+    $pushError = 'Не удалось открыть журнал или поставить рассылку в очередь.';
+    error_log('Admin push campaign request failed');
+  }
+}
 $donationError = '';
 $donation = null;
 if ($allowed && $page === 'donation') {
@@ -295,6 +319,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=users"<?= $page === 'users' ? ' aria-current="page"' : '' ?>>Пользователи</a>
       <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
       <a href="/root?page=shop"<?= $page === 'shop' ? ' aria-current="page"' : '' ?>>Магазин</a>
+      <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
       <a href="/root?page=orders"<?= $page === 'orders' ? ' aria-current="page"' : '' ?>>Заказы</a>
       <a href="/root?page=wraps"<?= $page === 'wraps' ? ' aria-current="page"' : '' ?>>Скины</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
@@ -303,7 +328,9 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=faq"<?= $page === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
       <a href="/root?page=donation"<?= $page === 'donation' ? ' aria-current="page"' : '' ?>>Поддержка проекта</a>
     </nav>
-    <?php if ($page === 'orders'): ?>
+    <?php if ($page === 'push'): ?>
+    <?php require __DIR__.'/root-push-view.php'; ?>
+    <?php elseif ($page === 'orders'): ?>
     <?php require __DIR__.'/root-orders-view.php'; ?>
     <?php elseif ($page === 'shop'): ?>
     <?php require __DIR__.'/root-shop-view.php'; ?>

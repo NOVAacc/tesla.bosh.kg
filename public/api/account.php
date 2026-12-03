@@ -24,7 +24,9 @@ try {
       $items = $query->fetchAll();
       $more = count($items)>20;
       if ($more) array_pop($items);
-      ev_response(200,['items'=>$items,'more'=>$more,'pushAvailable'=>ev_push_config()!==null]);
+      require_once __DIR__.'/fcm-push.php';
+      ev_response(200,['items'=>$items,'more'=>$more,'pushAvailable'=>ev_push_config()!==null,
+        'androidPushAvailable'=>ev_fcm_config()!==null,'webPush'=>ev_fcm_web_config()]);
     }
     if ($action === 'station_favorites') {
       $user = ev_user();
@@ -173,6 +175,23 @@ try {
     ev_reset_session();
     ev_response(200,['ok'=>true,'appleRevokeFailed'=>$revokeFailed]);
   }
+  if ($action === 'fcm_push_device') {
+    $user = ev_require_user();
+    require_once __DIR__.'/fcm-push.php';
+    $platform = $data['platform'] ?? '';
+    $token = $data['token'] ?? '';
+    if (!in_array($platform,['web','android'],true) || !is_string($token) ||
+        !preg_match('/\A[A-Za-z0-9_:\-]{20,512}\z/D',$token)) {
+      ev_response(422,['error'=>'invalid_device_token']);
+    }
+    if (!($platform === 'web' ? ev_fcm_web_config() : ev_fcm_config())) ev_response(503,['error'=>'service_unavailable']);
+    $query = ev_db()->prepare('INSERT INTO fcm_push_devices (token,platform,user_id,session_key,expires_at)
+      VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE platform=VALUES(platform),user_id=VALUES(user_id),
+      session_key=VALUES(session_key),expires_at=VALUES(expires_at)');
+    $query->execute([$token,$platform,$user['id'],ev_push_session_key(),(int)$_SESSION['expires_at']]);
+    $_SESSION['fcm_push_device'] = true;
+    ev_response(200,['ok'=>true]);
+  }
   if ($action === 'push_device') {
     $user = ev_require_user();
     require_once __DIR__.'/notifications.php';
@@ -188,6 +207,11 @@ try {
     ev_response(200,['ok'=>true]);
   }
   if ($action === 'logout') {
+    if (!empty($_SESSION['fcm_push_device'])) {
+      require_once __DIR__.'/notifications.php';
+      ev_db()->prepare('DELETE FROM fcm_push_devices WHERE user_id=? AND session_key=?')
+        ->execute([(int)$_SESSION['uid'],ev_push_session_key()]);
+    }
     if (!empty($_SESSION['ios_push_device'])) {
       require_once __DIR__.'/notifications.php';
       ev_db()->prepare('DELETE FROM ios_push_devices WHERE user_id=? AND session_key=?')

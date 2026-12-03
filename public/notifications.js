@@ -1,9 +1,15 @@
 (() => {
   'use strict';
 
-  const plugin = window.Capacitor?.getPlatform?.() === 'ios' &&
-    window.Capacitor?.isPluginAvailable?.('PushNotifications') &&
+  const platform = window.Capacitor?.getPlatform?.() ?? 'web';
+  const nativePush = platform === 'ios' || platform === 'android';
+  const plugin = nativePush && window.Capacitor?.isPluginAvailable?.('PushNotifications') &&
     window.Capacitor.Plugins.PushNotifications;
+  const webSupported = platform === 'web' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  let webConfig;
+  let webRegistered = false;
+  let nativeRegistered = false;
+  let webRegistration;
   const byId = id => document.getElementById(id);
   const bell = byId('notificationBell');
   const dialog = byId('notificationDialog');
@@ -24,6 +30,10 @@
     }
   }
 
+  if (bell) window.addEventListener('hashchange', () => {
+    if (location.hash === '#notifications') showInbox();
+  });
+
   const listeners = plugin ? Promise.all([
     plugin.addListener('pushNotificationActionPerformed', ({ notification }) => {
       if (!notification?.data?.inbox) return;
@@ -36,9 +46,11 @@
     plugin.addListener('registration', async ({ value }) => {
       if (!accountApi) return;
       try {
-        await accountApi('push_device', { token: value.toLowerCase() });
+        if (platform === 'ios') await accountApi('push_device', { token: value.toLowerCase() });
+        else await accountApi('fcm_push_device', { token: value, platform });
+        nativeRegistered = true;
         enable.hidden = true;
-        pushStatus.textContent = 'Push-уведомления включены на этом iPhone.';
+        pushStatus.textContent = 'Push-уведомления включены на этом устройстве.';
       } catch {
         pushStatus.textContent = 'Не удалось подключить push-уведомления. Попробуйте ещё раз.';
         enable.hidden = false;
@@ -46,7 +58,7 @@
     }),
     plugin.addListener('registrationError', () => {
       if (!accountApi) return;
-      pushStatus.textContent = 'iPhone не удалось зарегистрировать для push-уведомлений.';
+      pushStatus.textContent = 'Устройство не удалось зарегистрировать для push-уведомлений.';
       enable.hidden = false;
     })
   ]).then(() => true, () => false) : Promise.resolve(false);
@@ -62,11 +74,63 @@
       }
       if (receive === 'granted') await plugin.register();
       if (requestPermission && receive === 'denied') {
-        pushStatus.textContent = 'Разрешите уведомления для T.Bosh в настройках iPhone.';
+        pushStatus.textContent = 'Разрешите уведомления для T.Bosh в настройках устройства.';
       }
     } catch {
       pushStatus.textContent = 'Не удалось подключить push-уведомления. Попробуйте ещё раз.';
     }
+  }
+
+  async function registerWeb(requestPermission) {
+    if (!webConfig || !accountApi || webRegistered || webRegistration) return;
+    const api = accountApi;
+    webRegistration = (async () => {
+      let permission = Notification.permission;
+      if (requestPermission && permission === 'default') permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        if (requestPermission && permission === 'denied') pushStatus.textContent = 'Разрешите уведомления для сайта в настройках браузера.';
+        return;
+      }
+      const [{ initializeApp, getApps }, { getMessaging, getToken, isSupported }] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/12.7.0/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/12.7.0/firebase-messaging.js')
+      ]);
+      if (!await isSupported()) {
+        enable.hidden = true;
+        pushStatus.textContent = 'Этот браузер не поддерживает push-уведомления.';
+        return;
+      }
+      const registration = await navigator.serviceWorker.register('/push/service-worker.js');
+      if (!registration.active) {
+        const worker = registration.installing || registration.waiting;
+        if (!worker) throw new Error('Push worker unavailable');
+        await new Promise((resolve,reject) => {
+          function check() {
+            if (worker.state === 'activated' || worker.state === 'redundant') {
+              worker.removeEventListener('statechange',check);
+              if (worker.state === 'activated') resolve();
+              else reject(new Error('Push worker installation failed'));
+            }
+          }
+          worker.addEventListener('statechange',check);
+          check();
+        });
+      }
+      const firebase = getApps().find(app => app.name === 'tesla-bosh-push') ??
+        initializeApp(webConfig.config,'tesla-bosh-push');
+      const token = await getToken(getMessaging(firebase), {
+        vapidKey: webConfig.vapidKey, serviceWorkerRegistration: registration
+      });
+      if (api !== accountApi) return;
+      await api('fcm_push_device', { platform: 'web', token });
+      if (api !== accountApi) return;
+      webRegistered = true;
+      enable.hidden = true;
+      pushStatus.textContent = 'Push-уведомления включены в этом браузере.';
+    })();
+    try { await webRegistration; }
+    catch { pushStatus.textContent = 'Не удалось подключить push-уведомления. Попробуйте ещё раз.'; }
+    finally { webRegistration = undefined; }
   }
 
   async function loadInbox(append = false) {
@@ -100,7 +164,13 @@
       before = data.items.at(-1)?.id;
       more.hidden = !data.more;
       status.textContent = list.childElementCount ? '' : 'Уведомлений пока нет.';
-      if (plugin && !data.pushAvailable) enable.hidden = true;
+      if (!append) {
+        webConfig = webSupported ? data.webPush : undefined;
+        const nativeAvailable = plugin && (platform === 'ios' ? data.pushAvailable : data.androidPushAvailable);
+        enable.hidden = !(nativeAvailable || webConfig) || webRegistered || nativeRegistered;
+        if (nativeAvailable && !nativeRegistered) void register(false);
+        if (webConfig) void registerWeb(false);
+      }
     } catch {
       if (version !== loadVersion) return;
       status.textContent = 'Не удалось загрузить уведомления.';
@@ -117,7 +187,10 @@
     if (location.hash === '#notifications') history.replaceState(null, '', location.pathname + location.search);
   });
   more.addEventListener('click', () => void loadInbox(true));
-  enable.addEventListener('click', () => void register(true));
+  enable.addEventListener('click', () => {
+    if (webConfig) void registerWeb(true);
+    else void register(true);
+  });
 
   window.TeslaNotifications = {
     setUser(user, api) {
@@ -126,10 +199,12 @@
       bell.classList.toggle('hidden', !user);
       list.replaceChildren();
       pushStatus.textContent = '';
-      enable.hidden = !plugin || !user;
+      webConfig = undefined;
+      webRegistered = false;
+      nativeRegistered = false;
+      enable.hidden = true;
       if (!user && dialog.open) dialog.close();
       if (user && location.hash === '#notifications') showInbox();
-      if (user && plugin) void register(false);
     }
   };
 })();
