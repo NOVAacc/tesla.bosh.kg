@@ -434,3 +434,31 @@ body[data-section="account"] .notification-actions button {
   body[data-section="account"] .account-intro { grid-template-columns: 1fr .73fr; }
   body[data-section="account"] .tesla-dashboard .tesla-energy-meta { font-size: 11px; }
 }
+
+/* Notification inbox: shared web/native layout. */
+body[data-section="account"] #notificationDialog{--inbox-bg:#faf8f1;--inbox-unread:#f0ede5;--inbox-ink:#171914;--inbox-muted:#777971;--inbox-line:#deded4;width:min(560px,calc(100% - 24px));max-height:90dvh;padding:0 0 18px;border:0;border-radius:24px;background:var(--inbox-bg);color:var(--inbox-ink);overflow:auto}
+#notificationDialog .notification-header{padding:20px 22px 8px}
+body[data-section="account"] #notificationDialog .notification-back{width:44px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;font:600 36px/1 system-ui;text-align:left;box-shadow:none}
+body[data-section="account"] #notificationDialog #notificationTitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:clamp(29px,7vw,40px);font-weight:800;line-height:1.15;letter-spacing:-.045em;margin:10px 0}
+#notificationUnread{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:999px;background:#d92d46;color:white;font:700 14px/1 system-ui}
+#notificationUnread[hidden],#notificationList .notification-group[hidden]{display:none!important}
+body[data-section="account"] #notificationList{display:block;margin:0;padding:0;list-style:none}
+body[data-section="account"] #notificationList li{border:0;border-radius:0;padding:0;background:transparent}
+#notificationList .notification-group{padding:20px 22px 12px;color:var(--inbox-muted);font-size:16px;font-weight:700}
+#notificationList .notification-line{display:flex;align-items:center;gap:0;padding:0 10px 0 18px;border-bottom:1px solid var(--inbox-line)}
+#notificationList li[data-unread="true"] .notification-line{background:var(--inbox-unread)}
+body[data-section="account"] #notificationList .notification-open{display:grid;grid-template-columns:56px minmax(0,1fr) 12px;align-items:center;gap:13px;flex:1;min-width:0;min-height:90px;margin:0;padding:14px 4px 14px 0;border:0;border-radius:0;background:transparent;color:inherit;text-align:left;box-shadow:none;font:inherit}
+#notificationList .notification-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:19px;background:#161a17;color:#99c9ff}
+#notificationList .notification-icon-connector{color:#a9ec65}
+#notificationList .notification-icon-order{color:#ffc47e}
+#notificationList .notification-copy{min-width:0;overflow-wrap:anywhere}
+#notificationList .notification-copy strong{display:block;font-size:15px;line-height:1.35;font-weight:750}
+#notificationList .notification-copy p{font-size:14px;line-height:1.4;margin:4px 0;color:inherit}
+body[data-section="account"] #notificationList time{font-size:11px;color:var(--inbox-muted)}
+#notificationList .notification-dot{width:10px;height:10px;border-radius:50%;background:transparent;border:1px solid var(--inbox-muted)}
+#notificationList li[data-unread="true"] .notification-dot{background:#ef334c;border-color:#ef334c}
+body[data-section="account"] #notificationList .notification-remove{flex:none;width:32px;min-width:32px;min-height:44px;padding:0;margin:0;border:0;background:transparent;color:var(--inbox-muted);font:400 22px/1 system-ui;box-shadow:none}
+#notificationDialog :is(#pushStatus,#notificationStatus){margin:8px 22px;color:var(--inbox-muted)}
+#notificationDialog :is(#enableIosPush,#moreNotifications){margin:8px 22px}
+@media(max-width:850px){body[data-section="account"] #notificationDialog{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:calc(18px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}}
+@media(prefers-color-scheme:dark){body[data-section="account"] #notificationDialog{--inbox-bg:#20231f;--inbox-unread:#2d322b;--inbox-ink:#f5f5ed;--inbox-muted:#b4b9ae;--inbox-line:#42473e}}
