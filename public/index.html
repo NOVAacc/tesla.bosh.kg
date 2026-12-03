@@ -325,7 +325,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
 .station-action-stack .station-alert-button svg{flex:none}
 .station-action-stack .drive-nav-button{margin:0;width:100%;min-width:0;min-height:46px;text-align:center;white-space:normal}
 .station-action-stack a.route-2gis{margin:0;background:#157648;color:#fff}
-.station-action-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.station-action-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .station-action-row .station-report-actions{margin:0;min-width:0;display:flex}
 .station-action-row :is(.drive-nav-button,.station-report-link){display:flex;align-items:center;justify-content:center;min-width:0;width:100%;max-width:100%;min-height:46px;margin:0;padding:8px 5px;border-radius:12px;font:600 12px/1.3 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .station-action-stack :is(button,a):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
@@ -1341,7 +1341,7 @@ function stationNavigationActions(s){
    const url='https://2gis.kg/directions/tab/car/points/%7C'+destination;
    route='<a class="drive-nav-button route-2gis" href="'+url+'" target="_blank" rel="noopener noreferrer">Проложить маршрут в 2ГИС</a>';
   }
-  return '<div class="station-action-stack">'+connectorAlertButton(s)+route+'<div class="station-action-row">'+teslaButton+stationCommentsButton(s)+'</div></div>';
+  return '<div class="station-action-stack">'+connectorAlertButton(s)+route+'<div class="station-action-row">'+teslaButton+'</div></div>';
 }
 (function(){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;

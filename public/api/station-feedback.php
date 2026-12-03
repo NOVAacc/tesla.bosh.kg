@@ -7,6 +7,9 @@ header('X-Frame-Options: DENY');
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if (!in_array($method, ['GET','POST'], true)) ev_response(405, ['error'=>'method_not_allowed']);
 
+// Temporarily disable public station comments and complaints; root API remains independent.
+ev_response(403, ['error'=>'feedback_disabled','message'=>'Комментарии временно отключены.']);
+
 function valid_feedback_station($id): bool {
   return is_string($id) && strlen($id) <= 1024
     && preg_match('/\A(?:spark|charge24|weway|evion|tazatok):[^\p{Cc}]+\z/u', $id) === 1;
