@@ -419,17 +419,6 @@ body[data-section="account"] .notification-actions button {
   font-size: 13px;
 }
 
-@media (max-width: 850px) {
-  body[data-section="account"] .mobile-nav {
-    background: #18231df5;
-    border-color: #354338;
-    box-shadow: 0 8px 30px #18231d38;
-  }
-  body[data-section="account"] .mobile-nav .mobile-tab { color: #e2ebdf; font-family: Manrope, system-ui, sans-serif; }
-  body[data-section="account"] .mobile-nav .mobile-tab[aria-current="page"] { color: var(--account-ink); background: var(--account-accent); }
-  body[data-section="account"] .mobile-nav .mobile-view-switch { background: #ffffff12; }
-}
-
 @media (max-width: 690px) {
   body[data-section="account"] { --account-radius: 22px; }
   body[data-section="account"] #authenticated { grid-template-columns: minmax(0, 1fr); }
