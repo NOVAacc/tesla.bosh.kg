@@ -56,9 +56,12 @@
         enable.hidden = false;
       }
     }),
-    plugin.addListener('registrationError', () => {
+    plugin.addListener('registrationError', ({ error }) => {
       if (!accountApi) return;
-      pushStatus.textContent = 'Устройство не удалось зарегистрировать для push-уведомлений.';
+      const reason = typeof error === 'string' ? error.trim() : '';
+      pushStatus.textContent = platform === 'ios' && /aps-environment/i.test(reason)
+        ? 'В подписи приложения отсутствует разрешение aps-environment. Включите Push Notifications в Signing & Capabilities и пересоберите приложение.'
+        : reason || 'Устройство не удалось зарегистрировать для push-уведомлений.';
       enable.hidden = false;
     })
   ]).then(() => true, () => false) : Promise.resolve(false);
