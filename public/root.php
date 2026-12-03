@@ -305,8 +305,11 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <?php if ($allowed && $page === 'faq'): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">
   <?php endif; ?>
-  <?php if ($allowed && in_array($page,['shop','orders'],true)): ?>
+  <?php if ($allowed && in_array($page,['shop','orders','push'],true)): ?>
   <link rel="stylesheet" href="/root-shop.css?v=<?= hash_file('sha256', __DIR__.'/root-shop.css') ?>">
+  <?php endif; ?>
+  <?php if ($allowed && $page === 'push'): ?>
+  <link rel="stylesheet" href="/root-push.css?v=<?= hash_file('sha256', __DIR__.'/root-push.css') ?>">
   <?php endif; ?>
 </head>
 <body>

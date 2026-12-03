@@ -1,0 +1,163 @@
+.push-admin .shop-step > p {
+  margin: 8px 0 16px;
+}
+
+.push-targets {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.push-targets legend {
+  margin-bottom: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.push-target-grid,
+.push-delivery {
+  display: grid;
+  gap: 8px;
+}
+
+.push-target-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.shop-admin-form .push-target {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px;
+  background: #f7f7f8;
+  border: 1px solid #e3e3e6;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.shop-admin-form .push-target:has(input:checked) {
+  background: #eef4ff;
+  border-color: #9db8e5;
+}
+
+.shop-admin-form .push-target:has(input:disabled) {
+  color: #62626b;
+  cursor: default;
+}
+
+.shop-admin-form .push-target input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: #171717;
+}
+
+.push-target strong,
+.push-target small {
+  display: block;
+}
+
+.push-target small,
+.push-entry .push-entry-meta {
+  color: #66666e;
+  font-size: 12px;
+}
+
+.push-history {
+  display: grid;
+  gap: 10px;
+  scroll-margin-block-start: 16px;
+}
+
+.push-history h3 {
+  font-size: 20px;
+}
+
+.push-entry-header,
+.push-platforms {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.push-entry-header {
+  justify-content: space-between;
+  align-items: start;
+}
+
+.push-entry {
+  overflow-wrap: anywhere;
+}
+
+.push-entry h4 {
+  font-size: 17px;
+  margin: 4px 0 0;
+  line-height: 1.35;
+}
+
+.push-entry .push-entry-meta {
+  margin: 0;
+}
+
+.push-entry-body,
+.push-reasons p {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+.push-entry-body {
+  font-size: 14px;
+  margin: 10px 0;
+}
+
+.push-delivery {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+
+.push-delivery div {
+  background: #f7f7f8;
+}
+
+.push-delivery dt {
+  font-size: 12px;
+}
+
+.push-delivery dd {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+
+.push-delivery .push-delivery-accepted {
+  background: #edf5ee;
+}
+
+.push-delivery .push-delivery-failed {
+  background: #fff0ee;
+  color: #a52e2e;
+}
+
+.push-reasons {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #a52e2e;
+}
+
+.push-reasons p {
+  margin: 6px 0 0;
+}
+
+@media (max-width: 600px) {
+  .push-target-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .push-delivery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
