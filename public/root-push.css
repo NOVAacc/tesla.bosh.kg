@@ -26,21 +26,9 @@
 }
 
 .shop-admin-form .push-target {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
   gap: 10px;
   min-height: 56px;
   padding: 10px 12px;
-  background: #f7f7f8;
-  border: 1px solid #e3e3e6;
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.shop-admin-form .push-target:has(input:checked) {
-  background: #eef4ff;
-  border-color: #9db8e5;
 }
 
 .shop-admin-form .push-target:has(input:disabled) {

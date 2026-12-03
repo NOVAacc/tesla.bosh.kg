@@ -35,7 +35,7 @@ $hasNextPage = count($pushHistory) > 30;
         <legend>Платформы</legend>
         <div class="push-target-grid">
           <?php foreach (EV_PUSH_PLATFORMS as $key => $label): $available = !empty($pushAvailable[$key]); ?>
-            <label class="push-target">
+            <label class="shop-choice push-target">
               <input type="checkbox" name="platforms[]" value="<?= $escape($key) ?>"
                 <?= $available ? '' : 'disabled' ?> <?= $available && in_array($key, $selectedPlatforms, true) ? 'checked' : '' ?>>
               <span><strong><?= $escape($label) ?></strong><small><?= $available ? 'Подключено' : 'Требуется настройка' ?></small></span>
