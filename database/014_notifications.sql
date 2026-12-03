@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS user_notifications (
+ id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ event_key VARCHAR(80) CHARACTER SET ascii NOT NULL,
+ title VARCHAR(120) NOT NULL,
+ body VARCHAR(255) NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY user_event (user_id,event_key),
+ KEY user_history (user_id,id),
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ios_push_devices (
+ token VARCHAR(256) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ session_key CHAR(64) CHARACTER SET ascii NOT NULL,
+ expires_at BIGINT UNSIGNED NOT NULL,
+ KEY user_devices (user_id,expires_at),
+ FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

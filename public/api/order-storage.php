@@ -195,5 +195,10 @@ function order_status_only(array $form,?callable $notify=null):array{
   if($old!==$status){$event=ORDER_STATUS[$old].' → '.ORDER_STATUS[$status];$row['revision']=order_revision($row)+1;$row['status']=$status;$row['updated_at']=time();$rows[$id]=$row;}
   return $row;
  });
- if($event!==''&&$notify!==null)$notify($result,$event);return $result;
+ if($event!==''){
+  require_once __DIR__.'/notifications.php';
+  ev_notify_order_status($result,order_revision($result),ORDER_STATUS[$result['status']]);
+  if($notify!==null)$notify($result,$event);
+ }
+ return $result;
 }

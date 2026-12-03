@@ -2,12 +2,6 @@ name: Apply EV database migrations (SSH)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'database/**'
-      - 'tools/migrate.php'
-      - '.github/workflows/migrate.yml'
 
 permissions:
   contents: read

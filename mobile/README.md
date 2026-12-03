@@ -33,3 +33,73 @@ app opens the same browser approval flow it uses for Google. Apple email
 addresses are never used to automatically link existing accounts.
 Test first-time and repeat Apple sign-in, private relay email, cancellation,
 deletion and sign-in again with a disposable test account before distributing.
+
+
+## Internal iOS TestFlight build
+
+Run `npm run ios:sync` to update the existing iOS project's display name to
+T.Bosh, then `npm run ios:open`. In Xcode, select your paid Apple Developer team
+with automatic signing. The Bundle ID stays `kg.bosh.tesla`.
+
+Create the T.Bosh iOS app record in App Store Connect with that Bundle ID if it
+does not exist. Select a generic iOS device in Xcode and choose **Product →
+Archive**. In Organizer choose **Distribute App → TestFlight Internal Only**.
+Use a higher build number if that version and build number have already been
+uploaded. After processing, answer any export compliance prompts, add the
+build to an internal testing group, and install it through TestFlight.
+
+## iOS push notifications
+
+Apply `database/014_notifications.sql` and deploy the updated API and shared
+account assets before testing the app. The bell next to the avatar opens the
+account's notification history. Changing a registered customer's order status
+creates an inbox entry and sends a push to registered iPhones when APNs is
+configured.
+
+Enable **Push Notifications** for `kg.bosh.tesla` in Apple Developer and
+under **Signing & Capabilities** for the App target in Xcode. Refresh the
+provisioning profile if using manual signing. `npm run ios:sync` adds the
+Capacitor callbacks to the generated AppDelegate.
+
+On the PHP host, use cURL with HTTP/2 and configure an Apple Push Services
+certificate for the app. Set `APNS_CERT_FILE` and `APNS_KEY_FILE` in
+`EV_PRIVATE_ENV` to the absolute paths of its PEM certificate and private
+key. Set `APNS_KEY_PASSWORD` for an encrypted private key. Keep the files
+outside the webroot. TestFlight uses production APNs. A development device
+token rejected by production is retried against APNs sandbox.
+
+Install the build on an iPhone, sign in, open the bell and enable push.
+Change one of that account's orders in the admin panel. Check the iOS
+notification, tap it to open the history, then sign out and change the
+status again to verify that the signed-out device receives no new alert.
+
+## Admin push campaigns
+
+Apply `database/015_push_campaigns.sql` after migration 014 and deploy the
+updated assets and API. The **Уведомления** admin page accepts a title, text
+and any combination of configured iOS, web and Android destinations. A
+campaign snapshots signed-in devices that opted in. The history shows
+queued, provider-accepted, failed and skipped device counts. Provider
+acceptance does not indicate that the person opened or saw the alert.
+Keep campaign text suitable for lock screens.
+
+The production deploy applies migrations before publishing and installs the
+private Fornex push worker with a once-per-minute cron entry. The deploy log
+reports credential availability for each platform. The page records campaigns
+before dispatch, and the worker processes a bounded batch each run.
+
+Use the iOS configuration above for APNs. For Android and web, enable
+Firebase Cloud Messaging HTTP v1 and configure `FCM_SERVICE_ACCOUNT_FILE`
+in `EV_PRIVATE_ENV` as the absolute path to a service account JSON kept
+outside the webroot, with permission to send FCM messages. Register the
+Android app `kg.bosh.tesla` in the same Firebase project and put its
+`google-services.json` in `mobile/android/app/` before syncing Android.
+For web, set `FCM_WEB_CONFIG` to the web app's public Firebase config as
+one line of JSON and set `FCM_WEB_VAPID_KEY` to the public Web Push
+certificate key from Firebase. Serve the site over HTTPS. The dedicated
+push service worker has scope `/push/`, allowing the existing PWA
+service worker to keep handling site navigation.
+
+On each platform sign in, open the bell, enable notifications and grant
+permission. Queue a test campaign from the admin page. Verify the journal,
+system push and tap to open the account inbox.

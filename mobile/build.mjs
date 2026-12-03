@@ -8,7 +8,7 @@ const leafletUrl = 'https://unpkg.com/leaflet@1.9.4/dist/';
 
 export const pages = ['index.html', 'account.html'];
 export const assets = [
-  'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
+  'notifications.js', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
   'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css',
   'donation.js', 'donation.css', 'drive/qr.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'

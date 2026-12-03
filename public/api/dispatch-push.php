@@ -1,0 +1,52 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli') {
+  http_response_code(404);
+  exit;
+}
+require_once __DIR__.'/push-campaigns.php';
+
+$db = ev_db();
+if (in_array('--check',$argv,true)) {
+  foreach (['user_notifications','ios_push_devices','fcm_push_devices','push_campaigns','push_campaign_deliveries'] as $table) {
+    $db->query('SELECT 1 FROM '.$table.' LIMIT 0');
+  }
+  foreach (array_keys(EV_PUSH_PLATFORMS) as $platform) {
+    echo $platform.': '.(isset(ev_push_platforms_available()[$platform]) ? 'configured' : 'credentials missing').PHP_EOL;
+  }
+  exit;
+}
+if ((int)$db->query("SELECT GET_LOCK('tesla_bosh_push_dispatch',0)")->fetchColumn() !== 1) exit;
+try {
+  $deadline = microtime(true)+45;
+  $rows = $db->query("SELECT d.*,c.title,c.body,UNIX_TIMESTAMP(c.created_at) AS created
+    FROM push_campaign_deliveries d JOIN push_campaigns c ON c.id=d.campaign_id
+    WHERE d.status='queued' ORDER BY d.id LIMIT 50")->fetchAll();
+  $finish = $db->prepare("UPDATE push_campaign_deliveries SET status=?,token='' WHERE id=?");
+  foreach ($rows as $row) {
+    if (microtime(true) >= $deadline) break;
+    $ios = $row['platform'] === 'ios';
+    $table = $ios ? 'ios_push_devices' : 'fcm_push_devices';
+    $device = $db->prepare("SELECT 1 FROM ".$table." WHERE token=? AND user_id=? AND expires_at>?"
+      .($ios ? '' : ' AND platform=?'));
+    $args = [$row['token'],$row['user_id'],time()];
+    if (!$ios) $args[] = $row['platform'];
+    $device->execute($args);
+    if ((int)$row['created'] < time()-86400 || !$device->fetchColumn()) {
+      $finish->execute(['skipped',$row['id']]);
+      continue;
+    }
+    try {
+      $config = $ios ? ev_push_config() : ev_fcm_config();
+      $accepted = $config && ($ios
+        ? ev_send_ios_push($config,$row['token'],$row['title'],$row['body'])
+        : ev_send_fcm_push($config,$row));
+      $finish->execute([$accepted ? 'accepted' : 'failed',$row['id']]);
+    } catch (Throwable $error) {
+      error_log('Push dispatch failed for delivery '.$row['id']);
+      $finish->execute(['failed',$row['id']]);
+    }
+  }
+} finally {
+  $db->query("SELECT RELEASE_LOCK('tesla_bosh_push_dispatch')");
+}

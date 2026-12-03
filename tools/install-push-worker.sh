@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+source_dir=${1:?Missing worker source directory}
+worker_dir="$HOME/.tesla-push-worker"
+php=/opt/cpanel/ea-php83/root/usr/bin/php
+marker='# tesla-bosh-push-worker'
+install -d -m 700 "$worker_dir"
+stage="$(mktemp -d "$worker_dir/release.XXXXXXXX")"
+old_cron="$(mktemp)"
+new_cron="$(mktemp)"
+cron_error="$(mktemp)"
+trap 'rm -f -- "$old_cron" "$new_cron" "$cron_error"' EXIT
+for file in account-bootstrap notifications fcm-push push-campaigns dispatch-push; do
+  install -m 600 "$source_dir/$file.php" "$stage/$file.php"
+  "$php" -l "$stage/$file.php" >/dev/null
+done
+"$php" "$stage/dispatch-push.php" --check
+ln -s "$stage" "$stage/current"
+previous="$(readlink "$worker_dir/current" || true)"
+mv -Tf "$stage/current" "$worker_dir/current"
+
+if ! LC_ALL=C crontab -l >"$old_cron" 2>"$cron_error"; then
+  if ! grep -q '^no crontab for ' "$cron_error"; then
+    cat "$cron_error" >&2
+    exit 1
+  fi
+fi
+awk '!/# tesla-bosh-push-worker$/' "$old_cron" >"$new_cron"
+printf '* * * * * %s %s/current/dispatch-push.php >> %s/dispatch.log 2>&1 %s\n' \
+  "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
+if ! cmp -s "$old_cron" "$new_cron"; then
+  crontab "$new_cron"
+fi
+if [[ "$previous" == "$worker_dir"/release.* && "$previous" != "$stage" ]]; then
+  rm -rf -- "$previous"
+fi
+echo 'Push worker cron installed and verified.'
