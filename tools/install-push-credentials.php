@@ -11,14 +11,24 @@ try {
   $apple = ['APNS_PRIVATE_KEY','APNS_KEY_ID','APNS_TEAM_ID'];
   $appleCount = count(array_filter(array_intersect_key($input,array_flip($apple))));
   if ($appleCount === count($apple)) {
+    $input['APNS_PRIVATE_KEY'] = trim(preg_replace('/^\xEF\xBB\xBF/','',$input['APNS_PRIVATE_KEY']));
+    $input['APNS_KEY_ID'] = strtoupper(trim($input['APNS_KEY_ID']));
+    $input['APNS_TEAM_ID'] = strtoupper(trim($input['APNS_TEAM_ID']));
+    $mode = strtolower(trim($input['APNS_ENVIRONMENT'] ?? ''));
+    if (!preg_match('/^[A-Z0-9]{10}$/D',$input['APNS_KEY_ID'])) {
+      throw new RuntimeException('APNS_KEY_ID must be the 10-character Apple Key ID.');
+    }
+    if (!preg_match('/^[A-Z0-9]{10}$/D',$input['APNS_TEAM_ID'])) {
+      throw new RuntimeException('APNS_TEAM_ID must be the 10-character Apple Team ID.');
+    }
+    if (in_array($mode,['both','sandbox & production','sandbox and production'],true)) $mode = '';
+    if (!in_array($mode,['','production','sandbox'],true)) {
+      throw new RuntimeException('APNS_ENVIRONMENT must be production or sandbox, or omitted for both.');
+    }
     $key = @openssl_pkey_get_private($input['APNS_PRIVATE_KEY']);
     $details = $key ? openssl_pkey_get_details($key) : [];
-    $mode = $input['APNS_ENVIRONMENT'] ?? '';
-    if (($details['ec']['curve_name'] ?? '') !== 'prime256v1' ||
-        !preg_match('/^[A-Z0-9]{10}$/D',$input['APNS_KEY_ID']) ||
-        !preg_match('/^[A-Z0-9]{10}$/D',$input['APNS_TEAM_ID']) ||
-        !in_array($mode,['','production','sandbox'],true)) {
-      throw new RuntimeException('APNs key, IDs or environment are invalid.');
+    if (($details['ec']['curve_name'] ?? '') !== 'prime256v1') {
+      throw new RuntimeException('APNS_PRIVATE_KEY must contain the complete P-256 APNs .p8 file.');
     }
     $next = array_intersect_key($input,array_flip($apple)) + $next;
     $next['APNS_ENVIRONMENT'] = $mode;
