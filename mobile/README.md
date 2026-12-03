@@ -61,7 +61,14 @@ under **Signing & Capabilities** for the App target in Xcode. Refresh the
 provisioning profile if using manual signing. `npm run ios:sync` adds the
 Capacitor callbacks to the generated AppDelegate.
 
-On the PHP host, use cURL with HTTP/2 and configure an Apple Push Services
+For token-based APNs setup, set `APNS_PRIVATE_KEY` (full APNs .p8 file),
+`APNS_KEY_ID` and `APNS_TEAM_ID` in the GitHub `production` environment
+secrets. Set `APNS_ENVIRONMENT` to `production` or `sandbox` if the key
+is restricted to that environment. Run the production deployment after
+saving the secrets. The deploy validates the key and installs it in the
+private Fornex push configuration.
+
+For certificate-based authentication on the PHP host, use cURL with HTTP/2 and configure an Apple Push Services
 certificate for the app. Set `APNS_CERT_FILE` and `APNS_KEY_FILE` in
 `EV_PRIVATE_ENV` to the absolute paths of its PEM certificate and private
 key. Set `APNS_KEY_PASSWORD` for an encrypted private key. Keep the files
@@ -91,7 +98,9 @@ before dispatch, and the worker processes a bounded batch each run.
 Use the iOS configuration above for APNs. For Android and web, enable
 Firebase Cloud Messaging HTTP v1 and configure `FCM_SERVICE_ACCOUNT_FILE`
 in `EV_PRIVATE_ENV` as the absolute path to a service account JSON kept
-outside the webroot, with permission to send FCM messages. Register the
+outside the webroot, with permission to send FCM messages. Alternatively,
+set `FCM_SERVICE_ACCOUNT_JSON`, `FCM_WEB_CONFIG` and `FCM_WEB_VAPID_KEY`
+as GitHub `production` environment secrets and run the production deploy. Register the
 Android app `kg.bosh.tesla` in the same Firebase project and put its
 `google-services.json` in `mobile/android/app/` before syncing Android.
 For web, set `FCM_WEB_CONFIG` to the web app's public Firebase config as

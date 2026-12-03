@@ -25,3 +25,5 @@ jobs:
           php -l public/api/drive.php
           php -l public/api/tesla.php
           php -l tools/migrate.php
+          php -l tools/install-push-credentials.php
+          php tests/apns-token-test.php

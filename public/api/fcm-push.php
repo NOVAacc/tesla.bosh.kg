@@ -5,10 +5,12 @@ require_once __DIR__.'/notifications.php';
 function ev_fcm_config(): ?array {
   static $account = false;
   if ($account !== false) return $account;
-  $file = ev_config()['FCM_SERVICE_ACCOUNT_FILE'] ?? '';
+  $settings = ev_push_settings();
+  $file = $settings['FCM_SERVICE_ACCOUNT_FILE'] ?? '';
   $account = null;
-  if (!$file || !is_readable($file) || !function_exists('curl_init')) return null;
-  $data = json_decode(file_get_contents($file) ?: '',true);
+  if (!function_exists('curl_init')) return null;
+  $json = $settings['FCM_SERVICE_ACCOUNT_JSON'] ?? ($file && is_readable($file) ? file_get_contents($file) : '');
+  $data = json_decode($json ?: '',true);
   if (!is_array($data) || !preg_match('/^[a-z0-9-]+$/D',$data['project_id'] ?? '') ||
       empty($data['client_email']) || empty($data['private_key'])) return null;
   return $account = $data;
@@ -16,7 +18,7 @@ function ev_fcm_config(): ?array {
 
 function ev_fcm_web_config(): ?array {
   $account = ev_fcm_config();
-  $env = ev_config();
+  $env = ev_push_settings();
   $client = json_decode($env['FCM_WEB_CONFIG'] ?? '',true);
   $vapid = $env['FCM_WEB_VAPID_KEY'] ?? '';
   if (!$account || !is_array($client) || ($client['projectId'] ?? '') !== $account['project_id'] ||
