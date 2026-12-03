@@ -1,0 +1,1 @@
+ALTER TABLE push_campaigns ADD COLUMN expires_at BIGINT UNSIGNED NULL;

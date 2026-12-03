@@ -68,10 +68,11 @@ function ev_send_fcm_push(array $account, array $delivery): bool {
     'notification'=>['title'=>$delivery['title'],'body'=>$delivery['body']],
     'data'=>['inbox'=>'true'],
   ];
+  $ttl = isset($delivery['expires_at']) ? max(0, (int) $delivery['expires_at'] - time()) : 3600;
   if ($delivery['platform'] === 'web') {
-    $message['webpush'] = ['headers'=>['TTL'=>'3600'], 'fcm_options'=>['link'=>'https://tesla.bosh.kg/account.html#notifications']];
+    $message['webpush'] = ['headers'=>['TTL'=>(string) $ttl], 'fcm_options'=>['link'=>'https://tesla.bosh.kg/account.html#notifications']];
   } else {
-    $message['android'] = ['ttl'=>'3600s'];
+    $message['android'] = ['ttl'=>$ttl.'s'];
   }
   [$status,$response] = ev_fcm_request(
     'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send',

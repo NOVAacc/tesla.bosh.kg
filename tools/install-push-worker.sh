@@ -11,11 +11,12 @@ old_cron="$(mktemp)"
 new_cron="$(mktemp)"
 cron_error="$(mktemp)"
 trap 'rm -f -- "$old_cron" "$new_cron" "$cron_error"' EXIT
-for file in account-bootstrap notifications fcm-push push-campaigns dispatch-push; do
+for file in account-bootstrap notifications fcm-push push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache; do
   install -m 600 "$source_dir/$file.php" "$stage/$file.php"
   "$php" -l "$stage/$file.php" >/dev/null
 done
 "$php" "$stage/dispatch-push.php" --check
+"$php" "$stage/dispatch-connector-alerts.php" --check
 ln -s "$stage" "$stage/current"
 previous="$(readlink "$worker_dir/current" || true)"
 mv -Tf "$stage/current" "$worker_dir/current"
@@ -29,6 +30,10 @@ fi
 awk '!/# tesla-bosh-push-worker$/' "$old_cron" >"$new_cron"
 printf '* * * * * %s %s/current/dispatch-push.php >> %s/dispatch.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
+for network in spark charge24 weway evion tazatok; do
+  printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
+    "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
+done
 if ! cmp -s "$old_cron" "$new_cron"; then
   crontab "$new_cron"
 fi

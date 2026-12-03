@@ -596,6 +596,30 @@ GRAPHQL;
     return $connectors;
 }
 
+function loadStationProvider(string $network, int $ttl = 300): array
+{
+    if ($network === 'spark') {
+        return loadCached('spark-v4', static function (): array {
+            $rows = sparkRows(false);
+            try {
+                return ['stations' => sparkStations($rows, sparkRows(true)), 'connectorTypesError' => null];
+            } catch (Throwable $error) {
+                return ['stations' => sparkStations($rows), 'connectorTypesError' => 'Данные временно недоступны'];
+            }
+        }, 'sparkSnapshot', $ttl);
+    }
+    $loader = match ($network) {
+        'charge24' => 'chargeStations',
+        'weway' => 'wewayStations',
+        'evion' => 'evionStations',
+        'tazatok' => 'tazatokStations',
+    };
+    return loadCached($network, static fn (): array => ['stations' => $loader()], null, $ttl);
+}
+
+// The background worker uses the same normalization as the public API.
+if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) return;
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 if (isset($_GET['sparkCard'])) {
@@ -625,18 +649,11 @@ if (isset($_GET['sparkCard'])) {
     exit;
 }
 
-$spark = loadCached('spark-v4', static function (): array {
-    $rows = sparkRows(false);
-    try {
-        return ['stations' => sparkStations($rows, sparkRows(true)), 'connectorTypesError' => null];
-    } catch (Throwable $error) {
-        return ['stations' => sparkStations($rows), 'connectorTypesError' => 'Данные временно недоступны'];
-    }
-}, 'sparkSnapshot');
-$charge = loadCached('charge24', static fn (): array => ['stations' => chargeStations()]);
-$weway = loadCached('weway', static fn (): array => ['stations' => wewayStations()]);
-$evion = loadCached('evion', static fn (): array => ['stations' => evionStations()]);
-$tazatok = loadCached('tazatok', static fn (): array => ['stations' => tazatokStations()]);
+$spark = loadStationProvider('spark');
+$charge = loadStationProvider('charge24');
+$weway = loadStationProvider('weway');
+$evion = loadStationProvider('evion');
+$tazatok = loadStationProvider('tazatok');
 $tazatok['count'] = count($tazatok['stations']);
 $spark['count'] = count($spark['stations']);
 $charge['count'] = count($charge['stations']);

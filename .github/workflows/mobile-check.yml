@@ -32,6 +32,8 @@ jobs:
           php -l public/api/fcm-push.php
           php -l public/api/push-campaigns.php
           php -l public/api/dispatch-push.php
+          php -l public/api/dispatch-connector-alerts.php
+          php tests/connector-alerts-test.php
           php -l public/root.php
           php -l public/root-push-view.php
           node --check public/push/service-worker.js
