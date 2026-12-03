@@ -54,11 +54,12 @@ function ev_push_campaign_history(int $offset): array {
     SELECT c.id,c.created_at,c.title,c.body,c.platforms,'campaign' AS source,
       COUNT(d.id) AS total,COALESCE(SUM(d.status='queued'),0) AS queued,
       COALESCE(SUM(d.status='accepted'),0) AS accepted,COALESCE(SUM(d.status='failed'),0) AS failed,
-      COALESCE(SUM(d.status='skipped'),0) AS skipped
+      COALESCE(SUM(d.status='skipped'),0) AS skipped,
+      GROUP_CONCAT(DISTINCT d.provider_reason ORDER BY d.provider_reason SEPARATOR ' · ') AS provider_reasons
     FROM push_campaigns c LEFT JOIN push_campaign_deliveries d ON d.campaign_id=c.id
     GROUP BY c.id,c.created_at,c.title,c.body,c.platforms
     UNION ALL
-    SELECT id,created_at,title,body,'ios','order',NULL,NULL,NULL,NULL,NULL
+    SELECT id,created_at,title,body,'ios','order',NULL,NULL,NULL,NULL,NULL,NULL
     FROM user_notifications WHERE event_key LIKE 'order:%'
   ) history ORDER BY created_at DESC,source,id DESC LIMIT 31 OFFSET ?");
   $query->bindValue(1,$offset,PDO::PARAM_INT);

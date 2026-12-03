@@ -62,7 +62,7 @@ function ev_push_session_key(): string {
   return hash('sha256', session_id());
 }
 
-function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление'): bool {
+function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление', ?string &$failure = null): bool {
   // Keep account and order details inside the authenticated inbox.
   $payload = json_encode([
     'aps'=>['alert'=>['title'=>$title,'body'=>$body], 'sound'=>'default'],
@@ -74,7 +74,7 @@ function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh'
     default => ['api.push.apple.com','api.sandbox.push.apple.com'],
   };
   $headers = ['content-type: application/json','apns-topic: kg.bosh.tesla','apns-push-type: alert',
-    'apns-expiration: '.(time()+3600)];
+    'apns-priority: 10','apns-expiration: '.(time()+3600)];
   $tls = [];
   if (!empty($config['APNS_PRIVATE_KEY'])) {
     $headers[] = 'authorization: bearer '.ev_apns_token($config);
@@ -91,14 +91,20 @@ function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh'
     ] + $tls);
     $response = curl_exec($request);
     $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+    $transport = curl_errno($request);
     curl_close($request);
-    if ($status === 200) return true;
+    if ($status === 200) {
+      $failure = null;
+      return true;
+    }
     $reason = is_string($response) ? (json_decode($response,true)['reason'] ?? '') : '';
-    if ($host === 'api.push.apple.com' && $reason === 'BadDeviceToken') continue;
-    if (in_array($reason, ['BadDeviceToken','Unregistered'], true)) return false;
-    error_log('APNs delivery failed with HTTP status '.$status);
-    return false;
+    $environment = $host === 'api.push.apple.com' ? 'production' : 'sandbox';
+    $failure = $environment.' '.($transport ? 'cURL '.$transport : 'HTTP '.$status);
+    if (is_string($reason) && preg_match('/^[A-Za-z0-9]{1,50}$/D',$reason)) $failure .= ' '.$reason;
+    if ($environment === 'production' && in_array($reason,['BadDeviceToken','BadEnvironmentKeyId'],true)) continue;
+    break;
   }
+  error_log('APNs delivery failed: '.$failure);
   return false;
 }
 

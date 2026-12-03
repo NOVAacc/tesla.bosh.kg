@@ -33,6 +33,7 @@ $escape = static fn($value): string => htmlspecialchars((string)$value,ENT_QUOTE
         <p>Статус заказа · запись в истории кабинета</p>
       <?php else: ?>
         <p>Рассылка №<?= (int)$row['id'] ?> · устройств <?= (int)$row['total'] ?> · в очереди <?= (int)$row['queued'] ?> · принято сервисом <?= (int)$row['accepted'] ?> · ошибок <?= (int)$row['failed'] ?> · пропущено <?= (int)$row['skipped'] ?></p>
+        <?php if (!empty($row['provider_reasons'])): ?><p><?= $escape($row['provider_reasons']) ?></p><?php endif; ?>
       <?php endif; ?>
     </article>
   <?php endforeach; ?>
