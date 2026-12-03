@@ -9,7 +9,7 @@
   ]);
 
   const sessionActions = new Map([
-    ['/api/account.php', { GET: ['station_favorites', 'map_preferences', 'me', 'vehicles', 'vehicle_catalog'], POST: ['station_favorites', 'map_preferences', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
+    ['/api/account.php', { GET: ['station_favorites', 'map_preferences', 'me', 'vehicles', 'vehicle_catalog', 'notifications'], POST: ['push_device', 'station_favorites', 'map_preferences', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
     ['/api/drive.php', { GET: ['state'], POST: ['start', 'poll', 'cancel'] }],
     ['/api/tesla.php', { GET: ['drive_vehicles', 'status', 'connectors'], POST: ['drive_navigate', 'connectors', 'disconnect'] }]
   ]);

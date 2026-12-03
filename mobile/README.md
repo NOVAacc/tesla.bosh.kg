@@ -47,3 +47,28 @@ Archive**. In Organizer choose **Distribute App → TestFlight Internal Only**.
 Use a higher build number if that version and build number have already been
 uploaded. After processing, answer any export compliance prompts, add the
 build to an internal testing group, and install it through TestFlight.
+
+## iOS push notifications
+
+Apply `database/014_notifications.sql` and deploy the updated API and shared
+account assets before testing the app. The bell next to the avatar opens the
+account's notification history. Changing a registered customer's order status
+creates an inbox entry and sends a push to registered iPhones when APNs is
+configured.
+
+Enable **Push Notifications** for `kg.bosh.tesla` in Apple Developer and
+under **Signing & Capabilities** for the App target in Xcode. Refresh the
+provisioning profile if using manual signing. `npm run ios:sync` adds the
+Capacitor callbacks to the generated AppDelegate.
+
+On the PHP host, use cURL with HTTP/2 and configure an Apple Push Services
+certificate for the app. Set `APNS_CERT_FILE` and `APNS_KEY_FILE` in
+`EV_PRIVATE_ENV` to the absolute paths of its PEM certificate and private
+key. Set `APNS_KEY_PASSWORD` for an encrypted private key. Keep the files
+outside the webroot. TestFlight uses production APNs. A development device
+token rejected by production is retried against APNs sandbox.
+
+Install the build on an iPhone, sign in, open the bell and enable push.
+Change one of that account's orders in the admin panel. Check the iOS
+notification, tap it to open the history, then sign out and change the
+status again to verify that the signed-out device receives no new alert.

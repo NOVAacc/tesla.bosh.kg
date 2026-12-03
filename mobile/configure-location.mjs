@@ -13,6 +13,22 @@ async function insertMissing(file, closingTag, entries) {
 }
 
 if (platform === 'ios') {
+  const delegate = 'ios/App/App/AppDelegate.swift';
+  const swift = await readFile(delegate, 'utf8');
+  const appDelegate = /class AppDelegate: UIResponder, UIApplicationDelegate\s*\{/;
+  if (!swift.includes('didRegisterForRemoteNotificationsWithDeviceToken') &&
+      !swift.includes('didFailToRegisterForRemoteNotificationsWithError')) {
+    if (!appDelegate.test(swift)) throw new Error('Unexpected AppDelegate structure in ' + delegate);
+    await writeFile(delegate, swift.replace(appDelegate, match => match + `
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
+`));
+  }
   const plist = 'ios/App/App/Info.plist';
   const displayName = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
   const xml = await readFile(plist, 'utf8');

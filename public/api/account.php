@@ -14,6 +14,18 @@ try {
       require_once __DIR__.'/apple-auth.php';
       ev_response(200,['user'=>ev_user(),'csrf'=>$_SESSION['csrf'],'appleSignIn'=>ev_apple_config()!==null]);
     }
+    if ($action === 'notifications') {
+      $user = ev_require_user();
+      require_once __DIR__.'/notifications.php';
+      $before = filter_var($_GET['before'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: PHP_INT_MAX;
+      $query = ev_db()->prepare('SELECT id,title,body,UNIX_TIMESTAMP(created_at) AS created_at FROM user_notifications
+        WHERE user_id=? AND id<? ORDER BY id DESC LIMIT 21');
+      $query->execute([$user['id'],$before]);
+      $items = $query->fetchAll();
+      $more = count($items)>20;
+      if ($more) array_pop($items);
+      ev_response(200,['items'=>$items,'more'=>$more,'pushAvailable'=>ev_push_config()!==null]);
+    }
     if ($action === 'station_favorites') {
       $user = ev_user();
       if (!$user) ev_response(200,['signedIn'=>false]);
@@ -161,7 +173,26 @@ try {
     ev_reset_session();
     ev_response(200,['ok'=>true,'appleRevokeFailed'=>$revokeFailed]);
   }
+  if ($action === 'push_device') {
+    $user = ev_require_user();
+    require_once __DIR__.'/notifications.php';
+    if (!ev_push_config()) ev_response(503,['error'=>'service_unavailable']);
+    $token = $data['token'] ?? '';
+    if (!is_string($token) || !preg_match('/\A(?:[0-9a-f]{2}){16,128}\z/D',$token)) {
+      ev_response(422,['error'=>'invalid_device_token']);
+    }
+    $query = ev_db()->prepare('INSERT INTO ios_push_devices (token,user_id,session_key,expires_at)
+      VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE user_id=VALUES(user_id),session_key=VALUES(session_key),expires_at=VALUES(expires_at)');
+    $query->execute([$token,$user['id'],ev_push_session_key(),(int)$_SESSION['expires_at']]);
+    $_SESSION['ios_push_device'] = true;
+    ev_response(200,['ok'=>true]);
+  }
   if ($action === 'logout') {
+    if (!empty($_SESSION['ios_push_device'])) {
+      require_once __DIR__.'/notifications.php';
+      ev_db()->prepare('DELETE FROM ios_push_devices WHERE user_id=? AND session_key=?')
+        ->execute([(int)$_SESSION['uid'],ev_push_session_key()]);
+    }
     ev_reset_session();
     ev_response(200,['ok'=>true,'csrf'=>$_SESSION['csrf']]);
   }
