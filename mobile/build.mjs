@@ -10,7 +10,7 @@ export const pages = ['index.html', 'account.html'];
 export const assets = [
   'notifications.js', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
   'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css',
-  'tesla-model3-threequarter.svg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
+  'account-car.jpg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
   'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-OFL.txt',
   'donation.js', 'donation.css', 'drive/qr.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
