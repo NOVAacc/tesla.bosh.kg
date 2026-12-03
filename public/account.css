@@ -136,13 +136,15 @@ body[data-section="account"] .account-intro-art {
 
 body[data-section="account"] .account-intro-art img {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 51%;
-  height: 100%;
-  object-fit: cover;
-  object-position: right 45%;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 36%);
-  mask-image: linear-gradient(to right, transparent, #000 36%);
+  top: -26%;
+  right: 3%;
+  width: auto;
+  height: 145%;
+  max-width: 52%;
+  object-fit: contain;
+  object-position: right center;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 13%, #000 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 13%, #000 90%, transparent);
 }
 
 body[data-section="account"] .grid { gap: var(--account-gap); }
@@ -402,6 +404,21 @@ body[data-section="account"] #notificationList { display: grid; gap: 8px; margin
 body[data-section="account"] #notificationList li { border: 0; border-radius: 15px; padding: 12px; background: var(--account-soft); }
 body[data-section="account"] #notificationList time { color: var(--account-muted); }
 
+body[data-section="account"] .notification-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+body[data-section="account"] .notification-actions button {
+  color: #97242f;
+  background: var(--account-surface);
+  padding-inline: 12px;
+  font-size: 13px;
+}
+
 @media (max-width: 850px) {
   body[data-section="account"] .mobile-nav {
     background: #18231df5;
@@ -418,7 +435,7 @@ body[data-section="account"] #notificationList time { color: var(--account-muted
   body[data-section="account"] #authenticated { grid-template-columns: minmax(0, 1fr); }
   body[data-section="account"] :is(.garage, .account-tabs, #accountOrders) { grid-column: 1; grid-row: auto; }
   body[data-section="account"] .account-intro { min-height: 170px; padding: 17px; }
-  body[data-section="account"] .account-intro-art img { width: 50%; object-position: right 53%; }
+  body[data-section="account"] .account-intro-art img { right: 0; max-width: 49%; }
   body[data-section="account"] .heading { font-size: clamp(30px, 8vw, 45px); }
   body[data-section="account"] .account-intro-description { margin-top: 9px; }
 }

@@ -133,6 +133,38 @@
     finally { webRegistration = undefined; }
   }
 
+  let dismissed = new Set();
+
+  async function dismissNotification(id, button) {
+    const session = dismissed;
+    const api = accountApi;
+    if (!api) return;
+    button.disabled = true;
+    try {
+      await api('notification_dismiss', { id });
+      if (session !== dismissed) return;
+      session.add(id);
+      const row = byId('notification-' + id);
+      if (row) {
+        const next = row.nextElementSibling?.querySelector('button') ??
+          row.previousElementSibling?.querySelector('button');
+        if (row.contains(document.activeElement)) {
+          (next ?? dialog.querySelector('form button'))?.focus();
+        }
+        row.remove();
+      }
+      if (!list.childElementCount) {
+        if (!more.hidden) void loadInbox(true);
+        else status.textContent = 'Уведомлений пока нет.';
+      }
+    } catch {
+      if (session === dismissed) {
+        button.disabled = false;
+        status.textContent = 'Не удалось удалить уведомление. Попробуйте ещё раз.';
+      }
+    }
+  }
+
   async function loadInbox(append = false) {
     const version = ++loadVersion;
     if (!append) {
@@ -149,7 +181,10 @@
       const data = await response.json();
       if (version !== loadVersion) return;
       for (const item of data.items) {
+        const id = String(item.id);
+        if (dismissed.has(id)) continue;
         const row = document.createElement('li');
+        row.id = 'notification-' + id;
         const title = document.createElement('strong');
         const body = document.createElement('p');
         const time = document.createElement('time');
@@ -158,7 +193,16 @@
         body.textContent = item.body;
         time.dateTime = date.toISOString();
         time.textContent = date.toLocaleString('ru-KG', { dateStyle: 'medium', timeStyle: 'short' });
-        row.append(title, body, time);
+        const actions = document.createElement('div');
+        actions.className = 'notification-actions';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'secondary';
+        remove.textContent = 'Удалить';
+        remove.setAttribute('aria-label', 'Удалить уведомление: ' + item.title);
+        remove.addEventListener('click', () => void dismissNotification(id, remove));
+        actions.append(time, remove);
+        row.append(title, body, actions);
         list.append(row);
       }
       before = data.items.at(-1)?.id;
@@ -195,6 +239,7 @@
   window.TeslaNotifications = {
     setUser(user, api) {
       ++loadVersion;
+      dismissed = new Set();
       accountApi = user ? api : undefined;
       bell.classList.toggle('hidden', !user);
       list.replaceChildren();
