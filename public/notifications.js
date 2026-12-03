@@ -137,6 +137,56 @@
   }
 
   let dismissed = new Set();
+  let readItems = new Set();
+  function updateUnread() {
+    const count = list.querySelectorAll('li[data-unread="true"]').length;
+    const badge = byId('notificationUnread');
+    badge.hidden = !count;
+    badge.textContent = String(count);
+    badge.setAttribute('aria-label', 'Непрочитанных в загруженном списке: ' + count);
+  }
+  function updateGroups() {
+    let previous = '';
+    for (const row of list.children) {
+      const group = row.dataset.group;
+      const heading = row.querySelector('.notification-group');
+      heading.hidden = previous === group;
+      previous = group;
+    }
+    updateUnread();
+  }
+  function groupFor(date) {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const week = new Date(today);
+    week.setDate(today.getDate()-((today.getDay()+6)%7));
+    return date >= today ? 'Сегодня' : date >= week ? 'На этой неделе' : 'Ранее';
+  }
+  const icons = {
+    connector: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
+    order: '<path d="m3 7 9-5 9 5v10l-9 5-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
+    news: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'
+  };
+  async function markRead(id, row, control) {
+    if (row.dataset.unread !== 'true' || !accountApi || control.disabled) return;
+    const session = readItems;
+    control.disabled = true;
+    try {
+      await accountApi('notification_read', {id});
+      if (session !== readItems) return;
+      session.add(id);
+      row.dataset.unread = 'false';
+      control.setAttribute('aria-label', 'Прочитано: ' + control.dataset.title);
+      const current = byId('notification-' + id);
+      if (current && current !== row) {
+        current.dataset.unread = 'false';
+        current.querySelector('.notification-open').setAttribute('aria-label', 'Прочитано: ' + control.dataset.title);
+      }
+      updateUnread();
+    } catch {
+      if (session === readItems) status.textContent = 'Не удалось отметить уведомление прочитанным. Попробуйте ещё раз.';
+    } finally { control.disabled = false; }
+  }
 
   async function dismissNotification(id, button) {
     const session = dismissed;
@@ -159,6 +209,7 @@
           (next ?? dialog.querySelector('form button'))?.focus();
         }
         row.remove();
+        updateGroups();
       }
       if (!list.childElementCount) {
         if (!more.hidden) void loadInbox(true);
@@ -177,6 +228,7 @@
     const version = ++loadVersion;
     if (!append) {
       list.replaceChildren();
+      updateUnread();
       before = undefined;
     }
     more.hidden = true;
@@ -194,6 +246,7 @@
         if (dismissed.has(id)) continue;
         const row = document.createElement('li');
         row.id = 'notification-' + id;
+        row.dataset.unread = String(!item.read_at && !readItems.has(id));
         const title = document.createElement('strong');
         const body = document.createElement('p');
         const time = document.createElement('time');
@@ -202,18 +255,40 @@
         body.textContent = item.body;
         time.dateTime = date.toISOString();
         time.textContent = date.toLocaleString('ru-KG', { dateStyle: 'medium', timeStyle: 'short' });
+        row.dataset.group = groupFor(date);
+        const heading = document.createElement('div');
+        heading.className = 'notification-group';
+        heading.textContent = row.dataset.group;
+        const content = document.createElement('button');
+        content.type = 'button';
+        content.className = 'secondary notification-open';
+        content.dataset.title = item.title;
+        content.setAttribute('aria-label', (row.dataset.unread === 'true' ? 'Непрочитано: ' : 'Прочитано: ') + item.title);
+        const type = item.type === 'connector' ? 'connector' : item.type === 'order' ? 'order' : 'news';
+        const icon = document.createElement('span');
+        icon.className = 'notification-icon notification-icon-' + type;
+        icon.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + icons[type] + '</svg>';
+        const copy = document.createElement('span');
+        copy.className = 'notification-copy';
+        copy.append(title, body, time);
+        const dot = document.createElement('span');
+        dot.className = 'notification-dot';
+        dot.setAttribute('aria-hidden','true');
+        content.append(icon, copy, dot);
+        content.addEventListener('click', () => void markRead(id, row, content));
         const actions = document.createElement('div');
-        actions.className = 'notification-actions';
+        actions.className = 'notification-line';
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'secondary';
-        remove.textContent = 'Удалить';
+        remove.className = 'secondary notification-remove';
+        remove.textContent = '×';
         remove.setAttribute('aria-label', 'Удалить уведомление: ' + item.title);
         remove.addEventListener('click', () => void dismissNotification(id, remove));
-        actions.append(time, remove);
-        row.append(title, body, actions);
+        actions.append(content, remove);
+        row.append(heading, actions);
         list.append(row);
       }
+      updateGroups();
       before = data.items.at(-1)?.id;
       more.hidden = !data.more;
       status.textContent = list.childElementCount ? '' : 'Уведомлений пока нет.';
@@ -249,9 +324,11 @@
     setUser(user, api) {
       ++loadVersion;
       dismissed = new Set();
+      readItems = new Set();
       accountApi = user ? api : undefined;
       bell.classList.toggle('hidden', !user);
       list.replaceChildren();
+      updateUnread();
       pushStatus.textContent = '';
       webConfig = undefined;
       webRegistered = false;

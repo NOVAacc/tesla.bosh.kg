@@ -1,0 +1,1 @@
+ALTER TABLE user_notifications ADD COLUMN read_at TIMESTAMP NULL DEFAULT NULL;
