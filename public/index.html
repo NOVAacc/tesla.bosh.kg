@@ -174,6 +174,14 @@
 .station-favorite-message a{font-weight:650}
 .favorite-filter{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}
 .favorite-filter input{width:17px;height:17px;accent-color:#171717}
+#connectorAlertDialog{width:min(430px,calc(100% - 32px));max-height:85dvh;box-sizing:border-box;border:1px solid #dce2e9;border-radius:18px;padding:18px;background:#fff;color:#171717}
+#connectorAlertDialog::backdrop{background:#0007}
+#connectorAlertDialog h2{font-size:19px;margin:0}
+.connector-alert-heading,.connector-alert-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.connector-alert-row{padding:8px 0;border-top:1px solid #8884}
+.connector-alert-row button,.station-alert-button{min-height:44px}
+#connectorAlertDialog p{margin:10px 0}
+html[data-theme=dark] #connectorAlertDialog{background:#282d35;color:#edf0f5;border-color:#414852}
 #stationCommentsDialog{width:min(550px,calc(100% - 24px));height:min(680px,85dvh);max-height:85dvh;padding:0;border:0;border-radius:22px;overflow:hidden;background:#fff;color:#171717}
 #stationCommentsDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #stationCommentsDialog::backdrop{background:#0007}
@@ -310,7 +318,7 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
 @media(prefers-reduced-motion:reduce){
  .native-map :is(.station-panel,.mobile-sheet){transition:none}
 }
-</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=2"></script><script src="/notifications.js?v=2" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=3"></script><script src="/notifications.js?v=2" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
   <p></p>
   <button class="donation-toggle" type="button" aria-expanded="false" aria-controls="donationDetails">Поддержать проект</button>
@@ -361,7 +369,13 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
   <span class="map-loading-spinner" id="mapLoadingSpinner" aria-hidden="true"></span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="connectorAlertDialog" aria-labelledby="connectorAlertTitle">
+<form method="dialog" class="connector-alert-heading"><h2 id="connectorAlertTitle">Сообщить, когда освободится</h2><button class="station-dismiss" aria-label="Закрыть">×</button></form>
+<p id="connectorAlertStation"></p>
+<p id="connectorAlertStatus" role="status"></p>
+<div id="connectorAlertTypes"></div>
+<a id="connectorAlertAccount" href="/account.html" hidden>Открыть Кабинет</a>
+</dialog><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в BOSH Drive</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
@@ -755,6 +769,83 @@ document.addEventListener('click',async event=>{
   syncFavoriteControls();
  }
 });
+const connectorAlertDialog=$('connectorAlertDialog');
+const connectorAlertUrl='/api/account.php?action=connector_alerts';
+function connectorAlertButton(site){
+ return `<button type="button" class="chip station-alert-button" data-connector-alert="${esc(site.id)}" aria-haspopup="dialog">Сообщить, когда освободится</button>`;
+}
+document.addEventListener('click',async event=>{
+ const trigger=event.target.closest('[data-connector-alert]');
+ if(!trigger||connectorAlertDialog.open)return;
+ const stationId=trigger.dataset.connectorAlert;
+ const site=stations.find(station=>station.id===stationId);
+ const status=$('connectorAlertStatus'),types=$('connectorAlertTypes'),account=$('connectorAlertAccount');
+ const stop=new AbortController();
+ connectorAlertDialog.addEventListener('close',()=>stop.abort(),{once:true});
+ $('connectorAlertStation').textContent=site?.address||site?.name||'';
+ types.replaceChildren();
+ account.hidden=true;
+ status.textContent='Проверяем доступность разъёмов…';
+ connectorAlertDialog.showModal();
+
+ async function load(){
+  const params=new URLSearchParams({stationId});
+  const response=await platform.fetchData(connectorAlertUrl+'&'+params,{cache:'no-store',signal:stop.signal});
+  stop.signal.throwIfAborted();
+  if(response.status===401){
+   account.hidden=false;
+   status.textContent='Войдите в Кабинет, чтобы получать уведомления.';
+   return;
+  }
+  if(!response.ok)throw Error('Не удалось загрузить подписки. Откройте окно ещё раз.');
+  const data=await response.json();
+  stop.signal.throwIfAborted();
+  account.hidden=data.pushReady;
+  status.textContent=!data.pushReady?'Включите пуш-уведомления в Кабинете.':
+   'Подписка действует 1 час и завершится после одного уведомления.';
+  const options=new Map(data.types.map(port=>[port.type,port]));
+  for(const type of data.watching)if(!options.has(type))options.set(type,{type});
+  types.replaceChildren();
+  if(!options.size&&data.pushReady)status.textContent='Сейчас нет актуальных данных о разъёмах. Обновите карту.';
+  for(const port of options.values()){
+   const watching=data.watching.includes(port.type);
+   const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');
+   row.className='connector-alert-row';
+   name.textContent=port.type;
+   button.type='button';
+   button.className='chip';
+   button.textContent=watching?'Отменить':port.free?'Уже свободен':port.canWatch?'Уведомить':'Недоступно';
+   button.setAttribute('aria-label',button.textContent+' · '+port.type);
+   button.disabled=!watching&&(!data.pushReady||!port.canWatch);
+   button.onclick=async()=>{
+    const buttons=[...types.querySelectorAll('button:not(:disabled)')];
+    buttons.forEach(control=>{control.disabled=true});
+    try{
+     const result=await platform.fetchData(connectorAlertUrl,{
+      method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,
+      body:JSON.stringify({csrf:data.csrf,stationId,type:port.type,watch:!watching})
+     });
+     stop.signal.throwIfAborted();
+     if(!result.ok)throw Error((await result.json()).error||'Не удалось сохранить подписку.');
+     await load();
+     status.textContent=watching?'Подписка отменена.':'Подписка включена на 1 час.';
+    }catch(error){
+     if(stop.signal.aborted)return;
+     status.textContent=error.message;
+     buttons.forEach(control=>{control.disabled=false});
+    }
+   };
+   row.append(name,button);
+   types.append(row);
+  }
+ }
+ try{
+  if(platform.native)await nativeSessionReady;
+  await load();
+ }catch(error){
+  if(!stop.signal.aborted)status.textContent=error.message;
+ }
+});
 function popup(s){
   const availability=stationAvailability(s);
   let html=`<div class="station-favorite-header"><strong>${esc(s.name)}</strong>${favoriteButton(s.id)}</div><div class="station-favorite-message" data-favorite-status="${esc(s.id)}" role="status">${favoriteNotice(s.id)}</div><div>${esc(s.address||'Адрес не указан')}</div><div class="muted">${esc(s.operator)} · ${availabilityIcon(availability.kind)} ${esc(availabilityText(availability))}</div>`;if(s.restricted)html+='<div class="spark-detail-note">Ограниченный доступ к станции</div>';if(s.operator==='Charge24'&&s.price!==undefined&&s.price!==null&&s.price!=='')html+=`<div class="muted">Стоимость: ${esc(s.price)} сом (данные Charge24)</div>`;
@@ -769,7 +860,7 @@ function popup(s){
     html+='</div></div>';
   }
   if(s.operator==='SPARK KG')html+=`<div class="spark-detail-note">${esc(s.detailError||'')}</div>`;
-  html+=stationNavigationActions(s)+stationCommentsButton(s);
+  html+=connectorAlertButton(s)+stationNavigationActions(s)+stationCommentsButton(s);
   return html;
 }
 
@@ -842,7 +933,7 @@ function stationPanelMarkup(site){
     html+='</section>';
   }
   if(site.detailError)html+=`<div class="station-detail-note">${esc(site.detailError)}</div>`;
-  html+='<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>'+stationCommentsButton(site);
+  html+=connectorAlertButton(site)+'<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>'+stationCommentsButton(site);
   return html;
 }
 let selectedStation=null,stopSelectedDetails=null;
@@ -1200,7 +1291,7 @@ $('mobileReset').addEventListener('click',()=>$('reset').click());
 $('mobileRefresh').addEventListener('click',()=>refresh());
 $('mapGps').addEventListener('click',()=>requestLocation(true));
 $('mapLoadingRetry').addEventListener('click',()=>refresh());
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open){if(activeSheet)closeSheet();else closeStationPanel()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open&&!connectorAlertDialog.open){if(activeSheet)closeSheet();else closeStationPanel()}});
 map.on('click',()=>{if(mobileMQ.matches&&selectedStation)closeStationPanel()});
 map.on('click',()=>{if(!mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);

@@ -9,6 +9,11 @@ const EV_CONNECTORS = ['CCS2','GB/T','NACS','Type2','CHAdeMO'];
 ev_session();
 $action = $_GET['action'] ?? 'me';
 try {
+  if ($action === 'connector_alerts') {
+    require_once __DIR__.'/connector-alerts.php';
+    $method = $_SERVER['REQUEST_METHOD'];
+    ev_connector_alert_account($method, $method === 'GET' ? $_GET : ev_input());
+  }
   if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     if ($action === 'me') {
       require_once __DIR__.'/apple-auth.php';

@@ -62,7 +62,7 @@ function ev_push_session_key(): string {
   return hash('sha256', session_id());
 }
 
-function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление', ?string &$failure = null): bool {
+function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление', ?string &$failure = null, ?int $expiresAt = null): bool {
   // Keep account and order details inside the authenticated inbox.
   $payload = json_encode([
     'aps'=>['alert'=>['title'=>$title,'body'=>$body], 'sound'=>'default'],
@@ -74,7 +74,7 @@ function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh'
     default => ['api.push.apple.com','api.sandbox.push.apple.com'],
   };
   $headers = ['content-type: application/json','apns-topic: kg.bosh.tesla','apns-push-type: alert',
-    'apns-priority: 10','apns-expiration: '.(time()+3600)];
+    'apns-priority: 10','apns-expiration: '.($expiresAt ?? time()+3600)];
   $tls = [];
   if (!empty($config['APNS_PRIVATE_KEY'])) {
     $headers[] = 'authorization: bearer '.ev_apns_token($config);
