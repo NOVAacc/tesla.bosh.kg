@@ -115,7 +115,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=4"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f5f6f2"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=3"></script><script src="/notifications.js?v=2" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f5f6f2"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=4"></script><script src="/notifications.js?v=3" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -139,7 +139,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div></header>
 <dialog id="notificationDialog" aria-labelledby="notificationTitle">
   <form method="dialog">
-    <div class="buttons"><h2 id="notificationTitle">Уведомления</h2><button class="secondary" type="submit" autofocus>Закрыть</button></div>
+    <div class="notification-header"><button class="secondary notification-back" type="submit" autofocus aria-label="Закрыть уведомления">‹</button><h2 id="notificationTitle">Уведомления <span id="notificationUnread" hidden></span></h2></div>
   </form>
   <button type="button" id="enableIosPush" class="secondary" hidden>Включить push-уведомления</button>
   <p id="pushStatus" class="message" role="status"></p>
