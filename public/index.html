@@ -318,6 +318,22 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
 @media(prefers-reduced-motion:reduce){
  .native-map :is(.station-panel,.mobile-sheet){transition:none}
 }
+/* Shared station action hierarchy: popup, mobile card and DRIVE panel. */
+.station-action-stack{display:grid;gap:8px;margin-top:12px;min-width:0}
+.station-action-stack .station-alert-button{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:48px;padding:11px 12px;border:1px solid #5144d4;border-radius:12px;background:#5144d4;color:#fff;font:700 14px/1.3 system-ui,sans-serif;white-space:normal;text-align:center;box-shadow:0 3px 9px #5144d433}
+html[data-theme=dark] .station-action-stack .station-alert-button{background:#6554e8;color:#fff;border-color:#6554e8}
+.station-action-stack .station-alert-button svg{flex:none}
+.station-action-stack .drive-nav-button{margin:0;width:100%;min-width:0;min-height:46px;text-align:center;white-space:normal}
+.station-action-stack a.route-2gis{margin:0;background:#157648;color:#fff}
+.station-action-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.station-action-row .station-report-actions{margin:0;min-width:0;display:flex}
+.station-action-row :is(.drive-nav-button,.station-report-link){display:flex;align-items:center;justify-content:center;min-width:0;width:100%;max-width:100%;min-height:46px;margin:0;padding:8px 5px;border-radius:12px;font:600 12px/1.3 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.station-action-stack :is(button,a):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media(min-width:851px){
+ .station-panel-actions .station-action-stack{margin:0}
+ .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
+ .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
+}
 </style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=3"></script><script src="/notifications.js?v=2" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
   <p></p>
@@ -772,7 +788,7 @@ document.addEventListener('click',async event=>{
 const connectorAlertDialog=$('connectorAlertDialog');
 const connectorAlertUrl='/api/account.php?action=connector_alerts';
 function connectorAlertButton(site){
- return `<button type="button" class="chip station-alert-button" data-connector-alert="${esc(site.id)}" aria-haspopup="dialog">Сообщить, когда освободится</button>`;
+ return `<button type="button" class="chip station-alert-button" data-connector-alert="${esc(site.id)}" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Сообщить, когда освободится</span></button>`;
 }
 document.addEventListener('click',async event=>{
  const trigger=event.target.closest('[data-connector-alert]');
@@ -860,7 +876,7 @@ function popup(s){
     html+='</div></div>';
   }
   if(s.operator==='SPARK KG')html+=`<div class="spark-detail-note">${esc(s.detailError||'')}</div>`;
-  html+=connectorAlertButton(s)+stationNavigationActions(s)+stationCommentsButton(s);
+  html+=stationNavigationActions(s);
   return html;
 }
 
@@ -933,7 +949,7 @@ function stationPanelMarkup(site){
     html+='</section>';
   }
   if(site.detailError)html+=`<div class="station-detail-note">${esc(site.detailError)}</div>`;
-  html+=connectorAlertButton(site)+'<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>'+stationCommentsButton(site);
+  html+='<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>';
   return html;
 }
 let selectedStation=null,stopSelectedDetails=null;
@@ -1319,10 +1335,13 @@ window.addEventListener('pageshow',event=>{
 });
 function stationNavigationActions(s){
   const teslaButton='<button class="drive-nav-button" type="button" data-drive-nav="'+esc(s.id)+'">➤ В навигатор Tesla</button>';
-  if(s.lat==null||s.lng==null||s.lat===''||s.lng===''||!validCoordinates(s))return teslaButton;
-  const destination=Number(s.lng)+','+Number(s.lat);
-  const url='https://2gis.kg/directions/tab/car/points/%7C'+destination;
-  return teslaButton+'<a class="drive-nav-button route-2gis" href="'+url+'" target="_blank" rel="noopener noreferrer">Проложить маршрут в 2ГИС</a>';
+  let route='';
+  if(s.lat!=null&&s.lng!=null&&s.lat!==''&&s.lng!==''&&validCoordinates(s)){
+   const destination=Number(s.lng)+','+Number(s.lat);
+   const url='https://2gis.kg/directions/tab/car/points/%7C'+destination;
+   route='<a class="drive-nav-button route-2gis" href="'+url+'" target="_blank" rel="noopener noreferrer">Проложить маршрут в 2ГИС</a>';
+  }
+  return '<div class="station-action-stack">'+connectorAlertButton(s)+route+'<div class="station-action-row">'+teslaButton+stationCommentsButton(s)+'</div></div>';
 }
 (function(){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;
