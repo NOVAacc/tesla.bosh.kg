@@ -5,8 +5,7 @@
   "plugins": {
     "PushNotifications": {
       "presentationOptions": [
-        "banner",
-        "list",
+        "alert",
         "sound"
       ]
     }

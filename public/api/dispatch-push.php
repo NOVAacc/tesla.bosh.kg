@@ -11,6 +11,9 @@ if (in_array('--check',$argv,true)) {
   foreach (['user_notifications','ios_push_devices','fcm_push_devices','push_campaigns','push_campaign_deliveries'] as $table) {
     $db->query('SELECT 1 FROM '.$table.' LIMIT 0');
   }
+  $db->query('SELECT provider_reason FROM push_campaign_deliveries LIMIT 0');
+  $apns = ev_push_config();
+  if ($apns) echo 'APNs environment: '.(($apns['APNS_ENVIRONMENT'] ?? '') ?: 'production + sandbox').PHP_EOL;
   foreach (array_keys(EV_PUSH_PLATFORMS) as $platform) {
     echo $platform.': '.(isset(ev_push_platforms_available()[$platform]) ? 'configured' : 'credentials missing').PHP_EOL;
   }
@@ -22,7 +25,7 @@ try {
   $rows = $db->query("SELECT d.*,c.title,c.body,UNIX_TIMESTAMP(c.created_at) AS created
     FROM push_campaign_deliveries d JOIN push_campaigns c ON c.id=d.campaign_id
     WHERE d.status='queued' ORDER BY d.id LIMIT 50")->fetchAll();
-  $finish = $db->prepare("UPDATE push_campaign_deliveries SET status=?,token='' WHERE id=?");
+  $finish = $db->prepare("UPDATE push_campaign_deliveries SET status=?,provider_reason=?,token='' WHERE id=?");
   foreach ($rows as $row) {
     if (microtime(true) >= $deadline) break;
     $ios = $row['platform'] === 'ios';
@@ -33,18 +36,19 @@ try {
     if (!$ios) $args[] = $row['platform'];
     $device->execute($args);
     if ((int)$row['created'] < time()-86400 || !$device->fetchColumn()) {
-      $finish->execute(['skipped',$row['id']]);
+      $finish->execute(['skipped',null,$row['id']]);
       continue;
     }
     try {
       $config = $ios ? ev_push_config() : ev_fcm_config();
+      $failure = $config ? null : 'Provider configuration unavailable';
       $accepted = $config && ($ios
-        ? ev_send_ios_push($config,$row['token'],$row['title'],$row['body'])
+        ? ev_send_ios_push($config,$row['token'],$row['title'],$row['body'],$failure)
         : ev_send_fcm_push($config,$row));
-      $finish->execute([$accepted ? 'accepted' : 'failed',$row['id']]);
+      $finish->execute([$accepted ? 'accepted' : 'failed',$failure,$row['id']]);
     } catch (Throwable $error) {
       error_log('Push dispatch failed for delivery '.$row['id']);
-      $finish->execute(['failed',$row['id']]);
+      $finish->execute(['failed','Provider request failed',$row['id']]);
     }
   }
 } finally {
