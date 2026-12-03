@@ -83,10 +83,10 @@ queued, provider-accepted, failed and skipped device counts. Provider
 acceptance does not indicate that the person opened or saw the alert.
 Keep campaign text suitable for lock screens.
 
-Run `php /absolute/path/to/public/api/dispatch-push.php` every minute using
-the hosting account's cron and the same private configuration as PHP-FPM.
-The page records campaigns before dispatch, so a missing worker leaves
-messages queued. An isolated worker processes a bounded batch each run.
+The production deploy applies migrations before publishing and installs the
+private Fornex push worker with a once-per-minute cron entry. The deploy log
+reports credential availability for each platform. The page records campaigns
+before dispatch, and the worker processes a bounded batch each run.
 
 Use the iOS configuration above for APNs. For Android and web, enable
 Firebase Cloud Messaging HTTP v1 and configure `FCM_SERVICE_ACCOUNT_FILE`

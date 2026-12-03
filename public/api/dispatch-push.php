@@ -7,6 +7,15 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__.'/push-campaigns.php';
 
 $db = ev_db();
+if (in_array('--check',$argv,true)) {
+  foreach (['user_notifications','ios_push_devices','fcm_push_devices','push_campaigns','push_campaign_deliveries'] as $table) {
+    $db->query('SELECT 1 FROM '.$table.' LIMIT 0');
+  }
+  foreach (array_keys(EV_PUSH_PLATFORMS) as $platform) {
+    echo $platform.': '.(isset(ev_push_platforms_available()[$platform]) ? 'configured' : 'credentials missing').PHP_EOL;
+  }
+  exit;
+}
 if ((int)$db->query("SELECT GET_LOCK('tesla_bosh_push_dispatch',0)")->fetchColumn() !== 1) exit;
 try {
   $deadline = microtime(true)+45;
