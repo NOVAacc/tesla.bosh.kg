@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 
 const platform = process.env.CAPACITOR_PLATFORM_NAME;
 const locationPurpose = 'TESLA.BOSH использует местоположение для поиска ближайших зарядных станций.';
@@ -13,6 +13,18 @@ async function insertMissing(file, closingTag, entries) {
 }
 
 if (platform === 'ios') {
+  const directory = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
+  const catalog = JSON.parse(await readFile(directory + '/Contents.json', 'utf8'));
+  const icon = catalog.images.find(image => image.idiom === 'universal' &&
+    image.size === '1024x1024' && (!image.platform || image.platform === 'ios') && !image.appearances);
+  if (!icon) throw new Error('The iOS AppIcon catalog is missing its default 1024×1024 slot');
+  if (!icon.filename) {
+    icon.filename = 'AppIcon.png';
+    await writeFile(directory + '/Contents.json', JSON.stringify(catalog, null, 2) + '\n');
+  }
+  await copyFile(new URL('./ios-assets/AppIcon.png', import.meta.url), directory + '/' + icon.filename);
+
+
   const delegate = 'ios/App/App/AppDelegate.swift';
   const swift = await readFile(delegate, 'utf8');
   const appDelegate = /class AppDelegate: UIResponder, UIApplicationDelegate\s*\{/;
