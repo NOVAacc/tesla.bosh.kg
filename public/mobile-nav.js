@@ -56,7 +56,6 @@
   const moreItems = [
     ['faq','/faq','FAQ','<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 3 3v2m0 3h.01"/>'],
     ['shop','/shop','Магазин','<path d="M5 7h14l1 14H4L5 7Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'],
-    ['studio','/studio','Студия','<path d="M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 1-3.7c-1-.6-.6-2.3.6-2.3H18a3 3 0 0 0 3-3c0-5-4-9-9-9Z"/><path d="M7 10h.01M10 6h.01M15 7h.01M18 11h.01"/>'],
     ['company','/company','Моя компания','<path d="M3 21h18M5 21V7l7-4v18m0-12h7v12M8 9h1m-1 4h1m-1 4h1m6-4h1m-1 4h1"/>'],
     ['terms','/terms/','Условия использования','<path d="M6 3h9l3 3v15H6zM9 10h6m-6 4h6"/>'],
     ['privacy','/privacy/','Конфиденциальность','<path d="m12 3 7 3v5c0 4-3 7-7 10-4-3-7-6-7-10V6z"/>'],

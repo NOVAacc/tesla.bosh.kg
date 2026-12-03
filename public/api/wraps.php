@@ -108,6 +108,9 @@ if (defined('EV_WRAP_LIBRARY_ONLY')) return;
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 try {
+  // Public Studio is temporarily disabled; retain authenticated root access.
+  ev_session();$rootUser=ev_user();
+  if (!$rootUser || !ev_root_access($rootUser)) ev_response(403,['error'=>'wraps_disabled','message'=>'Студия временно отключена.']);
   $method=$_SERVER['REQUEST_METHOD']??'GET';
   if ($method==='GET') {
     if (isset($_GET['file'])) {

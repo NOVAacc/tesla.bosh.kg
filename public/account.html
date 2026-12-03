@@ -223,7 +223,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <div class="account-tab-list" role="tablist" aria-label="Разделы кабинета">
  <button type="button" role="tab" id="companyTab" aria-controls="companyPanel" aria-selected="true">Компании</button>
  <button type="button" role="tab" id="settingsTab" aria-controls="settingsPanel" aria-selected="false" tabindex="-1">Настройки</button>
- <button type="button" role="tab" id="wrapsTab" aria-controls="wrapsPanel" aria-selected="false" tabindex="-1">Скины</button>
+ <button type="button" role="tab" id="wrapsTab" hidden aria-controls="wrapsPanel" aria-selected="false" tabindex="-1">Скины</button>
  <button type="button" role="tab" id="walletTab" aria-controls="walletPanel" aria-selected="false" tabindex="-1">Кошелёк</button>
 </div>
 <section class="card" role="tabpanel" tabindex="0" id="companyPanel" aria-labelledby="companyTab">
@@ -287,7 +287,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </section>
 <section class="card hidden" role="tabpanel" tabindex="0" id="walletPanel" aria-labelledby="walletTab"><h2>Единый кошелёк</h2><div class="notice">Платежи и баланс ещё не запущены. Мы не принимаем пополнения до подключения лицензированного платёжного партнёра.</div></section>
 </div></div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
-<script>if(location.pathname==='/account.html'&&['#wraps','#companyPanel'].includes(location.hash))location.replace(location.hash==='#wraps'?'/studio':'/company');</script><script src="/mobile-nav.js?v=6" data-page="account"></script>
+<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace('/company');</script><script src="/mobile-nav.js?v=7" data-page="account"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script>
 'use strict';
