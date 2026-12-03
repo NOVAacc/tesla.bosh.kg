@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Сообщить о станции · EV Карта</title>
 <style>
 :root{font-family:system-ui,-apple-system,sans-serif;color:#181818;background:#f3f3f3;color-scheme:light}
@@ -15,7 +15,8 @@ body.embedded{padding:0;background:#fff}.embedded main{margin:0;max-width:none;p
 .comment-pages[hidden]{display:none}.comment-pages button{margin:0;width:auto;min-height:40px;padding:7px 12px;background:#ececec;color:#171717;font-size:13px}
 .comment-form{margin-top:20px;padding:14px;border:1px solid #c7d5e4;border-radius:16px;background:#eff5fc}
 .comment-form label{margin-top:12px;font-size:14px}.comment-form textarea{min-height:104px}.comment-form button{margin-top:12px}
-</style></head><body><main><a class="back-link" href="/" target="_top">← К карте зарядок</a><h1>Комментарии к станции</h1>
+@media(max-width:850px){body.with-mobile-nav:not(.embedded){padding-bottom:var(--dock-clearance)} body.embedded.with-mobile-nav{padding:0}}
+</style><link rel="stylesheet" href="/mobile-nav.css?v=5"></head><body class="with-mobile-nav"><main><a class="back-link" href="/" target="_top">← К карте зарядок</a><h1>Комментарии к станции</h1>
 <p id="stationLabel">Выберите станцию на карте, чтобы сообщить о проблеме.</p>
 <dl id="stationDetails" class="station-details" hidden>
 <div><dt>Адрес зарядки</dt><dd id="stationAddress">Не указан</dd></div>
@@ -129,4 +130,4 @@ body.embedded{padding:0;background:#fff}.embedded main{margin:0;max-width:none;p
   finally{button.disabled=false}
  });
 })();
-</script></body></html>
+</script><script src="/mobile-nav.js?v=6" data-page="feedback"></script></body></html>
