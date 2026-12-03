@@ -2,6 +2,8 @@
   'use strict';
 
   const placeholder = document.currentScript;
+  // Feedback inside the station dialog inherits the parent navigation.
+  if (placeholder.dataset.page === 'feedback' && (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1')) return;
   const route = typeof location === 'undefined' ? '' : location.pathname.replace(/\/$/, '');
   const currentPage = ({'/studio':'studio','/company':'company','/shop':'shop','/about':'about'})[route] || placeholder.dataset.page;
   const items = [
