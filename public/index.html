@@ -335,7 +335,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=1"><script src="/map-platform.js?v=5"></script><script src="/smart-search.js?v=1"></script><script src="/notifications.js?v=3" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=1"><script src="/map-platform.js?v=5"></script><script src="/smart-search.js?v=1"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
   <p></p>
   <button class="donation-toggle" type="button" aria-expanded="false" aria-controls="donationDetails">Поддержать проект</button>
@@ -1091,7 +1091,7 @@ function setListMode(enabled){
 }
 
 const visibleMarkers=new Map();
-let smartSearch;
+let smartSearch, notificationStationId;
 function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}`}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
@@ -1118,7 +1118,7 @@ async function refresh(){
   message.textContent='Загружаем зарядные станции…';
  }
  old.textContent=firstLoad?'Загрузка станций…':'Обновление данных…';
- try{const r=await platform.fetchData('/api/stations?view=map',platform.native?{signal:AbortSignal.timeout(45000)}:undefined);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&(matches(s)||smartSearch?.hasResult(openId)));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
+ try{const r=await platform.fetchData('/api/stations?view=map',platform.native?{signal:AbortSignal.timeout(45000)}:undefined);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&(matches(s)||smartSearch?.hasResult(openId)||notificationStationId===openId));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
   providerStatus('SPARK',meta.spark),
   providerStatus('Charge24',meta.charge24),
   providerStatus('WeWay',meta.weway),
@@ -1459,7 +1459,28 @@ window.evRestoreDriveNavigation=function(){
  });
 };
 })();
-const initialStations = refresh().then(function(){window.evRestoreDriveNavigation?.()});
+function openConnectorNotification(){
+ const url=new URL(location.href);
+ const id=url.searchParams.get('station'), label=url.searchParams.get('stationLabel');
+ if(!id&&!label)return;
+ const stationLabel=site=>[site.name,site.address].filter(Boolean).join(' · ');
+ const candidates=stations.filter(site=>id
+   ? site.id===id||site.devices?.some(device=>device.id===id)
+   : stationLabel(site)===label||site.devices?.some(device=>stationLabel(device)===label)||site.devices&&site.address===label);
+ if(candidates.length!==1){
+   $('status').textContent='Не удалось найти станцию из уведомления на карте.';
+   return;
+ }
+ url.searchParams.delete('station');
+ url.searchParams.delete('stationLabel');
+ history.replaceState(null,'',url.pathname+url.search+url.hash);
+ const site=candidates[0];
+ notificationStationId=site.id;
+ setListMode(false);
+ openStationPanel(site);
+ setTimeout(()=>{map.invalidateSize();map.setView([site.lat,site.lng],Math.max(map.getZoom(),15));},100);
+}
+const initialStations = refresh().then(function(){window.evRestoreDriveNavigation?.();openConnectorNotification()});
 smartSearch = window.setupSmartSearch?.({
  map, platform, distance: distanceKm, markers: () => visibleMarkers,
  stationById: id => stations.find(site => site.id === id),

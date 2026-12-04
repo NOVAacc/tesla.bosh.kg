@@ -29,8 +29,8 @@ function ev_queue_connector_alert(PDO $db, array $alert, string $stationName, ar
                 foreach ($devices as [$platform, $token]) {
                     $delivery->execute([$campaign, $platform, $token, $alert['user_id']]);
                 }
-                $db->prepare('INSERT INTO user_notifications (user_id,event_key,title,body) VALUES (?,?,?,?)')
-                    ->execute([$alert['user_id'], 'connector:'.$alert['id'], $title, $body]);
+                $db->prepare('INSERT INTO user_notifications (user_id,event_key,title,body,station_id) VALUES (?,?,?,?,?)')
+                    ->execute([$alert['user_id'], 'connector:'.$alert['id'], $title, $body, $alert['station_id']]);
                 $db->prepare('DELETE FROM connector_alerts WHERE id=?')->execute([$alert['id']]);
             }
         }
@@ -44,6 +44,7 @@ function ev_queue_connector_alert(PDO $db, array $alert, string $stationName, ar
 $db = ev_db();
 if (in_array('--check', $argv, true)) {
     $db->query('SELECT 1 FROM connector_alerts LIMIT 0');
+    $db->query('SELECT station_id FROM user_notifications LIMIT 0');
     $db->query('SELECT expires_at FROM push_campaigns LIMIT 0');
     exit;
 }

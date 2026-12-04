@@ -173,12 +173,13 @@
     news: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'
   };
   async function markRead(id, row, control) {
-    if (row.dataset.unread !== 'true' || !accountApi || control.disabled) return;
+    if (row.dataset.unread !== 'true') return true;
+    if (!accountApi || control.disabled) return false;
     const session = readItems;
     control.disabled = true;
     try {
       await accountApi('notification_read', {id});
-      if (session !== readItems) return;
+      if (session !== readItems) return false;
       session.add(id);
       row.dataset.unread = 'false';
       control.setAttribute('aria-label', 'Прочитано: ' + control.dataset.title);
@@ -188,8 +189,10 @@
         current.querySelector('.notification-open').setAttribute('aria-label', 'Прочитано: ' + control.dataset.title);
       }
       updateUnread();
+      return true;
     } catch {
       if (session === readItems) status.textContent = 'Не удалось отметить уведомление прочитанным. Попробуйте ещё раз.';
+      return false;
     } finally { control.disabled = false; }
   }
 
@@ -281,8 +284,12 @@
         dot.setAttribute('aria-hidden','true');
         content.append(icon, copy, dot);
         content.addEventListener('click', async () => {
-          await markRead(id, row, content);
+          if (!await markRead(id, row, content)) return;
           if (type === 'smart' && /^\d+$/.test(item.smart_id ?? '')) location.assign('/index.html?smart=' + item.smart_id);
+          if (type === 'connector') {
+            const target = item.station_id ? {station:item.station_id} : {stationLabel:item.body.split(' · ').slice(1).join(' · ')};
+            location.assign('/index.html?' + new URLSearchParams(target));
+          }
         });
         const actions = document.createElement('div');
         actions.className = 'notification-line';
