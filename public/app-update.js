@@ -22,8 +22,9 @@
       if(!settings?.enabled||!valid(settings.version)||!newer(settings.version))return;
       const url=new URL(settings.url);
       if(url.protocol!=='https:'||url.username||url.password||url.port||url.hostname!==(os==='ios'?'apps.apple.com':'play.google.com'))return;
+      const required=settings.mode==='required'&&valid(settings.minimum_version)&&newer(settings.minimum_version);
       const key='bosh-update-dismissed:'+os+':'+settings.version;
-      try{if(Date.now()-Number(localStorage.getItem(key)||0)<86400000)return;}catch{}
+      try{if(!required&&Date.now()-Number(localStorage.getItem(key)||0)<86400000)return;}catch{}
       if(document.querySelector('dialog[open]')){lastCheck=0;return;}
       const dialog=document.createElement('dialog');dialog.id='appUpdateDialog';dialog.setAttribute('aria-labelledby','appUpdateTitle');
       Object.assign(dialog.style,{width:'min(420px,calc(100% - 32px))',border:'0',borderRadius:'22px',padding:'24px',boxSizing:'border-box',background:'Canvas',color:'CanvasText'});
@@ -37,10 +38,10 @@
       Object.assign(later.style,{background:'#e5e7eb',color:'#1f2937'});
       const dismiss=()=>{try{localStorage.setItem(key,String(Date.now()));}catch{}dialog.close();};
       later.addEventListener('click',dismiss);
-      update.addEventListener('click',()=>{dismiss();platform.openSite(url.href);});
-      dialog.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
+      update.addEventListener('click',()=>{if(!required)dismiss();platform.openSite(url.href);});
+      dialog.addEventListener('cancel',event=>{event.preventDefault();if(!required)dismiss();});
       dialog.addEventListener('close',()=>dialog.remove());
-      dialog.append(title,message,version,update,later);document.body.append(dialog);dialog.showModal();
+      dialog.append(title,message,version,update);if(!required)dialog.append(later);document.body.append(dialog);dialog.showModal();
     }catch{}finally{checking=false;}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',check,{once:true});else void check();
