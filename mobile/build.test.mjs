@@ -23,6 +23,9 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     }
     const account = await readFile(join(output, 'account.html'), 'utf8');
     assert.match(account, /id="googleSignIn"/);
+    assert.match(account, /id="appleSignIn"/);
+    assert.match(account, /appleid\.cdn-apple\.com\/appleid\/button\?/);
+    assert.match(account, /developers\.google\.com\/static\/identity\/images\/g-logo\.png/);
     assert.match(account, /id="vehicleList"/);
     for (const file of ['faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
       'cookies/index.html', 'support/index.html']) {

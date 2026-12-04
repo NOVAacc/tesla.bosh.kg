@@ -462,3 +462,25 @@ body[data-section="account"] #notificationList .notification-remove{flex:none;wi
 #notificationDialog :is(#enableIosPush,#moreNotifications){margin:8px 22px}
 @media(max-width:850px){body[data-section="account"] #notificationDialog{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding-top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));padding-bottom:calc(18px + var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))}}
 @media(prefers-color-scheme:dark){body[data-section="account"] #notificationDialog{--inbox-bg:#20231f;--inbox-unread:#2d322b;--inbox-ink:#f5f5ed;--inbox-muted:#b4b9ae;--inbox-line:#42473e}}
+
+/* Provider branding: Apple REST artwork and Google Identity light button.
+   Keep the existing OAuth/native pairing links intact. */
+#googleSignIn.google-link,#appleSignIn.google-link{
+  box-sizing:border-box;width:280px;max-width:100%;height:44px;min-height:44px;
+  margin:12px auto;border-radius:8px;text-decoration:none;box-shadow:none;
+}
+#googleSignIn.google-link{
+  position:relative;display:flex;align-items:center;justify-content:center;
+  padding:0 12px 0 42px;gap:10px;border:1px solid #747775;
+  background:#fff;color:#1f1f1f;font:500 14px/20px "Google Sans",Roboto,Arial,sans-serif;
+}
+#googleSignIn .google-brand-icon{position:absolute;left:12px;width:20px;height:20px;object-fit:contain;flex:none}
+.native-map #googleSignIn.google-link{padding-left:48px;padding-right:16px}
+.native-map #googleSignIn .google-brand-icon{left:16px}
+#appleSignIn.google-link{display:flex;align-items:center;justify-content:center;padding:0;border:0;background:#000;color:#fff;font:500 19px/1.2 -apple-system,BlinkMacSystemFont,sans-serif}
+#appleSignIn .apple-brand-button{display:block;width:100%;height:100%;object-fit:contain;color:#fff}
+#googleSignIn:hover{background:#f8faff}
+#appleSignIn:hover{opacity:.9}
+#googleSignIn:focus-visible,#appleSignIn:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
+#googleSignIn[aria-disabled="true"],#appleSignIn[aria-disabled="true"]{opacity:.65;cursor:wait}
+#googleSignIn[hidden],#appleSignIn[hidden]{display:none!important}
