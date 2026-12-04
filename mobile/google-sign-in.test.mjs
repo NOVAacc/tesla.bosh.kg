@@ -5,8 +5,15 @@ import { runInNewContext } from 'node:vm';
 
 const script = await readFile(new URL('../public/native-google-sign-in.js', import.meta.url), 'utf8');
 
-for (const provider of ['Google', 'Apple']) {
-  test(provider + ' starts browser approval and reloads the cabinet after pairing', async () => {
+for (const [provider, ios, cancelled] of [
+  ['Google', false, false],
+  ['Apple', false, false],
+  ['Google', true, false],
+  ['Apple', true, false],
+  ['Apple', true, true]
+]) {
+  test(provider + (ios ? ' uses the iOS sheet' : ' uses browser approval') +
+    (cancelled ? ' and clears the cancelled pairing' : ' and reloads the cabinet'), async () => {
     const calls = [];
     function element() {
       return {
@@ -28,6 +35,7 @@ for (const provider of ['Google', 'Apple']) {
     const origin = 'https://tesla.bosh.kg';
     const platform = {
       native: true,
+      ios,
       siteUrl: path => origin + path,
       openSite: url => calls.push(url),
       async fetchData(url, options) {
@@ -38,14 +46,20 @@ for (const provider of ['Google', 'Apple']) {
           ok: true,
           json: async () => url.endsWith('start')
             ? { token: 'a'.repeat(64), code: '123456' }
-            : { signedIn: true }
+            : { signedIn: !cancelled }
         };
       }
     };
     let reload;
     const reloaded = new Promise(resolve => { reload = resolve; });
     runInNewContext(script, {
-      window: { TeslaMapPlatform: platform },
+      window: {
+        TeslaMapPlatform: platform,
+        Capacitor: { Plugins: { BoshSignIn: { async open(options) {
+          calls.push([options.provider, options.token]);
+          return { cancelled };
+        } } } }
+      },
       document,
       location: { reload },
       csrf: 'account-csrf',
@@ -53,12 +67,14 @@ for (const provider of ['Google', 'Apple']) {
       clearTimeout() {}
     });
     await (provider === 'Apple' ? apple : google).handlers.click({ preventDefault() {} });
-    document.handlers.visibilitychange();
-    await reloaded;
+    if (!ios) document.handlers.visibilitychange();
+    if (!cancelled) await reloaded;
     assert.deepEqual(calls, [
       '/api/drive.php?action=start',
-      origin + '/drive-confirm#' + (provider === 'Apple' ? 'apple:' : '') + 'a'.repeat(64),
-      '/api/drive.php?action=poll'
+      ios ? [provider.toLowerCase(), 'a'.repeat(64)] :
+        origin + '/drive-confirm#' + (provider === 'Apple' ? 'apple:' : '') + 'a'.repeat(64),
+      '/api/drive.php?action=poll',
+      ...(cancelled ? ['/api/drive.php?action=cancel'] : [])
     ]);
   });
 }

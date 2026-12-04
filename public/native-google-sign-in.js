@@ -20,6 +20,7 @@
   cancel.hidden = true;
   providers.at(-1).after(status, continueLink, cancel);
 
+  const signIn = platform.ios ? window.Capacitor?.Plugins?.BoshSignIn : null;
   let active = false;
   let polling = false;
   let timer;
@@ -74,7 +75,29 @@
     const useApple = link === apple;
     status.textContent = useApple ? 'Готовим вход с Apple…' : 'Готовим вход через Google…';
     try {
+      if (platform.ios && !signIn) throw new Error('missing_bridge');
       const result = await pair('start');
+      if (signIn) {
+        status.textContent = 'Код подтверждения: ' + result.code + '. Сверьте его в окне входа.';
+        let completed;
+        try {
+          completed = await signIn.open({ provider: useApple ? 'apple' : 'google', token: result.token });
+          const session = await pair('poll');
+          if (session.signedIn) {
+            location.reload();
+            return;
+          }
+        } catch {
+          // Clear an unfinished pairing if the system sheet could not complete.
+        }
+        try {
+          await pair('cancel');
+          finish(completed?.cancelled ? 'Вход отменён.' : 'Не удалось подтвердить вход. Попробуйте ещё раз.');
+        } catch {
+          location.reload();
+        }
+        return;
+      }
       const url = platform.siteUrl('/drive-confirm#' + (useApple ? 'apple:' : '') + encodeURIComponent(result.token));
       status.textContent = 'Код подтверждения: ' + result.code + '. Сверьте его в браузере, затем вернитесь в приложение.';
       continueLink.href = url;

@@ -26,12 +26,12 @@ if (platform === 'ios') {
 
 
   const delegate = 'ios/App/App/AppDelegate.swift';
-  const swift = await readFile(delegate, 'utf8');
+  let swift = await readFile(delegate, 'utf8');
   const appDelegate = /class AppDelegate: UIResponder, UIApplicationDelegate\s*\{/;
   if (!swift.includes('didRegisterForRemoteNotificationsWithDeviceToken') &&
       !swift.includes('didFailToRegisterForRemoteNotificationsWithError')) {
     if (!appDelegate.test(swift)) throw new Error('Unexpected AppDelegate structure in ' + delegate);
-    await writeFile(delegate, swift.replace(appDelegate, match => match + `
+    swift = swift.replace(appDelegate, match => match + `
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }
@@ -39,8 +39,21 @@ if (platform === 'ios') {
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
-`));
+`);
   }
+  const signIn = await readFile(new URL('./ios-auth/BoshSignIn.swift', import.meta.url), 'utf8');
+  const signInBlock = /\n*\/\/ BEGIN BOSH SIGN IN[\s\S]*?\/\/ END BOSH SIGN IN\s*$/;
+  await writeFile(delegate, swift.replace(signInBlock, '').trimEnd() + '\n\n' + signIn);
+
+  const storyboard = 'ios/App/App/Base.lproj/Main.storyboard';
+  const main = await readFile(storyboard, 'utf8');
+  const defaultBridge = 'customClass="CAPBridgeViewController" customModule="Capacitor"';
+  const boshBridge = 'customClass="BoshBridgeViewController" customModuleProvider="target"';
+  if (!main.includes(boshBridge)) {
+    if (!main.includes(defaultBridge)) throw new Error('Unexpected bridge controller in ' + storyboard);
+    await writeFile(storyboard, main.replace(defaultBridge, boshBridge));
+  }
+
   const plist = 'ios/App/App/Info.plist';
   const displayName = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
   const xml = await readFile(plist, 'utf8');

@@ -13,7 +13,7 @@ Xcode 27 requires an iOS project with the UIScene lifecycle. The pinned Capacito
 
 Sync adds foreground location permissions to the generated native projects. The map asks for location when you use the location button or request distance sorting.
 
-To sign in, open **Кабинет → Продолжить с Google**. Confirm the displayed code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same Bosh Charge account.
+To sign in, open **Кабинет → Продолжить с Google**. On iOS, confirm the displayed code in the system sign-in sheet. Bosh Charge reopens the signed-in cabinet when approval completes. On Android, confirm the code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same Bosh Charge account.
 
 The mobile branch does not trigger the production site's deploy workflow.
 
@@ -29,7 +29,9 @@ Apple client-secret JWT, rotate it before expiry), and `APPLE_TOKEN_KEY` (64
 random hex characters, kept stable to decrypt saved refresh tokens).
 
 The Apple button appears after the server reports it is enabled. The native
-app opens the same browser approval flow it uses for Google. Apple email
+app uses the same approval flow for Apple and Google. Deploy the updated
+`public/drive/confirm.html` and `public/drive/confirm.js` before testing the iOS
+build so the approval page can close the sign-in sheet. Apple email
 addresses are never used to automatically link existing accounts.
 Test first-time and repeat Apple sign-in, private relay email, cancellation,
 deletion and sign-in again with a disposable test account before distributing.
