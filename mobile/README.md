@@ -112,3 +112,6 @@ service worker to keep handling site navigation.
 On each platform sign in, open the bell, enable notifications and grant
 permission. Queue a test campaign from the admin page. Verify the journal,
 system push and tap to open the account inbox.
+
+### iOS commerce policy
+The iOS app keeps commerce disabled: the shared navigation omits Shop, the account omits order history, and native outbound links to commerce routes are blocked. Web and Android behavior are unchanged. Shop pages are not included in the native bundle.

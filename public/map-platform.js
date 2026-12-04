@@ -4,6 +4,13 @@
   const origin = 'https://tesla.bosh.kg';
   const capacitor = window.Capacitor;
   const native = capacitor?.isNativePlatform?.() === true;
+  // Keep commerce disabled in the iOS app independently of the web and Android.
+  const ios = native && capacitor?.getPlatform?.() === 'ios';
+  const commerceEnabled = !ios;
+  function commerceDestination(path) {
+    const url = new URL(siteUrl(path));
+    return url.origin === origin && /^\/(?:shop(?:\.html)?|orders(?:\.html)?|api\/(?:shop(?:-lead|-photo)?|orders|order-qr)\.php)(?:\/|$)/i.test(url.pathname);
+  }
   const publicDataPaths = new Set([
     '/api/stations', '/api/map-services.php', '/api/donation.php'
   ]);
@@ -59,11 +66,13 @@
   }
 
   function openSite(path) {
+    if (!commerceEnabled && commerceDestination(path)) return;
     location.assign(siteUrl(path));
   }
 
   if (native) {
     document.documentElement.classList.add('native-map');
+    if (ios) document.documentElement.classList.add('ios-no-commerce');
     document.addEventListener('click', event => {
       const link = event.target.closest('a[href]');
       if (!link || event.defaultPrevented) return;
@@ -79,5 +88,5 @@
     });
   }
 
-  window.TeslaMapPlatform = { native, fetchData, siteUrl, openSite };
+  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite };
 })();

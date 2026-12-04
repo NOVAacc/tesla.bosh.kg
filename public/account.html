@@ -4,6 +4,7 @@
 <link rel="stylesheet" href="/tesla-dashboard.css?v=7">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
+.ios-no-commerce #accountOrders{display:none!important}
 :root {
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -293,6 +294,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 'use strict';
 const $=id=>document.getElementById(id);
 const platform=window.TeslaMapPlatform;
+if(!platform.commerceEnabled)document.getElementById('accountOrders')?.remove();
 const sectionRoute=location.pathname.replace(/\/$/,'');
 const sectionMode=sectionRoute==='/studio'?'studio':sectionRoute==='/company'?'company':'account';
 document.body.dataset.section=sectionMode;
@@ -304,7 +306,7 @@ if(sectionMode!=='account'){
  $('teslaConnectCard').hidden=true;
  document.querySelector('.account-tab-list').hidden=true;
  $('googleSignIn').href='/api/google-start.php?return='+sectionMode;
- $('accountOrders').hidden=true;
+ if($('accountOrders'))$('accountOrders').hidden=true;
 }else{
  $('companyTab').hidden=true;$('wrapsTab').hidden=true;
 }

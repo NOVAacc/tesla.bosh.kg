@@ -60,14 +60,14 @@ test('SPARK card includes prices and keeps credential status private',()=>{
  assert.match(html,/tariffText\(c\.tariff\)/);
 });
 
-function renderMobileNav(page){
+function renderMobileNav(page, commerceEnabled=true){
  const source=fs.readFileSync('public/mobile-nav.js','utf8');
  const nav={setAttribute(){}};
  const document={
   currentScript:{dataset:{page},replaceWith(element){assert.equal(element,nav)}},
   createElement(tag){assert.equal(tag,'nav');return nav},
  };
- new Function('document',source)(document);
+ new Function('document','window',source)(document,{TeslaMapPlatform:{commerceEnabled}});
  return nav.innerHTML;
 }
 
@@ -237,3 +237,5 @@ test('BOSH Drive: stale or blocked provider never appears available; filter and 
     coords={lat:42.87,lng:74.56};if(distance({lat:42.87,lng:74.56})!==0||distance({lat:43,lng:75})<10)throw Error('distance');
   })();`,context);
 });
+
+ test('iOS navigation omits commerce but keeps support and other sections',()=>{for(const page of ['map','account']){const html=renderMobileNav(page,false);assert.ok(!html.includes('href="/shop"'));assert.ok(html.includes('href="/support/"'));assert.ok(renderMobileNav(page,true).includes('href="/shop"'));}});

@@ -5,10 +5,10 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../public/map-platform.js', import.meta.url), 'utf8');
 
-function platform(request) {
+function platform(request, os='android') {
   const calls = [];
   const window = request ? {
-    Capacitor: { isNativePlatform: () => true, Plugins: { CapacitorHttp: { request } } }
+    Capacitor: { isNativePlatform: () => true, getPlatform: () => os, Plugins: { CapacitorHttp: { request } } }
   } : {};
   const document = { documentElement: { classList: { add() {} } }, addEventListener() {} };
   const location = { origin: 'https://localhost', assign: url => calls.push(url) };
@@ -62,3 +62,5 @@ test('aborting a station detail request stops delivery of its result', async () 
   await assert.rejects(response, { name: 'AbortError' });
   finish({ status: 200, data: {} });
 });
+
+ test('iOS blocks commerce destinations without affecting web or Android',()=>{const ios=platform(()=>{},'ios');assert.equal(ios.commerceEnabled,false);for(const path of ['/shop','/shop.html','/orders.html','https://tesla.bosh.kg/shop/','/api/orders.php'])ios.openSite(path);assert.equal(ios.calls.length,0);ios.openSite('/support/');assert.equal(ios.calls[0],'https://tesla.bosh.kg/support/');const android=platform(()=>{},'android');assert.equal(android.commerceEnabled,true);android.openSite('/shop');assert.equal(android.calls[0],'https://tesla.bosh.kg/shop');assert.equal(platform().commerceEnabled,true);});
