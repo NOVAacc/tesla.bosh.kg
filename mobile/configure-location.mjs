@@ -54,6 +54,17 @@ if (platform === 'ios') {
     await writeFile(storyboard, main.replace(defaultBridge, boshBridge));
   }
 
+  // The UIScene template creates its own root controller after loading Main.
+  const sceneDelegate = 'ios/App/App/SceneDelegate.swift';
+  const scene = await readFile(sceneDelegate, 'utf8').catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (scene !== null) {
+    const updated = scene.replace(/\bCAPBridgeViewController(?=\s*\()/g, 'BoshBridgeViewController');
+    if (updated !== scene) await writeFile(sceneDelegate, updated);
+  }
+
   const plist = 'ios/App/App/Info.plist';
   const displayName = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
   const xml = await readFile(plist, 'utf8');
