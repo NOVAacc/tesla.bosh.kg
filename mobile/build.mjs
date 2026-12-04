@@ -52,6 +52,9 @@ export async function build(source = resolve(root, '../public'), output = resolv
     if (informationPages.includes(file)) {
       document = document.replace('</head>', '<script src="/map-platform.js"></script></head>');
     }
+    if (file === 'about.html') {
+      document = document.replace('<p id="appVersion" class="app-version">Веб-версия</p>', '<p id="appVersion" class="app-version">Версия приложения '+releaseVersion+'</p>');
+    }
     if (file === 'cookies/index.html') {
       document = document.replace(/<section data-web-analytics>[\s\S]*?<\/section>/,
         '<section><h2>Аналитика карты</h2><p>В приложении Bosh Charge веб-аналитика карты отключена. Настройки аналитики сайта действуют в браузере.</p></section>');

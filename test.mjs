@@ -239,3 +239,5 @@ test('BOSH Drive: stale or blocked provider never appears available; filter and 
 });
 
  test('iOS navigation omits commerce but keeps support and other sections',()=>{for(const page of ['map','account']){const html=renderMobileNav(page,false);assert.ok(!html.includes('href="/shop"'));assert.ok(html.includes('href="/support/"'));assert.ok(renderMobileNav(page,true).includes('href="/shop"'));}});
+
+test('Leaflet branding is removed while map data attribution remains',()=>{for(const file of ['public/index.html','public/account.html','public/drive/drive.js']){const source=fs.readFileSync(file,'utf8');assert.match(source,/attributionControl\.setPrefix\(false\)/);assert.match(source,/© OpenStreetMap contributors/);}});

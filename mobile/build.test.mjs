@@ -21,12 +21,18 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     for (const id of ['map', 'stationPanel', 'filterSheet', 'stationListView', 'mapLayers']) {
       assert.ok(page.includes('id="' + id + '"'), id);
     }
+    assert.match(page, /map\.attributionControl\.setPrefix\(false\)/);
+    const about = await readFile(join(output, 'about.html'), 'utf8');
+    const version = about.match(/name="bosh-app-version" content="([^"]+)"/)?.[1];
+    assert.ok(version);
+    assert.ok(about.includes('Версия приложения '+version));
     const account = await readFile(join(output, 'account.html'), 'utf8');
     assert.match(account, /id="googleSignIn"/);
     assert.match(account, /id="appleSignIn"/);
     assert.match(account, /appleid\.cdn-apple\.com\/appleid\/button\?/);
     assert.match(account, /developers\.google\.com\/static\/identity\/images\/g-logo\.png/);
     assert.match(account, /id="vehicleList"/);
+    assert.match(account, /businessMap\.attributionControl\.setPrefix\(false\)/);
     for (const file of ['faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
       'cookies/index.html', 'support/index.html']) {
       const document = await readFile(join(output, file), 'utf8');

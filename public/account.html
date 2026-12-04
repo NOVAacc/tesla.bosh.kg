@@ -708,6 +708,7 @@ function initBusinessMap(){
   return;
  }
  businessMap=L.map('businessMap').setView([42.87,74.59],12);
+ businessMap.attributionControl.setPrefix(false);
  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(businessMap);
  businessMap.on('click',({latlng})=>showBusinessPoint(latlng.lat,latlng.lng));
  const lat=$('businessLat'),lng=$('businessLng');

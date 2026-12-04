@@ -408,6 +408,7 @@ function updateTheme(){document.documentElement.dataset.theme=savedTheme||(theme
 updateTheme();themeMedia.addEventListener('change',updateTheme);
 document.getElementById('themeToggle').addEventListener('click',()=>{savedTheme=document.documentElement.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('tesla-theme',savedTheme)}catch{}updateTheme()});
 const map=L.map('map',{preferCanvas:true}).setView([42.865,74.59],11);
+map.attributionControl.setPrefix(false);
 map.zoomControl.setPosition(window.matchMedia('(max-width:850px)').matches?'bottomright':'topleft');
 const osmTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
 const cartoKey=(window.TESLA_MAP_CONFIG?.cartoApiKey||'').trim();
