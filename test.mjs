@@ -209,7 +209,7 @@ test('EVION production backend matches charging sessions without exposing person
  assert.doesNotMatch(php,/'owner' => |'account' => /);
 });
 
-test('More navigation exposes dedicated sections on every page',()=>{for(const page of ['map','account','faq','studio','company','shop','about']){const html=renderMobileNav(page);for(const route of ['/faq','/shop','/company','/about'])assert.ok(html.includes('href="'+route+'"'));assert.ok(html.includes('class="mobile-more"'));}const routes=fs.readFileSync('public/.htaccess','utf8');assert.match(routes,/\^studio/);assert.match(routes,/\^company/);assert.ok(!renderMobileNav('map').includes('href="/studio"'));});
+test('More navigation exposes dedicated sections on every page',()=>{for(const page of ['map','account','faq','studio','company','shop','about']){const html=renderMobileNav(page);for(const route of ['/faq','/shop','/company','/about','/support/'])assert.ok(html.includes('href="'+route+'"'));assert.ok(html.includes('class="mobile-more"'));}const routes=fs.readFileSync('public/.htaccess','utf8');assert.match(routes,/\^studio/);assert.match(routes,/\^company/);assert.ok(!renderMobileNav('map').includes('href="/studio"'));});
 
 test('BOSH Drive: QR generator supports local pairing URL', async () => {
   const vm=await import('node:vm');

@@ -60,6 +60,7 @@
     ['terms','/terms/','Условия использования','<path d="M6 3h9l3 3v15H6zM9 10h6m-6 4h6"/>'],
     ['privacy','/privacy/','Конфиденциальность','<path d="m12 3 7 3v5c0 4-3 7-7 10-4-3-7-6-7-10V6z"/>'],
     ['cookies','/cookies/','Файлы cookie и настройки','<path d="M4 7h16M4 17h16M8 4v6m8 4v6"/>'],
+    ['support','/support/','Поддержка','<path d="M3 12a9 9 0 0 1 18 0v5a2 2 0 0 1-2 2h-3M3 12v4a2 2 0 0 0 2 2h2v-6H3m18 0h-4v6h2"/>'],
     ['about','/about','О проекте','<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>']
   ];
   const panelStyle = 'position:absolute;right:0;bottom:calc(100% + 12px);width:min(280px,calc(100vw - 32px));box-sizing:border-box;max-height:calc(100dvh - 110px);overflow:auto;padding:10px;border:1px solid #fff;border-radius:24px;background:#f7f9fcee;box-shadow:0 8px 36px #14213b35;color:#1b2430;font:600 15px/1.3 -apple-system,BlinkMacSystemFont,Arial,sans-serif';
