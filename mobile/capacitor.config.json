@@ -1,6 +1,6 @@
 {
   "appId": "kg.bosh.tesla",
-  "appName": "TESLA.BOSH",
+  "appName": "Bosh Charge",
   "webDir": "dist",
   "plugins": {
     "PushNotifications": {

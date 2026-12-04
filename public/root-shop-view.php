@@ -11,7 +11,7 @@ $groups=['3'=>'Model 3','y'=>'Model Y','s'=>'Model S','x'=>'Model X','cybertruck
 ?>
 <div class="shop-admin">
   <header class="shop-admin-head">
-    <div><span class="shop-eyebrow">TESLA.BOSH</span><h2>Магазин</h2><p>Управление каталогом и совместимостью товаров.</p></div>
+    <div><span class="shop-eyebrow">Bosh Charge</span><h2>Магазин</h2><p>Управление каталогом и совместимостью товаров.</p></div>
     <a class="shop-secondary" href="/shop">Открыть магазин ↗</a>
   </header>
   <div class="shop-summary">

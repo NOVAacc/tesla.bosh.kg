@@ -1,6 +1,6 @@
-# TESLA.BOSH for iOS and Android
+# Bosh Charge for iOS and Android
 
-The Capacitor package uses the same map screen and components as the website. Station data, comments, favorites and Tesla navigation use the existing TESLA.BOSH services. The map is bundled locally. Live station data and map tiles need internet access.
+The Capacitor package uses the same map screen and components as the website. Station data, comments, favorites and Tesla navigation use the existing Bosh Charge services. The map is bundled locally. Live station data and map tiles need internet access.
 
 From the repository root:
 
@@ -13,7 +13,7 @@ Xcode 27 requires an iOS project with the UIScene lifecycle. The pinned Capacito
 
 Sync adds foreground location permissions to the generated native projects. The map asks for location when you use the location button or request distance sorting.
 
-To sign in, open **Кабинет → Продолжить с Google**. Confirm the displayed code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same TESLA.BOSH account.
+To sign in, open **Кабинет → Продолжить с Google**. Confirm the displayed code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same Bosh Charge account.
 
 The mobile branch does not trigger the production site's deploy workflow.
 
@@ -38,10 +38,10 @@ deletion and sign-in again with a disposable test account before distributing.
 ## Internal iOS TestFlight build
 
 Run `npm run ios:sync` to update the existing iOS project's display name to
-T.Bosh, then `npm run ios:open`. In Xcode, select your paid Apple Developer team
+Bosh Charge, then `npm run ios:open`. In Xcode, select your paid Apple Developer team
 with automatic signing. The Bundle ID stays `kg.bosh.tesla`.
 
-Create the T.Bosh iOS app record in App Store Connect with that Bundle ID if it
+Create the Bosh Charge iOS app record in App Store Connect with that Bundle ID if it
 does not exist. Select a generic iOS device in Xcode and choose **Product →
 Archive**. In Organizer choose **Distribute App → TestFlight Internal Only**.
 Use a higher build number if that version and build number have already been

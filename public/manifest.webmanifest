@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "EV Карта Кыргызстана",
-  "short_name": "EV Карта",
+  "name": "Bosh Charge",
+  "short_name": "Bosh Charge",
   "description": "Карта зарядных станций Кыргызстана и ответы на вопросы об электромобилях",
   "lang": "ru",
   "start_url": "/",

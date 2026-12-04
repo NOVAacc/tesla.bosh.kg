@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Кабинет — TESLA.BOSH</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Кабинет — Bosh Charge</title>
 <link rel="stylesheet" href="/mobile-nav.css?v=5">
 <link rel="stylesheet" href="/tesla-dashboard.css?v=7">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
@@ -149,7 +149,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </dialog>
 <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
 <form id="deleteAccountForm">
-<h2 id="deleteAccountTitle">Удалить аккаунт TESLA.BOSH?</h2>
+<h2 id="deleteAccountTitle">Удалить аккаунт Bosh Charge?</h2>
 <p>Профиль, гараж, избранное, настройки, комментарии и загруженные скины будут удалены. Подключение Tesla будет сброшено. История заказов будет обезличена. Восстановить аккаунт нельзя.</p>
 <div class="buttons"><button type="button" class="secondary" id="cancelDeleteAccount" autofocus>Отмена</button><button type="submit" id="confirmDeleteAccount">Удалить аккаунт</button></div>
 <p id="deleteAccountStatus" class="message" role="status"></p>
@@ -217,7 +217,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
 <section class="card" id="accountOrders">
   <div class="section-heading"><h2>Мои заказы</h2><a class="account-orders-link" href="/orders.html" aria-label="Открыть мои заказы">Открыть <span class="account-arrow" aria-hidden="true"></span></a></div>
-  <p>История покупок TESLA.BOSH.</p>
+  <p>История покупок Bosh Charge.</p>
 </section>
 <div class="account-tabs">
 <div class="account-tab-list" role="tablist" aria-label="Разделы кабинета">
@@ -298,7 +298,7 @@ const sectionMode=sectionRoute==='/studio'?'studio':sectionRoute==='/company'?'c
 document.body.dataset.section=sectionMode;
 const sectionTab=sectionMode==='studio'?'wrapsTab':sectionMode==='company'?'companyTab':'settingsTab';
 if(sectionMode!=='account'){
- document.title=(sectionMode==='studio'?'Студия':'Моя компания')+' — EV Карта';
+ document.title=(sectionMode==='studio'?'Студия':'Моя компания')+' — Bosh Charge';
  document.querySelector('.heading').textContent=sectionMode==='studio'?'Студия':'Моя компания';
  document.querySelector('.garage').hidden=true;
  $('teslaConnectCard').hidden=true;
@@ -858,7 +858,7 @@ $('deleteAccountForm').addEventListener('submit',async event=>{
  $('deleteAccountStatus').textContent='Удаляем аккаунт…';
  try{
   const result=await api('delete_account',{confirm:true});
-  if(result.appleRevokeFailed)alert('Аккаунт TESLA.BOSH удалён. Удалите доступ TESLA.BOSH также в настройках Apple Account → Вход с Apple.');
+  if(result.appleRevokeFailed)alert('Аккаунт Bosh Charge удалён. Удалите доступ Bosh Charge также в настройках Apple Account → Вход с Apple.');
   try{localStorage.removeItem('tesla-map-filters');sessionStorage.removeItem('tesla-drive-pending')}catch{}
   location.replace('/account.html?deleted=1');
  }catch{

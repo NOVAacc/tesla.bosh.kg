@@ -1,4 +1,4 @@
-# BOSH Drive v1
+# Bosh Charge v1
 
 Production: /drive/ (also /drive). Separate interface, no changes to the main map or database schema.
 Uses the existing station endpoint with the map view, refreshing every minute while visible. The upstream cache is normally five minutes. Stale/failed provider records are shown as unknown, not free. GPS is browser-provided and stays on the device.

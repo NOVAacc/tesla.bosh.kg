@@ -1,7 +1,7 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises';
 
 const platform = process.env.CAPACITOR_PLATFORM_NAME;
-const locationPurpose = 'TESLA.BOSH использует местоположение для поиска ближайших зарядных станций.';
+const locationPurpose = 'Bosh Charge использует местоположение для поиска ближайших зарядных станций.';
 const androidPermissions = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'];
 
 async function insertMissing(file, closingTag, entries) {
@@ -45,18 +45,25 @@ if (platform === 'ios') {
   const displayName = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
   const xml = await readFile(plist, 'utf8');
   if (displayName.test(xml)) {
-    const updated = xml.replace(displayName, '$1T.Bosh$2');
+    const updated = xml.replace(displayName, '$1Bosh Charge$2');
     if (updated !== xml) await writeFile(plist, updated);
   } else {
     await insertMissing(plist, '</dict>\n</plist>', [
-      ['<key>CFBundleDisplayName</key>', '\t<key>CFBundleDisplayName</key>\n\t<string>T.Bosh</string>']
+      ['<key>CFBundleDisplayName</key>', '\t<key>CFBundleDisplayName</key>\n\t<string>Bosh Charge</string>']
     ]);
   }
   await insertMissing(plist, '</dict>\n</plist>', [
     ['<key>NSLocationWhenInUseUsageDescription</key>',
       '\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>' + locationPurpose + '</string>']
   ]);
+  const currentPlist = await readFile(plist, 'utf8');
+  const updatedPurpose = currentPlist.replace(/(<key>NSLocationWhenInUseUsageDescription<\/key>\s*<string>)[^<]*(<\/string>)/, (_, start, end) => start + locationPurpose + end);
+  if (updatedPurpose !== currentPlist) await writeFile(plist, updatedPurpose);
 } else if (platform === 'android') {
+  const strings = 'android/app/src/main/res/values/strings.xml';
+  const xml = await readFile(strings, 'utf8');
+  const renamed = xml.replace(/(<string name="(?:app_name|title_activity_main)">)[^<]*(<\/string>)/g, '$1Bosh Charge$2');
+  if (renamed !== xml) await writeFile(strings, renamed);
   await insertMissing('android/app/src/main/AndroidManifest.xml', '</manifest>',
     androidPermissions.map(permission => {
       const name = 'android.permission.' + permission;

@@ -300,7 +300,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Панель управления · EV Карта</title>
+  <title>Панель управления · Bosh Charge</title>
   <link rel="stylesheet" href="/root.css?v=<?= hash_file('sha256', __DIR__.'/root.css') ?>">
   <?php if ($allowed && $page === 'faq'): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">

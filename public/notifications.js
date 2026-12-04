@@ -77,7 +77,7 @@
       }
       if (receive === 'granted') await plugin.register();
       if (requestPermission && receive === 'denied') {
-        pushStatus.textContent = 'Разрешите уведомления для T.Bosh в настройках устройства.';
+        pushStatus.textContent = 'Разрешите уведомления для Bosh Charge в настройках устройства.';
       }
     } catch {
       pushStatus.textContent = 'Не удалось подключить push-уведомления. Попробуйте ещё раз.';

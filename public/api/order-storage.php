@@ -61,13 +61,13 @@ function order_qr_allowed(array $row,int $uid,bool $admin=false):bool{
 }
 function order_notification(array $row,string $event):string{
  $sum=$row['quoted_total']??$row['total'];
- return "TESLA.BOSH — ".$event."\nЗаказ #".substr($row['id'],0,8)."\nСтатус: ".(ORDER_STATUS[$row['status']]??'')."\nСумма: ".($sum===null?'уточняется':number_format($sum/100,2,'.',' ').' сом')."\nАдминка: https://tesla.bosh.kg/root?page=orders";
+ return "Bosh Charge — ".$event."\nЗаказ #".substr($row['id'],0,8)."\nСтатус: ".(ORDER_STATUS[$row['status']]??'')."\nСумма: ".($sum===null?'уточняется':number_format($sum/100,2,'.',' ').' сом')."\nАдминка: https://tesla.bosh.kg/root?page=orders";
 }
 function order_notify(array $row,string $event):void{
  // No buyer contact or payment data in email. A failed notification must not roll back the order.
  try{
-  $subject='=?UTF-8?B?'.base64_encode('TESLA.BOSH — '.$event).'?=';
-  $headers="MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nFrom: TESLA.BOSH <no-reply@tesla.bosh.kg>";
+  $subject='=?UTF-8?B?'.base64_encode('Bosh Charge — '.$event).'?=';
+  $headers="MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nFrom: Bosh Charge <no-reply@tesla.bosh.kg>";
   if(!@mail('gmederio@gmail.com',$subject,order_notification($row,$event),$headers))error_log('Shop order mail not accepted: '.$row['id']);
  }catch(Throwable $e){error_log('Shop order notification unavailable: '.$row['id']);}
 }
@@ -182,7 +182,7 @@ function order_whatsapp_lead(array $data,int $uid,string $visitor,string $ipHash
  });
  if($created&&$notify!==null)$notify($result,'Новая заявка WhatsApp');
  $line=$result['lines'][0];$price=$result['total']===null?'уточняется':number_format($result['total']/100,2,'.',' ').' сом';
- $message='Здравствуйте! Хочу заказать «'.$line['name'].'» в TESLA.BOSH. Цена: '.$price.'.'.($result['vehicle']!==''?' Автомобиль: '.$result['vehicle'].'.':'').' Заявка #'.substr($result['id'],0,8).'.';
+ $message='Здравствуйте! Хочу заказать «'.$line['name'].'» в Bosh Charge. Цена: '.$price.'.'.($result['vehicle']!==''?' Автомобиль: '.$result['vehicle'].'.':'').' Заявка #'.substr($result['id'],0,8).'.';
  return ['id'=>$result['id'],'url'=>'https://wa.me/'.substr($phone,1).'?text='.rawurlencode($message)];
 }
 function order_status_only(array $form,?callable $notify=null):array{
