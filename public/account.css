@@ -449,7 +449,7 @@ body[data-section="account"] #notificationList li{border:0;border-radius:0;paddi
 #notificationList li[data-unread="true"] .notification-line{background:var(--inbox-unread)}
 body[data-section="account"] #notificationList .notification-open{display:grid;grid-template-columns:56px minmax(0,1fr) 12px;align-items:center;gap:13px;flex:1;min-width:0;min-height:90px;margin:0;padding:14px 4px 14px 0;border:0;border-radius:0;background:transparent;color:inherit;text-align:left;box-shadow:none;font:inherit}
 #notificationList .notification-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:19px;background:#161a17;color:#99c9ff}
-#notificationList .notification-icon-connector{color:#a9ec65}
+#notificationList :is(.notification-icon-connector,.notification-icon-smart){color:#a9ec65}
 #notificationList .notification-icon-order{color:#ffc47e}
 #notificationList .notification-copy{min-width:0;overflow-wrap:anywhere}
 #notificationList .notification-copy strong{display:block;font-size:15px;line-height:1.35;font-weight:750}

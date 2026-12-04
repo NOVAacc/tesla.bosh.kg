@@ -3,6 +3,10 @@ declare(strict_types=1);
 
 function cachePath(string $key): string
 {
+    // On Fornex, PHP-FPM and cron run under the same account. A private
+    // directory keeps their snapshots shared across worker releases.
+    $shared = '/home/g143326/.tesla-station-cache';
+    if (is_dir($shared) && is_writable($shared)) return "$shared/$key.json";
     return sys_get_temp_dir() . '/tesla-map-' . hash('sha256', __DIR__) . "-$key.json";
 }
 

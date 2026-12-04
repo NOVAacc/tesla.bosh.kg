@@ -9,6 +9,10 @@ const EV_CONNECTORS = ['CCS2','GB/T','NACS','Type2','CHAdeMO'];
 ev_session();
 $action = $_GET['action'] ?? 'me';
 try {
+  if ($action === 'smart_search') {
+    require_once __DIR__.'/smart-search.php';
+    smart_api($_SERVER['REQUEST_METHOD']);
+  }
   if ($action === 'connector_alerts') {
     require_once __DIR__.'/connector-alerts.php';
     $method = $_SERVER['REQUEST_METHOD'];
@@ -23,7 +27,7 @@ try {
       $user = ev_require_user();
       require_once __DIR__.'/notifications.php';
       $before = filter_var($_GET['before'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: PHP_INT_MAX;
-      $query = ev_db()->prepare('SELECT id,title,body,SUBSTRING_INDEX(event_key,\':\',1) AS type,UNIX_TIMESTAMP(read_at) AS read_at,UNIX_TIMESTAMP(created_at) AS created_at FROM user_notifications
+      $query = ev_db()->prepare('SELECT id,title,body,SUBSTRING_INDEX(event_key,\':\',1) AS type,CASE WHEN event_key LIKE \'smart:%\' THEN SUBSTRING_INDEX(event_key,\':\',-1) END AS smart_id,UNIX_TIMESTAMP(read_at) AS read_at,UNIX_TIMESTAMP(created_at) AS created_at FROM user_notifications
         WHERE user_id=? AND dismissed_at IS NULL AND id<? ORDER BY id DESC LIMIT 21');
       $query->execute([$user['id'],$before]);
       $items = $query->fetchAll();

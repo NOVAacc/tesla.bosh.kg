@@ -1,0 +1,33 @@
+.smart-search-display[hidden], #smartDialog [hidden] { display: none !important; }
+.smart-search-display { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+.smart-search-display small { flex-basis: 100%; line-height: 1.35; }
+.smart-search-map { position: absolute; z-index: 710; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(430px, calc(100% - 96px)); }
+.main:has(.station-list-view.is-open) .smart-search-map { display: none; }
+.smart-search-map:has(progress), .smart-search-map:has(small) { padding: 9px; border-radius: 14px; background: #fff; color: #15212e; box-shadow: 0 3px 14px #0002; }
+.nearby-header .smart-search-display { margin-top: 8px; }
+.smart-search-display .smart-launch, #smartStart { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; background: #146b45; color: #fff; border-color: #146b45; font-weight: 750; }
+.smart-search-display strong { display: flex; align-items: center; gap: 7px; }
+.smart-search-display progress { width: 100%; height: 7px; accent-color: #168453; }
+.smart-timer { font-variant-numeric: tabular-nums; margin-left: auto; }
+.smart-searching svg { animation: smart-radar 4s linear infinite; }
+@keyframes smart-radar { to { transform: rotate(360deg); } }
+.smart-highlight .marker { animation: smart-pulse 2s ease-in-out infinite; box-shadow: 0 0 0 5px #2ec57488; }
+@keyframes smart-pulse { 50% { box-shadow: 0 0 0 12px #2ec57422; } }
+.leaflet-tooltip.smart-distance { background: #146b45; color: white; border: 0; border-radius: 12px; padding: 4px 10px; font-weight: 700; }
+#smartDialog { border: 1px solid #dce2e9; border-radius: 18px; width: min(460px, calc(100% - 24px)); max-height: 88dvh; padding: 16px; background: #fff; color: #15212e; }
+#smartDialog::backdrop { background: #10182780; }
+#smartDialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#smartDialog h2 { margin: 0; font-size: 20px; }
+#smartDialog fieldset { border: 0; margin: 14px 0; padding: 0; }
+#smartDialog legend { font-weight: 700; }
+.smart-options, .smart-options-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.smart-options-actions button { font-size: 13px; }
+.smart-operator::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--smart-operator); margin-right: 6px; }
+#smartDialog label { display: flex; align-items: center; gap: 10px; }
+#smartDialog #smartStatus:empty { display: none; }
+#smartDialog #smartStart { width: 100%; margin-top: 12px; }
+#smartDialog a { color: inherit; }
+html[data-theme=dark] :is(#smartDialog,.smart-search-map:has(progress),.smart-search-map:has(small)) { background: #20242a; color: #edf0f5; border-color: #3c444f; }
+html[data-theme=dark] .smart-search-display .smart-launch, html[data-theme=dark] #smartStart { background: #146b45; color: #fff; border-color: #37a373; }
+@media(max-width: 850px) { .smart-search-map { top: 8px; max-width: calc(100% - 38px); } }
+@media(prefers-reduced-motion: reduce) { .smart-searching svg, .smart-highlight .marker { animation: none; } }

@@ -5,18 +5,19 @@ source_dir=${1:?Missing worker source directory}
 worker_dir="$HOME/.tesla-push-worker"
 php=/opt/cpanel/ea-php83/root/usr/bin/php
 marker='# tesla-bosh-push-worker'
-install -d -m 700 "$worker_dir"
+install -d -m 700 "$worker_dir" "$HOME/.tesla-station-cache"
 stage="$(mktemp -d "$worker_dir/release.XXXXXXXX")"
 old_cron="$(mktemp)"
 new_cron="$(mktemp)"
 cron_error="$(mktemp)"
 trap 'rm -f -- "$old_cron" "$new_cron" "$cron_error"' EXIT
-for file in account-bootstrap notifications fcm-push push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache; do
+for file in account-bootstrap notifications fcm-push push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache smart-search dispatch-smart-search; do
   install -m 600 "$source_dir/$file.php" "$stage/$file.php"
   "$php" -l "$stage/$file.php" >/dev/null
 done
 "$php" "$stage/dispatch-push.php" --check
 "$php" "$stage/dispatch-connector-alerts.php" --check
+"$php" "$stage/dispatch-smart-search.php" --check
 ln -s "$stage" "$stage/current"
 previous="$(readlink "$worker_dir/current" || true)"
 mv -Tf "$stage/current" "$worker_dir/current"
@@ -29,6 +30,8 @@ if ! LC_ALL=C crontab -l >"$old_cron" 2>"$cron_error"; then
 fi
 awk '!/# tesla-bosh-push-worker$/' "$old_cron" >"$new_cron"
 printf '* * * * * %s %s/current/dispatch-push.php >> %s/dispatch.log 2>&1 %s\n' \
+  "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
+printf '* * * * * %s %s/current/dispatch-smart-search.php >> %s/dispatch.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 for network in spark charge24 weway evion tazatok; do
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \

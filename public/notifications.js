@@ -37,6 +37,10 @@
   const listeners = plugin ? Promise.all([
     plugin.addListener('pushNotificationActionPerformed', ({ notification }) => {
       if (!notification?.data?.inbox) return;
+      if (/^\d+$/.test(notification.data.smart_id ?? '')) {
+        location.assign('/index.html?smart=' + notification.data.smart_id);
+        return;
+      }
       if (bell) location.hash = 'notifications';
       showInbox();
     }),
@@ -163,6 +167,7 @@
     return date >= today ? 'Сегодня' : date >= week ? 'На этой неделе' : 'Ранее';
   }
   const icons = {
+    smart: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7"/>',
     connector: '<path d="m13 2-9 12h7l-1 8 10-12h-7l1-8Z"/>',
     order: '<path d="m3 7 9-5 9 5v10l-9 5-9-5Z"/><path d="m3 7 9 5 9-5M12 12v10"/>',
     news: '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'
@@ -264,7 +269,7 @@
         content.className = 'secondary notification-open';
         content.dataset.title = item.title;
         content.setAttribute('aria-label', (row.dataset.unread === 'true' ? 'Непрочитано: ' : 'Прочитано: ') + item.title);
-        const type = item.type === 'connector' ? 'connector' : item.type === 'order' ? 'order' : 'news';
+        const type = item.type === 'smart' ? 'smart' : item.type === 'connector' ? 'connector' : item.type === 'order' ? 'order' : 'news';
         const icon = document.createElement('span');
         icon.className = 'notification-icon notification-icon-' + type;
         icon.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">' + icons[type] + '</svg>';
@@ -275,7 +280,10 @@
         dot.className = 'notification-dot';
         dot.setAttribute('aria-hidden','true');
         content.append(icon, copy, dot);
-        content.addEventListener('click', () => void markRead(id, row, content));
+        content.addEventListener('click', async () => {
+          await markRead(id, row, content);
+          if (type === 'smart' && /^\d+$/.test(item.smart_id ?? '')) location.assign('/index.html?smart=' + item.smart_id);
+        });
         const actions = document.createElement('div');
         actions.className = 'notification-line';
         const remove = document.createElement('button');
