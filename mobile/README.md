@@ -28,13 +28,24 @@ Services ID linked to the primary Sign in with Apple App ID, register domain
 Apple client-secret JWT, rotate it before expiry), and `APPLE_TOKEN_KEY` (64
 random hex characters, kept stable to decrypt saved refresh tokens).
 
-The Apple button appears after the server reports it is enabled. The native
-app uses the same approval flow for Apple and Google. Deploy the updated
+The Apple button appears after the server reports it is enabled. The
+iOS app uses native Sign in with Apple. Google on iOS uses the approval sheet. Deploy the updated
 `public/drive/confirm.html` and `public/drive/confirm.js` before testing the iOS
 build so the approval page can close the sign-in sheet. Apple email
 addresses are never used to automatically link existing accounts.
 Test first-time and repeat Apple sign-in, private relay email, cancellation,
 deletion and sign-in again with a disposable test account before distributing.
+
+
+For native Sign in with Apple, enable **Sign in with Apple** under **Signing &
+Capabilities** for the iOS App target and enable it for the App ID
+`kg.bosh.tesla` in Apple Developer. Keep the web Services ID grouped with this
+app so both flows resolve the same Apple identity. In the private server
+configuration set `APPLE_IOS_CLIENT_SECRET` to a separate Apple-signed JWT with
+`sub` equal to `kg.bosh.tesla`. Keep the existing Services ID secret for web
+and Android. Deploy `public/api/apple-native.php` and the updated Apple API
+before testing native sign-in. First-time login, repeat login and account
+deletion should be tested on a signed physical iPhone.
 
 
 ## Internal iOS TestFlight build

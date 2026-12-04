@@ -40,6 +40,7 @@
 
   const sessionActions = new Map([
     ['/api/account.php', { GET: ['smart_search', 'connector_alerts', 'station_favorites', 'map_preferences', 'me', 'categories', 'my_businesses', 'vehicles', 'vehicle_catalog', 'notifications'], POST: ['smart_search', 'connector_alerts', 'notification_dismiss', 'notification_read', 'push_device', 'fcm_push_device', 'station_favorites', 'map_preferences', 'business_apply', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
+    ...(ios ? [['/api/apple-native.php', { POST: ['start', 'finish'] }]] : []),
     ['/api/drive.php', { GET: ['state'], POST: ['start', 'poll', 'cancel'] }],
     ['/api/tesla.php', { GET: ['drive_vehicles', 'status', 'connectors'], POST: ['drive_navigate', 'connectors', 'disconnect'] }]
   ]);

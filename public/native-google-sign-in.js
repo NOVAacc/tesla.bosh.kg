@@ -25,15 +25,39 @@
   let polling = false;
   let timer;
 
-  async function pair(action) {
-    const response = await platform.fetchData('/api/drive.php?action=' + action, {
+  async function authRequest(path, action, data) {
+    const response = await platform.fetchData(path + '?action=' + action, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ csrf })
+      body: JSON.stringify({ ...data, csrf })
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
     return result;
+  }
+
+  function pair(action) {
+    return authRequest('/api/drive.php', action);
+  }
+
+  async function appleNative() {
+    try {
+      const { nonce } = await authRequest('/api/apple-native.php', 'start');
+      const result = await signIn.signInWithApple({ nonce });
+      if (result.cancelled) {
+        finish('Вход отменён.');
+        return;
+      }
+      await authRequest('/api/apple-native.php', 'finish', { code: result.code });
+      location.reload();
+    } catch (error) {
+      const messages = {
+        expired: 'Срок входа истёк. Попробуйте ещё раз.',
+        existing_email: 'Эта почта уже используется. Войдите исходным способом.',
+        apple_not_configured: 'Вход с Apple пока не настроен на сервере.'
+      };
+      finish(messages[error.message] || 'Не удалось войти с Apple. Попробуйте ещё раз.');
+    }
   }
 
   function finish(message) {
@@ -76,6 +100,10 @@
     status.textContent = useApple ? 'Готовим вход с Apple…' : 'Готовим вход через Google…';
     try {
       if (platform.ios && !signIn) throw new Error('missing_bridge');
+      if (platform.ios && useApple) {
+        await appleNative();
+        return;
+      }
       const result = await pair('start');
       if (signIn) {
         status.textContent = 'Код подтверждения: ' + result.code + '. Сверьте его в окне входа.';

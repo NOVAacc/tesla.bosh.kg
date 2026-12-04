@@ -12,8 +12,8 @@ for (const [provider, ios, cancelled] of [
   ['Apple', true, false],
   ['Apple', true, true]
 ]) {
-  test(provider + (ios ? ' uses the iOS sheet' : ' uses browser approval') +
-    (cancelled ? ' and clears the cancelled pairing' : ' and reloads the cabinet'), async () => {
+  test(provider + (ios ? (provider === 'Apple' ? ' uses native Sign in with Apple' : ' uses the iOS sheet') : ' uses browser approval') +
+    (cancelled ? ' and ends the cancelled sign-in' : ' and reloads the cabinet'), async () => {
     const calls = [];
     function element() {
       return {
@@ -40,12 +40,14 @@ for (const [provider, ios, cancelled] of [
       openSite: url => calls.push(url),
       async fetchData(url, options) {
         assert.equal(options.method, 'POST');
-        assert.equal(JSON.parse(options.body).csrf, 'account-csrf');
+        const data = JSON.parse(options.body);
+        assert.equal(data.csrf, 'account-csrf');
+        if (url === '/api/apple-native.php?action=finish') assert.equal(data.code, 'apple-code');
         calls.push(url);
         return {
           ok: true,
           json: async () => url.endsWith('start')
-            ? { token: 'a'.repeat(64), code: '123456' }
+            ? { token: 'a'.repeat(64), code: '123456', nonce: 'b'.repeat(64) }
             : { signedIn: !cancelled }
         };
       }
@@ -55,10 +57,16 @@ for (const [provider, ios, cancelled] of [
     runInNewContext(script, {
       window: {
         TeslaMapPlatform: platform,
-        Capacitor: { Plugins: { BoshSignIn: { async open(options) {
-          calls.push([options.provider, options.token]);
-          return { cancelled };
-        } } } }
+        Capacitor: { Plugins: { BoshSignIn: {
+          async open(options) {
+            calls.push([options.provider, options.token]);
+            return { cancelled };
+          },
+          async signInWithApple(options) {
+            calls.push(['native Apple', options.nonce]);
+            return cancelled ? { cancelled: true } : { code: 'apple-code' };
+          }
+        } } }
       },
       document,
       location: { reload },
@@ -69,7 +77,11 @@ for (const [provider, ios, cancelled] of [
     await (provider === 'Apple' ? apple : google).handlers.click({ preventDefault() {} });
     if (!ios) document.handlers.visibilitychange();
     if (!cancelled) await reloaded;
-    assert.deepEqual(calls, [
+    assert.deepEqual(calls, ios && provider === 'Apple' ? [
+      '/api/apple-native.php?action=start',
+      ['native Apple', 'b'.repeat(64)],
+      ...(cancelled ? [] : ['/api/apple-native.php?action=finish'])
+    ] : [
       '/api/drive.php?action=start',
       ios ? [provider.toLowerCase(), 'a'.repeat(64)] :
         origin + '/drive-confirm#' + (provider === 'Apple' ? 'apple:' : '') + 'a'.repeat(64),
