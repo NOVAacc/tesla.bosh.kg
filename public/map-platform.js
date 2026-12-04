@@ -7,16 +7,39 @@
   // Keep commerce disabled in the iOS app independently of the web and Android.
   const ios = native && capacitor?.getPlatform?.() === 'ios';
   const commerceEnabled = !ios;
+  const iosPages = new Map([
+    ['/faq', '/faq.html'],
+    ['/faq.html', '/faq.html'],
+    ['/company', '/account.html'],
+    ['/about', '/about.html'],
+    ['/about.html', '/about.html'],
+    ...['terms', 'privacy', 'cookies', 'support'].flatMap(page => [
+      ['/' + page, '/' + page + '/index.html'],
+      ['/' + page + '/index.html', '/' + page + '/index.html']
+    ])
+  ]);
+
+  function localInformationPage(url) {
+    if (!ios || (url.origin !== origin &&
+        (url.protocol !== location.protocol || url.host !== location.host))) return null;
+    const route = url.pathname.replace(/\/$/, '');
+    const file = iosPages.get(route);
+    if (!file) return null;
+    const local = new URL(file + url.search + url.hash, location.href);
+    if (route === '/company') local.searchParams.set('section', 'company');
+    return local.href;
+  }
+
   function commerceDestination(path) {
     const url = new URL(siteUrl(path));
     return url.origin === origin && /^\/(?:shop(?:\.html)?|orders(?:\.html)?|api\/(?:shop(?:-lead|-photo)?|orders|order-qr)\.php)(?:\/|$)/i.test(url.pathname);
   }
   const publicDataPaths = new Set([
-    '/api/stations', '/api/map-services.php', '/api/donation.php'
+    '/api/stations', '/api/map-services.php', '/api/donation.php', '/api/faq.php'
   ]);
 
   const sessionActions = new Map([
-    ['/api/account.php', { GET: ['connector_alerts', 'station_favorites', 'map_preferences', 'me', 'vehicles', 'vehicle_catalog', 'notifications'], POST: ['connector_alerts', 'notification_dismiss', 'notification_read', 'push_device', 'fcm_push_device', 'station_favorites', 'map_preferences', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
+    ['/api/account.php', { GET: ['connector_alerts', 'station_favorites', 'map_preferences', 'me', 'categories', 'my_businesses', 'vehicles', 'vehicle_catalog', 'notifications'], POST: ['connector_alerts', 'notification_dismiss', 'notification_read', 'push_device', 'fcm_push_device', 'station_favorites', 'map_preferences', 'business_apply', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
     ['/api/drive.php', { GET: ['state'], POST: ['start', 'poll', 'cancel'] }],
     ['/api/tesla.php', { GET: ['drive_vehicles', 'status', 'connectors'], POST: ['drive_navigate', 'connectors', 'disconnect'] }]
   ]);
@@ -30,7 +53,8 @@
 
     const url = new URL(siteUrl(path));
     const method = options?.method ?? 'GET';
-    const publicRead = method === 'GET' && publicDataPaths.has(url.pathname);
+    const publicRead = method === 'GET' && publicDataPaths.has(url.pathname) &&
+      !(url.pathname === '/api/faq.php' && url.search);
     const sessionRequest = sessionActions.get(url.pathname)?.[method]?.includes(url.searchParams.get('action'));
     if (url.origin !== origin || (!publicRead && !sessionRequest)) {
       throw new TypeError('Unsupported map API request');
@@ -67,7 +91,8 @@
 
   function openSite(path) {
     if (!commerceEnabled && commerceDestination(path)) return;
-    location.assign(siteUrl(path));
+    const url = new URL(siteUrl(path));
+    location.assign(localInformationPage(url) ?? url.href);
   }
 
   if (native) {

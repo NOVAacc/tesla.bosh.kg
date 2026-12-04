@@ -6,11 +6,15 @@ const root = dirname(fileURLToPath(import.meta.url));
 const leaflet = resolve(root, 'node_modules/leaflet/dist');
 const leafletUrl = 'https://unpkg.com/leaflet@1.9.4/dist/';
 
-export const pages = ['index.html', 'account.html'];
+const informationPages = [
+  'faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
+  'cookies/index.html', 'support/index.html'
+];
+export const pages = ['index.html', 'account.html', ...informationPages];
 export const assets = [
   'notifications.js', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
   'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css',
-  'account-model-x.jpg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
+  'faq.css', 'faq.js', 'legal.css', 'account-model-x.jpg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
   'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-OFL.txt',
   'donation.js', 'donation.css', 'drive/qr.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'
@@ -42,7 +46,17 @@ export async function build(source = resolve(root, '../public'), output = resolv
   }));
   await Promise.all(pages.map(async file => {
     const page = await readFile(resolve(source, file), 'utf8');
-    await writeFile(resolve(output, file), nativePage(page));
+    let document = nativePage(page);
+    if (informationPages.includes(file)) {
+      document = document.replace('</head>', '<script src="/map-platform.js"></script></head>');
+    }
+    if (file === 'cookies/index.html') {
+      document = document.replace(/<section data-web-analytics>[\s\S]*?<\/section>/,
+        '<section><h2>Аналитика карты</h2><p>В приложении Bosh Charge веб-аналитика карты отключена. Настройки аналитики сайта действуют в браузере.</p></section>');
+    }
+    const target = resolve(output, file);
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, document);
   }));
 }
 

@@ -288,7 +288,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </section>
 <section class="card hidden" role="tabpanel" tabindex="0" id="walletPanel" aria-labelledby="walletTab"><h2>Единый кошелёк</h2><div class="notice">Платежи и баланс ещё не запущены. Мы не принимаем пополнения до подключения лицензированного платёжного партнёра.</div></section>
 </div></div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
-<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace('/company');</script><script src="/mobile-nav.js?v=7" data-page="account"></script>
+<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=7" data-page="account"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script>
 'use strict';
@@ -296,7 +296,8 @@ const $=id=>document.getElementById(id);
 const platform=window.TeslaMapPlatform;
 if(!platform.commerceEnabled)document.getElementById('accountOrders')?.remove();
 const sectionRoute=location.pathname.replace(/\/$/,'');
-const sectionMode=sectionRoute==='/studio'?'studio':sectionRoute==='/company'?'company':'account';
+const companyPage=sectionRoute==='/company'||(platform.ios&&new URLSearchParams(location.search).get('section')==='company');
+const sectionMode=sectionRoute==='/studio'?'studio':companyPage?'company':'account';
 document.body.dataset.section=sectionMode;
 const sectionTab=sectionMode==='studio'?'wrapsTab':sectionMode==='company'?'companyTab':'settingsTab';
 if(sectionMode!=='account'){

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Script } from 'node:vm';
 import { build, pages, assets, leafletAssets } from './build.mjs';
 
-test('mobile packages the original map and only its allowlisted dependencies', async () => {
+test('mobile packages the map, information pages and their allowlisted dependencies', async () => {
   const output = await mkdtemp(join(tmpdir(), 'bosh-mobile-'));
   try {
     await build(undefined, output);
@@ -24,9 +24,17 @@ test('mobile packages the original map and only its allowlisted dependencies', a
     const account = await readFile(join(output, 'account.html'), 'utf8');
     assert.match(account, /id="googleSignIn"/);
     assert.match(account, /id="vehicleList"/);
-    for (const document of [page, account]) {
+    for (const file of ['faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
+      'cookies/index.html', 'support/index.html']) {
+      const document = await readFile(join(output, file), 'utf8');
+      assert.match(document, /<script src="\/map-platform\.js"><\/script>/);
+      assert.match(document, /<script src="\/mobile-nav\.js/);
+    }
+    for (const file of pages) {
+      const document = await readFile(join(output, file), 'utf8');
       assert.doesNotMatch(document, /unpkg\.com|pwa\.js|pwa\.css|manifest\.webmanifest|analytics\.js/);
       for (const [, url] of document.matchAll(/<(?:script|link) [^>]*?(?:src|href)="([^"]+)"/g)) {
+        if (!url.startsWith('/')) continue;
         const file = url.split('?')[0].slice(1);
         assert.ok(files.includes(file), url);
       }

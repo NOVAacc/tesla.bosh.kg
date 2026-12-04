@@ -21,4 +21,4 @@ function render(){
 function plural(n,one,two,many){return n%10===1&&n%100!==11?one:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?two:many}
 search.addEventListener('input',render);
 expand.addEventListener('click',()=>{const all=[...list.querySelectorAll('details')];const openAll=all.some(d=>!d.open);all.forEach(d=>d.open=openAll);expand.textContent=openAll?'Свернуть все':'Раскрыть все'});
-(async()=>{try{const response=await fetch('/api/faq.php');if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.items))throw Error('Invalid FAQ');items=data.items;render()}catch{list.replaceChildren(element('p','Вопросы временно недоступны. Попробуйте обновить страницу.','empty'));count.textContent=''}})();
+(async()=>{try{const response=await (window.TeslaMapPlatform?.fetchData ?? fetch)('/api/faq.php');if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(!Array.isArray(data.items))throw Error('Invalid FAQ');items=data.items;render()}catch{list.replaceChildren(element('p','Вопросы временно недоступны. Попробуйте обновить страницу.','empty'));count.textContent=''}})();

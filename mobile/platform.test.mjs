@@ -10,11 +10,22 @@ function platform(request, os='android') {
   const window = request ? {
     Capacitor: { isNativePlatform: () => true, getPlatform: () => os, Plugins: { CapacitorHttp: { request } } }
   } : {};
-  const document = { documentElement: { classList: { add() {} } }, addEventListener() {} };
-  const location = { origin: 'https://localhost', assign: url => calls.push(url) };
+  const listeners = {};
+  const document = {
+    documentElement: { classList: { add() {} } },
+    addEventListener: (type, listener) => { listeners[type] = listener; }
+  };
+  const origin = request && os === 'ios' ? 'capacitor://localhost' : 'https://localhost';
+  const location = {
+    origin,
+    href: origin + '/index.html',
+    protocol: new URL(origin).protocol,
+    host: 'localhost',
+    assign: url => calls.push(url)
+  };
   const fetch = (...args) => calls.push(args);
   runInNewContext(source, { window, document, location, fetch, URL });
-  return { ...window.TeslaMapPlatform, calls };
+  return { ...window.TeslaMapPlatform, calls, listeners };
 }
 
 test('Web requests and links retain the host origin and fetch options', async () => {
@@ -63,4 +74,50 @@ test('aborting a station detail request stops delivery of its result', async () 
   finish({ status: 200, data: {} });
 });
 
- test('iOS blocks commerce destinations without affecting web or Android',()=>{const ios=platform(()=>{},'ios');assert.equal(ios.commerceEnabled,false);for(const path of ['/shop','/shop.html','/orders.html','https://tesla.bosh.kg/shop/','/api/orders.php'])ios.openSite(path);assert.equal(ios.calls.length,0);ios.openSite('/support/');assert.equal(ios.calls[0],'https://tesla.bosh.kg/support/');const android=platform(()=>{},'android');assert.equal(android.commerceEnabled,true);android.openSite('/shop');assert.equal(android.calls[0],'https://tesla.bosh.kg/shop');assert.equal(platform().commerceEnabled,true);});
+ test('iOS blocks commerce destinations without affecting web or Android',()=>{const ios=platform(()=>{},'ios');assert.equal(ios.commerceEnabled,false);for(const path of ['/shop','/shop.html','/orders.html','https://tesla.bosh.kg/shop/','/api/orders.php'])ios.openSite(path);assert.equal(ios.calls.length,0);const android=platform(()=>{},'android');assert.equal(android.commerceEnabled,true);android.openSite('/shop');assert.equal(android.calls[0],'https://tesla.bosh.kg/shop');assert.equal(platform().commerceEnabled,true);});
+
+
+test('iOS opens information links from menus and documents in the app', () => {
+  const ios = platform(() => {}, 'ios');
+  for (const [href, file] of [
+    ['/faq', '/faq.html'],
+    ['/company', '/account.html?section=company'],
+    ['/terms/', '/terms/index.html'],
+    ['/privacy/', '/privacy/index.html'],
+    ['/cookies/', '/cookies/index.html'],
+    ['/support/', '/support/index.html'],
+    ['https://tesla.bosh.kg/about#contact', '/about.html#contact'],
+    ['https://dpa.gov.kg/', 'https://dpa.gov.kg/']
+  ]) {
+    let prevented = false;
+    ios.listeners.click({
+      target: { closest: () => ({ getAttribute: () => href }) },
+      preventDefault: () => { prevented = true; }
+    });
+    assert.equal(prevented, true);
+    assert.equal(ios.calls.pop(), file.startsWith('/') ? 'capacitor://localhost' + file : file);
+  }
+  const android = platform(() => {});
+  android.openSite('/support/');
+  assert.equal(android.calls.pop(), 'https://tesla.bosh.kg/support/');
+});
+
+test('iOS can read published FAQ and use the company application API', async () => {
+  const requests = [];
+  const ios = platform(async options => {
+    requests.push(options);
+    return { status: 200, data: {} };
+  }, 'ios');
+  await ios.fetchData('/api/faq.php');
+  await ios.fetchData('/api/account.php?action=categories');
+  await ios.fetchData('/api/account.php?action=my_businesses');
+  await ios.fetchData('/api/account.php?action=business_apply', { method: 'POST', body: '{"csrf":"test"}' });
+  assert.deepEqual(requests.map(({ url, method }) => [new URL(url).pathname + new URL(url).search, method]), [
+    ['/api/faq.php', 'GET'],
+    ['/api/account.php?action=categories', 'GET'],
+    ['/api/account.php?action=my_businesses', 'GET'],
+    ['/api/account.php?action=business_apply', 'POST']
+  ]);
+  assert.equal(requests.at(-1).data, '{"csrf":"test"}');
+  await assert.rejects(ios.fetchData('/api/faq.php?admin'), /Unsupported/);
+});
