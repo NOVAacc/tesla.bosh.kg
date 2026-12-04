@@ -8,10 +8,11 @@ final class BoshBridgeViewController: CAPBridgeViewController {
     }
 }
 
+@objc(BoshSignInPlugin)
 final class BoshSignInPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
     let identifier = "BoshSignInPlugin"
     let jsName = "BoshSignIn"
-    let pluginMethods = [CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)]
     private var session: ASWebAuthenticationSession?
     private let callbackScheme = "kg.bosh.tesla.auth"
 
