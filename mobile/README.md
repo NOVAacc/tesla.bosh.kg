@@ -115,3 +115,6 @@ system push and tap to open the account inbox.
 
 ### iOS commerce policy
 The iOS app keeps commerce disabled: the shared navigation omits Shop, the account omits order history, and native outbound links to commerce routes are blocked. Web and Android behavior are unchanged. Shop pages are not included in the native bundle.
+
+## App update reminders
+Before every release, set the mobile package version (including the lockfile, e.g. npm version 1.1.0 --no-git-tag-version) to match the Xcode Marketing Version and Android versionName, or pass BOSH_APP_VERSION=1.1.0 to the sync command. The bundle embeds this version for comparison. After the store release is live, configure /root?page=updates separately for iOS and Android, including the official store URL. Reminders are opt-in by admin, not push messages, and can be postponed for 24 hours. Older builds without this feature cannot display it.

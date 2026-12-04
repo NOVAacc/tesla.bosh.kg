@@ -24,6 +24,7 @@ $page = match ($_GET['page'] ?? null) {
   'shop' => 'shop',
   'orders' => 'orders',
   'push' => 'push',
+  'updates' => 'updates',
   default => 'dashboard',
 };
 if ($allowed && $page === 'push') {
@@ -47,6 +48,20 @@ if ($allowed && $page === 'push') {
   } catch (Throwable $error) {
     $pushError = 'Не удалось открыть журнал или поставить рассылку в очередь.';
     error_log('Admin push campaign request failed');
+  }
+}
+$updateError='';$updateSettings=null;
+if ($allowed && $page==='updates') {
+  require_once __DIR__.'/api/app-update-storage.php';
+  try {
+    if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
+      ev_csrf($_POST);app_update_save($_POST);
+      header('Location: /root?page=updates&saved=1',true,303);exit;
+    }
+    $updateSettings=app_update_read();
+  } catch (Throwable $error) {
+    $updateError=$error instanceof InvalidArgumentException?$error->getMessage():'Не удалось сохранить или загрузить настройки.';
+    try {$updateSettings=app_update_read();}catch(Throwable $ignored){}
   }
 }
 $donationError = '';
@@ -323,6 +338,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
       <a href="/root?page=shop"<?= $page === 'shop' ? ' aria-current="page"' : '' ?>>Магазин</a>
       <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
+      <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=orders"<?= $page === 'orders' ? ' aria-current="page"' : '' ?>>Заказы</a>
       <a href="/root?page=wraps"<?= $page === 'wraps' ? ' aria-current="page"' : '' ?>>Скины</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
@@ -490,6 +506,23 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <button type="button" id="businessReviewNext" hidden>Показать ещё</button>
     </section>
     <script src="/root-businesses.js?v=<?= hash_file('sha256', __DIR__.'/root-businesses.js') ?>" type="module"></script>
+    <?php elseif ($page === 'updates'): ?>
+    <section class="card"><h2>Обновления приложения</h2>
+    <p>Включайте уведомление после публикации версии в магазине. Оно появится при открытии приложения у пользователей более старой версии; отложить можно на сутки.</p>
+    <?php if ($updateError!==''): ?><p role="alert"><?= htmlspecialchars($updateError,ENT_QUOTES,'UTF-8') ?></p><?php elseif(isset($_GET['saved'])): ?><p role="status">Настройки сохранены.</p><?php endif; ?>
+    <?php if ($updateSettings!==null): ?>
+    <form class="donation-form" method="post" action="/root?page=updates">
+      <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
+      <?php foreach (['ios'=>'iOS / App Store','android'=>'Android / Google Play'] as $os=>$label): $item=$updateSettings[$os]; ?>
+      <fieldset><legend><?= $label ?></legend>
+      <label><input type="checkbox" name="<?= $os ?>[enabled]"<?= $item['enabled']?' checked':'' ?>> Показывать уведомление</label>
+      <label>Новая версия <input name="<?= $os ?>[version]" maxlength="24" placeholder="1.1.0" value="<?= htmlspecialchars($item['version'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <label>Ссылка на приложение <input type="url" name="<?= $os ?>[url]" maxlength="500" value="<?= htmlspecialchars($item['url'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <label>Заголовок <input name="<?= $os ?>[title]" maxlength="80" required value="<?= htmlspecialchars($item['title'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <label>Сообщение <textarea name="<?= $os ?>[message]" maxlength="500" required rows="3"><?= htmlspecialchars($item['message'],ENT_QUOTES,'UTF-8') ?></textarea></label>
+      </fieldset><?php endforeach; ?>
+      <button type="submit">Сохранить настройки</button>
+    </form><?php endif; ?></section>
     <?php elseif ($page === 'donation'): ?>
     <section class="card">
       <h2>Поддержка проекта</h2>

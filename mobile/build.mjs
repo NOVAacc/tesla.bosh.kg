@@ -12,7 +12,7 @@ const informationPages = [
 ];
 export const pages = ['index.html', 'account.html', ...informationPages];
 export const assets = [
-  'notifications.js', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
+  'app-update.js', 'notifications.js', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
   'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css',
   'faq.css', 'faq.js', 'legal.css', 'account-model-x.jpg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
   'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-OFL.txt',
@@ -32,6 +32,8 @@ export function nativePage(webPage) {
 }
 
 export async function build(source = resolve(root, '../public'), output = resolve(root, 'dist')) {
+  const releaseVersion=process.env.BOSH_APP_VERSION || JSON.parse(await readFile(resolve(root,'package.json'),'utf8')).version;
+  if(!/^\d{1,6}(\.\d{1,6}){0,2}$/.test(releaseVersion))throw new Error('Invalid BOSH_APP_VERSION');
   await rm(output, { recursive: true, force: true });
   await mkdir(output, { recursive: true });
 
@@ -54,6 +56,7 @@ export async function build(source = resolve(root, '../public'), output = resolv
       document = document.replace(/<section data-web-analytics>[\s\S]*?<\/section>/,
         '<section><h2>Аналитика карты</h2><p>В приложении Bosh Charge веб-аналитика карты отключена. Настройки аналитики сайта действуют в браузере.</p></section>');
     }
+    document=document.replace('</head>','<meta name="bosh-app-version" content="'+releaseVersion+'"><script src="/app-update.js" defer></script></head>');
     const target = resolve(output, file);
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, document);
