@@ -82,6 +82,12 @@ jobs:
           php -l tools/install-push-credentials.php
           php tests/apns-token-test.php
           php tests/connector-alerts-test.php
+          php -l public/api/smart-search.php
+          php -l public/api/dispatch-smart-search.php
+          php -l public/api/root-smart-search.php
+          php -l public/root-smart-view.php
+          php tests/smart-search-test.php
+          node --check public/smart-search.js
       - name: Configure SSH with verified host key
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -131,7 +137,7 @@ jobs:
             APNS_PRIVATE_KEY APNS_KEY_ID APNS_TEAM_ID APNS_ENVIRONMENT FCM_SERVICE_ACCOUNT_JSON FCM_WEB_CONFIG FCM_WEB_VAPID_KEY \
             > "$input_dir/push-credentials.json"
           tar -czf - -C "$GITHUB_WORKSPACE" database tools/migrate.php tools/install-push-worker.sh tools/install-push-credentials.php \
-            public/api/{account-bootstrap,notifications,fcm-push,push-campaigns,dispatch-push,connector-alerts,dispatch-connector-alerts,stations,station-cache}.php \
+            public/api/{account-bootstrap,notifications,fcm-push,push-campaigns,dispatch-push,connector-alerts,dispatch-connector-alerts,stations,station-cache,smart-search,dispatch-smart-search}.php \
             -C "$input_dir" push-credentials.json |
             ssh -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 "g143326@$SSH_HOST" \
               'umask 077; target="$(mktemp -d /home/g143326/.tesla-release.XXXXXXXX)"; trap '\''rm -rf -- "$target"'\'' EXIT; tar -xz -C "$target" && /opt/cpanel/ea-php83/root/usr/bin/php "$target/tools/install-push-credentials.php" "$target/push-credentials.json" && /opt/cpanel/ea-php83/root/usr/bin/php "$target/tools/migrate.php" && bash "$target/tools/install-push-worker.sh" "$target/public/api"'
@@ -176,7 +182,7 @@ jobs:
           cmp public/index.html "$published"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/drive/?deploy=$GITHUB_SHA" -o "$published"
           cmp public/drive/index.html "$published"
-          for asset in app-update.js support/index.html orders.html orders.js orders.css shop-orders.css shop.html shop.js root-shop.css root-shop.js account.html tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js pwa.css offline.html notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
+          for asset in app-update.js support/index.html orders.html orders.js orders.css shop-orders.css shop.html shop.js root-shop.css root-shop.js account.html tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js pwa.css offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
             curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/$asset?deploy=$GITHUB_SHA" -o "$published"
             cmp "public/$asset" "$published"
           done
@@ -186,6 +192,8 @@ jobs:
             jq -e '(.sites | length) > 0 and (.stations | length) > 0 and ([.stations[] | select(.operator == "SPARK KG")] | length) == 0 and (.meta | keys) == ["charge24", "evion", "spark", "tazatok", "weway"]' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/account.php?action=vehicle_catalog' |
             jq -e 'any(.makes[]; .name == "Tesla" and any(.models[]; .name == "Model 3")) and any(.makes[]; .name == "BYD" and any(.models[]; .name == "Song Plus DM-i"))' > /dev/null
+          curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/account.php?action=smart_search' |
+            jq -e '(.enabled | type == "boolean") and (.radii == [1,3,5,10,20])' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/map-services.php' |
             jq -e '.items | type == "array"' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/support/' -o "$published"

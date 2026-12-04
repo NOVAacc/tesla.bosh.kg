@@ -516,7 +516,7 @@ function loadCached(string $key, callable $loader, ?callable $fallback = null, i
             $result['error'] = 'Данные временно недоступны';
         }
         $result['checkedAt'] = time();
-        $temp = @tempnam(sys_get_temp_dir(), 'tesla-map-');
+        $temp = @tempnam(dirname($path), 'tesla-map-');
         if ($temp !== false) {
             try {
                 if (@file_put_contents($temp, json_encode($result, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE))) {
@@ -618,6 +618,7 @@ function loadStationProvider(string $network, int $ttl = 300): array
 }
 
 // The background worker uses the same normalization as the public API.
+if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__ && defined('EV_STATIONS_LIBRARY')) return;
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) return;
 
 header('Content-Type: application/json; charset=utf-8');

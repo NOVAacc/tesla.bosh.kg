@@ -8,7 +8,7 @@ require_once __DIR__.'/push-campaigns.php';
 
 $db = ev_db();
 if (in_array('--check',$argv,true)) {
-  foreach (['user_notifications','ios_push_devices','fcm_push_devices','push_campaigns','push_campaign_deliveries'] as $table) {
+  foreach (['user_notifications','ios_push_devices','fcm_push_devices','push_campaigns','push_campaign_deliveries','smart_searches'] as $table) {
     $db->query('SELECT 1 FROM '.$table.' LIMIT 0');
   }
   $db->query('SELECT provider_reason FROM push_campaign_deliveries LIMIT 0');
@@ -22,8 +22,9 @@ if (in_array('--check',$argv,true)) {
 if ((int)$db->query("SELECT GET_LOCK('tesla_bosh_push_dispatch',0)")->fetchColumn() !== 1) exit;
 try {
   $deadline = microtime(true)+45;
-  $rows = $db->query("SELECT d.*,c.title,c.body,c.expires_at,UNIX_TIMESTAMP(c.created_at) AS created
+  $rows = $db->query("SELECT d.*,s.id AS smart_id,c.title,c.body,c.expires_at,UNIX_TIMESTAMP(c.created_at) AS created
     FROM push_campaign_deliveries d JOIN push_campaigns c ON c.id=d.campaign_id
+    LEFT JOIN smart_searches s ON s.campaign_id=c.id
     WHERE d.status='queued' ORDER BY d.id LIMIT 50")->fetchAll();
   $finish = $db->prepare("UPDATE push_campaign_deliveries SET status=?,provider_reason=?,token='' WHERE id=?");
   foreach ($rows as $row) {
@@ -44,7 +45,7 @@ try {
       $config = $ios ? ev_push_config() : ev_fcm_config();
       $failure = $config ? null : 'Provider configuration unavailable';
       $accepted = $config && ($ios
-        ? ev_send_ios_push($config,$row['token'],$row['title'],$row['body'],$failure,$expiry ?: null)
+        ? ev_send_ios_push($config,$row['token'],$row['title'],$row['body'],$failure,$expiry ?: null, isset($row['smart_id']) ? (string) $row['smart_id'] : null)
         : ev_send_fcm_push($config,$row));
       $finish->execute([$accepted ? 'accepted' : 'failed',$failure,$row['id']]);
     } catch (Throwable $error) {

@@ -66,13 +66,14 @@ function ev_send_fcm_push(array $account, array $delivery): bool {
   $message = [
     'token'=>$delivery['token'],
     'notification'=>['title'=>$delivery['title'],'body'=>$delivery['body']],
-    'data'=>['inbox'=>'true'],
+    'data'=>['inbox'=>'true'] + (isset($delivery['smart_id']) ? ['smart_id'=>(string) $delivery['smart_id']] : []),
   ];
   $ttl = isset($delivery['expires_at']) ? max(0, (int) $delivery['expires_at'] - time()) : 3600;
   if ($delivery['platform'] === 'web') {
-    $message['webpush'] = ['headers'=>['TTL'=>(string) $ttl], 'fcm_options'=>['link'=>'https://tesla.bosh.kg/account.html#notifications']];
+    $message['webpush'] = ['headers'=>['TTL'=>(string) $ttl], 'fcm_options'=>['link'=>isset($delivery['smart_id']) ? 'https://tesla.bosh.kg/?smart='.(int) $delivery['smart_id'] : 'https://tesla.bosh.kg/account.html#notifications']];
   } else {
     $message['android'] = ['ttl'=>$ttl.'s'];
+    if (isset($delivery['smart_id'])) $message['android']['notification'] = ['tag'=>'smart-'.$delivery['smart_id']];
   }
   [$status,$response] = ev_fcm_request(
     'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send',

@@ -27,3 +27,9 @@ jobs:
           php -l tools/migrate.php
           php -l tools/install-push-credentials.php
           php tests/apns-token-test.php
+          php -l public/api/smart-search.php
+          php -l public/api/dispatch-smart-search.php
+          php -l public/api/root-smart-search.php
+          php -l public/root-smart-view.php
+          php tests/smart-search-test.php
+          node --check public/smart-search.js
