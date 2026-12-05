@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__.'/station-cache.php';
 
+const EV_CONNECTOR_ALERT_DURATION_MINUTES = 15;
+
 const EV_ALERT_CACHE_KEYS = [
     'spark' => 'spark-v4', 'charge24' => 'charge24', 'weway' => 'weway',
     'evion' => 'evion', 'tazatok' => 'tazatok',
@@ -87,7 +89,7 @@ function ev_connector_alert_account(string $method, array $input): never
             $types[] = ['type'=>(string) $type, 'free'=>$port['free'], 'canWatch'=>$port['busy'] && !$port['free']];
         }
         ev_response(200, ['types'=>$types, 'watching'=>$query->fetchAll(PDO::FETCH_COLUMN), 'pushReady'=>(bool) $devices,
-            'csrf'=>$_SESSION['csrf']]);
+            'durationMinutes'=>EV_CONNECTOR_ALERT_DURATION_MINUTES, 'csrf'=>$_SESSION['csrf']]);
     }
 
     ev_csrf($input);
@@ -117,8 +119,9 @@ function ev_connector_alert_account(string $method, array $input): never
             ev_response(409, ['error'=>'Достигнут лимит из 20 активных подписок.']);
         }
         if (!$existing) {
+            $expires = $now + 60 * EV_CONNECTOR_ALERT_DURATION_MINUTES;
             $db->prepare('INSERT INTO connector_alerts (user_id,target_key,network,station_id,connector_type,created_at,expires_at)
-                VALUES (?,?,?,?,?,?,?)')->execute([$user['id'], $key, $parts[1], $id, $type, $now, $now + 3600]);
+                VALUES (?,?,?,?,?,?,?)')->execute([$user['id'], $key, $parts[1], $id, $type, $now, $expires]);
         }
         $db->commit();
     } catch (Throwable $error) {

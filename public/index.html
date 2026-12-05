@@ -845,9 +845,10 @@ document.addEventListener('click',async event=>{
   account.href='/account.html#notifications';
   account.textContent='Открыть уведомления в Кабинете';
   const needsPushSetup=platform.native&&!data.pushReady;
+  const duration=data.durationMinutes ?? 15;
   account.hidden=!needsPushSetup;
   status.textContent=needsPushSetup?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
-   'Подписка действует 1 час. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.';
+   `Подписка действует ${duration} мин. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.`;
   const options=new Map(data.types.map(port=>[port.type,port]));
   for(const type of data.watching)if(!options.has(type))options.set(type,{type});
   types.replaceChildren();
@@ -879,7 +880,7 @@ document.addEventListener('click',async event=>{
      stop.signal.throwIfAborted();
      if(!result.ok)throw Error((await result.json()).error||'Не удалось сохранить подписку.');
      await load();
-     status.textContent=watching?'Подписка отменена.':'Подписка включена на 1 час.';
+     status.textContent=watching?'Подписка отменена.':`Подписка включена на ${duration} мин.`;
     }catch(error){
      if(stop.signal.aborted)return;
      status.textContent=error.message;
