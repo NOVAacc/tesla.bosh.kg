@@ -25,7 +25,12 @@ main { padding-block: 32px 48px; }
 .card { min-width: 0; padding: clamp(18px, 3vw, 28px); background: #fff; border-radius: 30px; }
 .card h2 { font-size: clamp(21px, 3vw, 28px); font-weight: 550; line-height: 1.1; margin: 0; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .card p, .notice { color: #505050; font-size: 14px; line-height: 1.5; }
-#notificationBell { padding: 0; }
+#notificationBell { position: relative; padding: 0; }
+#notificationBellCount:not([hidden]) {
+  position: absolute; top: -4px; right: -5px; min-width: 19px; padding: 2px 4px;
+  border-radius: 999px; background: #b42318; color: #fff;
+  font: 700 11px/15px system-ui, sans-serif; text-align: center; pointer-events: none;
+}
 #notificationDialog { width: min(440px, calc(100% - 32px)); max-height: 80dvh; }
 #notificationDialog form .buttons { justify-content: space-between; align-items: center; }
 #notificationList { padding: 0; list-style: none; }
@@ -116,7 +121,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=7"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f5f6f2"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=4"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=7"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f5f6f2"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=4"></script><script src="/notifications.js?v=5" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -125,6 +130,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   <div class="header-end">
   <button type="button" id="notificationBell" class="account-avatar hidden" aria-label="Уведомления" aria-haspopup="dialog">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+    <span id="notificationBellCount" aria-hidden="true" hidden></span>
   </button>
   <details id="accountMenu" class="account-menu hidden">
     <summary id="accountAvatar" class="account-avatar" aria-label="Мой профиль"><span id="accountInitials" aria-hidden="true"></span></summary>

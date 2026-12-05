@@ -142,13 +142,34 @@
 
   let dismissed = new Set();
   let readItems = new Set();
-  function updateUnread() {
-    const count = list.querySelectorAll('li[data-unread="true"]').length;
-    const badge = byId('notificationUnread');
-    badge.hidden = !count;
-    badge.textContent = String(count);
-    badge.setAttribute('aria-label', 'Непрочитанных в загруженном списке: ' + count);
+  let unreadVersion = 0;
+  function renderUnread(count) {
+    const bellBadge = byId('notificationBellCount');
+    if (bellBadge) {
+      bellBadge.hidden = count === 0;
+      bellBadge.textContent = count > 99 ? '99+' : String(count);
+    }
+    bell.setAttribute('aria-label', count ? 'Уведомления, непрочитанных: ' + count : 'Уведомления');
+    const inboxBadge = byId('notificationUnread');
+    inboxBadge.hidden = count === 0;
+    inboxBadge.textContent = String(count);
+    inboxBadge.setAttribute('aria-label', 'Непрочитанных: ' + count);
   }
+
+  async function refreshUnread() {
+    if (!accountApi) return;
+    const version = ++unreadVersion;
+    try {
+      const response = await window.TeslaMapPlatform.fetchData(
+        '/api/account.php?action=notifications&count=unread', {cache: 'no-store'});
+      if (!response.ok) return;
+      const {unread} = await response.json();
+      if (version === unreadVersion && Number.isInteger(unread) && unread >= 0) renderUnread(unread);
+    } catch {
+      // Keep the last known count until the next successful refresh.
+    }
+  }
+
   function updateGroups() {
     let previous = '';
     for (const row of list.children) {
@@ -157,7 +178,6 @@
       heading.hidden = previous === group;
       previous = group;
     }
-    updateUnread();
   }
   function groupFor(date) {
     const today = new Date();
@@ -188,7 +208,7 @@
         current.dataset.unread = 'false';
         current.querySelector('.notification-open').setAttribute('aria-label', 'Прочитано: ' + control.dataset.title);
       }
-      updateUnread();
+      void refreshUnread();
       return true;
     } catch {
       if (session === readItems) status.textContent = 'Не удалось отметить уведомление прочитанным. Попробуйте ещё раз.';
@@ -209,6 +229,7 @@
       await api('notification_dismiss', { id });
       if (session !== dismissed) return;
       session.add(id);
+      void refreshUnread();
       const row = byId('notification-' + id);
       if (row) {
         const next = row.nextElementSibling?.querySelector('button') ??
@@ -236,7 +257,6 @@
     const version = ++loadVersion;
     if (!append) {
       list.replaceChildren();
-      updateUnread();
       before = undefined;
     }
     more.hidden = true;
@@ -324,6 +344,7 @@
   bell.addEventListener('click', () => {
     byId('accountMenu').open = false;
     dialog.showModal();
+    void refreshUnread();
     void loadInbox();
   });
   dialog.addEventListener('close', () => {
@@ -335,6 +356,14 @@
     else void register(true);
   });
 
+  window.addEventListener('focus', refreshUnread);
+  setInterval(() => {
+    if (!document.hidden) void refreshUnread();
+  }, 30_000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void refreshUnread();
+  });
+
   window.TeslaNotifications = {
     setUser(user, api) {
       ++loadVersion;
@@ -343,7 +372,8 @@
       accountApi = user ? api : undefined;
       bell.classList.toggle('hidden', !user);
       list.replaceChildren();
-      updateUnread();
+      ++unreadVersion;
+      renderUnread(0);
       pushStatus.textContent = '';
       webConfig = undefined;
       webRegistered = false;
@@ -351,6 +381,7 @@
       enable.hidden = true;
       if (!user && dialog.open) dialog.close();
       if (user && location.hash === '#notifications') showInbox();
+      else if (user) void refreshUnread();
     }
   };
 })();
