@@ -5,7 +5,7 @@
 .main:has(.station-list-view.is-open) .smart-search-map { display: none; }
 .smart-search-map:has(progress), .smart-search-map:has(small) { padding: 9px; border-radius: 14px; background: #fff; color: #15212e; box-shadow: 0 3px 14px #0002; }
 .nearby-header .smart-search-display { margin-top: 8px; }
-.smart-search-display .smart-launch, #smartStart { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; background: #146b45; color: #fff; border-color: #146b45; font-weight: 750; }
+.smart-search-display .smart-launch { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; background: #146b45; color: #fff; border-color: #146b45; font-weight: 750; }
 .smart-search-display strong { display: flex; align-items: center; gap: 7px; }
 .smart-search-display progress { width: 100%; height: 7px; accent-color: #168453; }
 .smart-timer { font-variant-numeric: tabular-nums; margin-left: auto; }
@@ -14,20 +14,128 @@
 .smart-highlight .marker { animation: smart-pulse 2s ease-in-out infinite; box-shadow: 0 0 0 5px #2ec57488; }
 @keyframes smart-pulse { 50% { box-shadow: 0 0 0 12px #2ec57422; } }
 .leaflet-tooltip.smart-distance { background: #146b45; color: white; border: 0; border-radius: 12px; padding: 4px 10px; font-weight: 700; }
-#smartDialog { border: 1px solid #dce2e9; border-radius: 18px; width: min(460px, calc(100% - 24px)); max-height: 88dvh; padding: 16px; background: #fff; color: #15212e; }
-#smartDialog::backdrop { background: #10182780; }
+#smartDialog {
+  --smart-surface: #fff;
+  --smart-text: #181818;
+  --smart-muted: #5d5d5d;
+  --smart-divider: #e9e9e7;
+  --smart-chip: #f1f1ef;
+  --smart-choice: #303030;
+  --smart-choice-text: #fff;
+  --smart-operator-outline: #fff;
+  width: min(460px, calc(100% - 24px));
+  max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  padding: 18px clamp(16px, 5vw, 24px) 24px;
+  border: 0;
+  border-radius: 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--smart-surface);
+  color: var(--smart-text);
+  box-shadow: 0 12px 42px #0003;
+}
+#smartDialog::backdrop { background: #18181866; }
 #smartDialog header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-#smartDialog h2 { margin: 0; font-size: 20px; }
-#smartDialog fieldset { border: 0; margin: 14px 0; padding: 0; }
-#smartDialog legend { font-weight: 700; }
-.smart-options, .smart-options-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.smart-options-actions button { font-size: 13px; }
-.smart-operator::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--smart-operator); margin-right: 6px; }
-#smartDialog label { display: flex; align-items: center; gap: 10px; }
+#smartDialog h2 { margin: 0; font-size: 21px; }
+#smartDescription { margin: 2px 0 18px; color: var(--smart-muted); font-size: 14px; line-height: 1.45; }
+#smartDialog .smart-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: 28px/1 system-ui, sans-serif;
+}
+#smartDialog fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
+#smartDialog legend, .smart-radius-heading { font-size: 15px; font-weight: 650; }
+#smartDialog legend { padding: 0; }
+#smartDialog .smart-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 14px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--smart-divider);
+}
+#smartDialog .smart-options-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+#smartDialog .smart-options-actions button {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--smart-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+#smartDialog .smart-options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-inline: 13px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--smart-chip);
+  color: var(--smart-text);
+}
+#smartDialog .smart-options button[aria-pressed=true] {
+  background: var(--smart-choice);
+  color: var(--smart-choice-text);
+  font-weight: 650;
+}
+.smart-operator::before {
+  content: '';
+  flex: 0 0 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--smart-operator);
+}
+.smart-operator[aria-pressed=true]::before { outline: 1px solid var(--smart-operator-outline); }
+.smart-radius { padding-bottom: 15px; border-bottom: 1px solid var(--smart-divider); }
+.smart-radius-heading, .smart-radius-limits { display: flex; justify-content: space-between; gap: 8px; }
+#smartRadiusValue, .smart-radius-limits { font-variant-numeric: tabular-nums; }
+.smart-radius-limits { color: var(--smart-muted); font-size: 12px; }
+#smartRadius {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--smart-choice);
+  cursor: pointer;
+}
+#smartRadius:disabled { cursor: default; }
+#smartDialog #smartStatus { font-size: 14px; line-height: 1.4; }
 #smartDialog #smartStatus:empty { display: none; }
-#smartDialog #smartStart { width: 100%; margin-top: 12px; }
+#smartDialog #smartStart {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--smart-choice);
+  color: var(--smart-choice-text);
+  font-weight: 750;
+}
+#smartDialog #smartStart:disabled { opacity: .55; cursor: default; }
+#smartDialog :focus-visible { outline: 2px solid var(--smart-text); outline-offset: 2px; }
 #smartDialog a { color: inherit; }
-html[data-theme=dark] :is(#smartDialog,.smart-search-map:has(progress),.smart-search-map:has(small)) { background: #20242a; color: #edf0f5; border-color: #3c444f; }
-html[data-theme=dark] .smart-search-display .smart-launch, html[data-theme=dark] #smartStart { background: #146b45; color: #fff; border-color: #37a373; }
+html[data-theme=dark] #smartDialog {
+  color-scheme: dark;
+  --smart-surface: #202124;
+  --smart-text: #f4f4f4;
+  --smart-muted: #c4c4c4;
+  --smart-divider: #45464a;
+  --smart-chip: #333438;
+  --smart-choice: #f0f0ee;
+  --smart-choice-text: #181818;
+  --smart-operator-outline: #303030;
+}
+html[data-theme=dark] :is(.smart-search-map:has(progress),.smart-search-map:has(small)) { background: #20242a; color: #edf0f5; border-color: #3c444f; }
+html[data-theme=dark] .smart-search-display .smart-launch { border-color: #37a373; }
 @media(max-width: 850px) { .smart-search-map { top: 8px; max-width: calc(100% - 38px); } }
 @media(prefers-reduced-motion: reduce) { .smart-searching svg, .smart-highlight .marker { animation: none; } }

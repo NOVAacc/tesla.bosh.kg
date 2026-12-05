@@ -19,6 +19,17 @@
     let skipped = read(seenKey);
     let latestTracked = read('bosh-smart-tracked');
     const form = byId('smartForm');
+    const radiusInput = byId('smartRadius');
+    const radiusValue = byId('smartRadiusValue');
+
+    function updateRadius() {
+      const km = settings.radii[radiusInput.valueAsNumber];
+      const text = km + ' км';
+      radiusValue.textContent = text;
+      radiusInput.setAttribute('aria-valuetext', text);
+    }
+
+    radiusInput.addEventListener('input', updateRadius);
 
     async function api(operation, body) {
       let response;
@@ -86,8 +97,13 @@
       };
       options('types', settings.types.map(type => [type,label(type)]));
       options('operators', Object.entries(settings.operators));
-      byId('smartRadius').replaceChildren(...settings.radii.map(km => new Option(km + ' км',km)));
-      byId('smartRadius').value = criteria.radius;
+      const radii = settings.radii;
+      radiusInput.max = radii.length - 1;
+      radiusInput.value = radii.indexOf(criteria.radius);
+      radiusInput.disabled = radii.length < 2;
+      byId('smartRadiusMin').textContent = radii[0] + ' км';
+      byId('smartRadiusMax').textContent = radii[radii.length - 1] + ' км';
+      updateRadius();
     }
 
     function setStatus(message, signIn = false) {
@@ -97,7 +113,7 @@
 
     async function openForm(prior, feedback = '', signIn = false) {
       if (!dialog.open) dialog.showModal();
-      start.disabled = true;
+      start.disabled = radiusInput.disabled = true;
       setStatus('Загружаем настройки…');
       try {
         settings = await api('state');
@@ -300,7 +316,7 @@
       if (busy || !settings) return;
       if (!criteria.types.length || !criteria.operators.length) { setStatus('Выберите хотя бы один разъём и одну зарядную компанию.'); return; }
       busy = start.disabled = true;
-      criteria.radius = Number(byId('smartRadius').value);
+      criteria.radius = settings.radii[radiusInput.valueAsNumber];
       save(preferencesKey,criteria);
       setStatus('Определяем ваше местоположение…');
       try {
