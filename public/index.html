@@ -833,6 +833,8 @@ document.addEventListener('click',async event=>{
   const response=await platform.fetchData(connectorAlertUrl+'&'+params,{cache:'no-store',signal:stop.signal});
   stop.signal.throwIfAborted();
   if(response.status===401){
+   account.href='/account.html';
+   account.textContent='Открыть Кабинет';
    account.hidden=false;
    status.textContent='Войдите в Кабинет, чтобы получать уведомления.';
    return;
@@ -840,8 +842,10 @@ document.addEventListener('click',async event=>{
   if(!response.ok)throw Error('Не удалось загрузить подписки. Откройте окно ещё раз.');
   const data=await response.json();
   stop.signal.throwIfAborted();
+  account.href='/account.html#notifications';
+  account.textContent='Открыть уведомления в Кабинете';
   account.hidden=data.pushReady;
-  status.textContent=!data.pushReady?'Включите пуш-уведомления в Кабинете.':
+  status.textContent=!data.pushReady?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
    'Подписка действует 1 час и завершится после одного уведомления.';
   const options=new Map(data.types.map(port=>[port.type,port]));
   for(const type of data.watching)if(!options.has(type))options.set(type,{type});
@@ -854,12 +858,18 @@ document.addEventListener('click',async event=>{
    name.textContent=port.type;
    button.type='button';
    button.className='chip';
-   button.textContent=watching?'Отменить':port.free?'Уже свободен':port.canWatch?'Уведомить':'Недоступно';
+   const needsPush=!watching&&port.canWatch&&!data.pushReady;
+   button.textContent=watching?'Отменить':port.free?'Уже свободен':needsPush?'Включить push':port.canWatch?'Уведомить':'Недоступно';
    button.setAttribute('aria-label',button.textContent+' · '+port.type);
-   button.disabled=!watching&&(!data.pushReady||!port.canWatch);
+   button.disabled=!watching&&!port.canWatch;
    button.onclick=async()=>{
+    if(needsPush){
+     account.click();
+     return;
+    }
     const buttons=[...types.querySelectorAll('button:not(:disabled)')];
     buttons.forEach(control=>{control.disabled=true});
+    status.textContent=watching?'Отменяем подписку…':'Включаем уведомление…';
     try{
      const result=await platform.fetchData(connectorAlertUrl,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,
