@@ -9,6 +9,29 @@
   window.setupSmartSearch = function({map, platform, stationById, openStation, closeStation, marker, markers, distance, ready}) {
     const byId = id => document.getElementById(id);
     const dialog = byId('smartDialog');
+
+    // An older page can load this script after the site files are updated.
+    if (!byId('smartDescription')) {
+      dialog.querySelector('header').insertAdjacentHTML('afterend',
+        '<p id="smartDescription" class="smart-description-legacy">Ищет ближайшую станцию со свободным разъёмом. Выберите разъёмы, зарядные компании и радиус поиска.</p>');
+      dialog.setAttribute('aria-describedby', 'smartDescription');
+    }
+
+    if (!byId('smartRadiusScale')) {
+      const oldRadius = byId('smartRadius');
+      const oldControl = oldRadius.closest('.smart-radius, label') || oldRadius;
+      oldControl.insertAdjacentHTML('afterend', `
+        <div class="smart-radius" id="smartRadiusSection" hidden>
+          <div class="smart-radius-heading">
+            <label for="smartRadius">Радиус поиска</label>
+            <strong id="smartRadiusValue" aria-hidden="true"></strong>
+          </div>
+          <input type="range" id="smartRadius" min="0" max="0" step="1" disabled>
+          <div id="smartRadiusScale" aria-hidden="true"></div>
+        </div>`);
+      oldControl.remove();
+    }
+
     const status = byId('smartStatus');
     const start = byId('smartStart');
     const account = byId('smartAccount');

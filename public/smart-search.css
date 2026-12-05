@@ -38,6 +38,7 @@
 #smartDialog header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 18px; }
 #smartDialog h2 { margin: 0; font-size: 21px; }
 #smartDescription { margin: 7px 0 0; color: var(--smart-muted); font-size: 15px; line-height: 1.45; }
+#smartDialog .smart-description-legacy { margin: 0 0 18px; }
 #smartDialog .smart-close {
   display: grid;
   place-items: center;
