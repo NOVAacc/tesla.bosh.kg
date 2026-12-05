@@ -25,6 +25,12 @@ try {
     }
     if ($action === 'notifications') {
       $user = ev_require_user();
+      if (($_GET['count'] ?? null) === 'unread') {
+        $query = ev_db()->prepare('SELECT COUNT(*) FROM user_notifications
+          WHERE user_id=? AND dismissed_at IS NULL AND read_at IS NULL');
+        $query->execute([$user['id']]);
+        ev_response(200,['unread'=>(int)$query->fetchColumn()]);
+      }
       require_once __DIR__.'/notifications.php';
       $before = filter_var($_GET['before'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: PHP_INT_MAX;
       $query = ev_db()->prepare('SELECT id,title,body,station_id,SUBSTRING_INDEX(event_key,\':\',1) AS type,CASE WHEN event_key LIKE \'smart:%\' THEN SUBSTRING_INDEX(event_key,\':\',-1) END AS smart_id,UNIX_TIMESTAMP(read_at) AS read_at,UNIX_TIMESTAMP(created_at) AS created_at FROM user_notifications
