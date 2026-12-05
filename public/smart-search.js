@@ -21,10 +21,13 @@
     const form = byId('smartForm');
     const radiusInput = byId('smartRadius');
     const radiusValue = byId('smartRadiusValue');
+    const radiusSection = byId('smartRadiusSection');
+    const radiusScale = byId('smartRadiusScale');
 
     function updateRadius() {
-      const km = settings.radii[radiusInput.valueAsNumber];
-      const text = km + ' км';
+      const step = Number(radiusInput.value);
+      criteria.radius = settings.radii[step];
+      const text = criteria.radius + ' км';
       radiusValue.textContent = text;
       radiusInput.setAttribute('aria-valuetext', text);
     }
@@ -101,9 +104,13 @@
       radiusInput.max = radii.length - 1;
       radiusInput.value = radii.indexOf(criteria.radius);
       radiusInput.disabled = radii.length < 2;
-      byId('smartRadiusMin').textContent = radii[0] + ' км';
-      byId('smartRadiusMax').textContent = radii[radii.length - 1] + ' км';
+      radiusScale.replaceChildren(...radii.map(km => {
+        const tick = document.createElement('span');
+        tick.textContent = km;
+        return tick;
+      }));
       updateRadius();
+      radiusSection.hidden = false;
     }
 
     function setStatus(message, signIn = false) {
@@ -316,7 +323,7 @@
       if (busy || !settings) return;
       if (!criteria.types.length || !criteria.operators.length) { setStatus('Выберите хотя бы один разъём и одну зарядную компанию.'); return; }
       busy = start.disabled = true;
-      criteria.radius = settings.radii[radiusInput.valueAsNumber];
+      updateRadius();
       save(preferencesKey,criteria);
       setStatus('Определяем ваше местоположение…');
       try {
