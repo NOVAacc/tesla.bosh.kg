@@ -78,8 +78,8 @@ function ev_connector_alert_account(string $method, array $input): never
     $db = ev_db();
     $snapshot = readCache(cachePath(EV_ALERT_CACHE_KEYS[$parts[1]]));
     $ports = ev_alert_observed_at($snapshot) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
-    $devices = ev_alert_devices($db, (int) $user['id'], array_keys(ev_push_platforms_available()));
     if ($method === 'GET') {
+        $devices = ev_alert_devices($db, (int) $user['id'], array_keys(ev_push_platforms_available()));
         $query = $db->prepare('SELECT connector_type FROM connector_alerts WHERE user_id=? AND station_id=? AND expires_at>?');
         $query->execute([$user['id'], $id, time()]);
         $types = [];
@@ -101,7 +101,6 @@ function ev_connector_alert_account(string $method, array $input): never
         $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND target_key=?')->execute([$user['id'], $key]);
         ev_response(200, ['ok'=>true]);
     }
-    if (!$devices) ev_response(409, ['error'=>'Включите пуш-уведомления в Кабинете.']);
     if (!empty($ports[$type]['free'])) ev_response(409, ['error'=>'Разъём уже свободен.']);
     if (empty($ports[$type]['busy'])) ev_response(409, ['error'=>'Сейчас нет подтверждённых данных о занятости разъёма. Обновите карту.']);
 

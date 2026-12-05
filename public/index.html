@@ -844,13 +844,14 @@ document.addEventListener('click',async event=>{
   stop.signal.throwIfAborted();
   account.href='/account.html#notifications';
   account.textContent='Открыть уведомления в Кабинете';
-  account.hidden=data.pushReady;
-  status.textContent=!data.pushReady?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
-   'Подписка действует 1 час и завершится после одного уведомления.';
+  const needsPushSetup=platform.native&&!data.pushReady;
+  account.hidden=!needsPushSetup;
+  status.textContent=needsPushSetup?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
+   'Подписка действует 1 час. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.';
   const options=new Map(data.types.map(port=>[port.type,port]));
   for(const type of data.watching)if(!options.has(type))options.set(type,{type});
   types.replaceChildren();
-  if(!options.size&&data.pushReady)status.textContent='Сейчас нет актуальных данных о разъёмах. Обновите карту.';
+  if(!options.size&&!needsPushSetup)status.textContent='Сейчас нет актуальных данных о разъёмах. Обновите карту.';
   for(const port of options.values()){
    const watching=data.watching.includes(port.type);
    const row=document.createElement('div'),name=document.createElement('span'),button=document.createElement('button');
@@ -858,7 +859,7 @@ document.addEventListener('click',async event=>{
    name.textContent=port.type;
    button.type='button';
    button.className='chip';
-   const needsPush=!watching&&port.canWatch&&!data.pushReady;
+   const needsPush=!watching&&port.canWatch&&needsPushSetup;
    button.textContent=watching?'Отменить':port.free?'Уже свободен':needsPush?'Включить push':port.canWatch?'Уведомить':'Недоступно';
    button.setAttribute('aria-label',button.textContent+' · '+port.type);
    button.disabled=!watching&&!port.canWatch;
