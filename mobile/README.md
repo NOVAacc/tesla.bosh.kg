@@ -61,6 +61,16 @@ Use a higher build number if that version and build number have already been
 uploaded. After processing, answer any export compliance prompts, add the
 build to an internal testing group, and install it through TestFlight.
 
+## Submit an iOS update to the App Store
+
+Sync the native projects with the locked dependencies (`npm ci`, then
+`npm run ios:sync` and `npm run android:sync` for the platforms you build).
+For an App Store update, set the Xcode marketing version to the new App Store
+Connect version and increment the build number. Select a generic iOS device
+and use **Product → Archive**, then **Distribute App → App Store Connect**
+in Organizer. Choose the uploaded build for the version in App Store Connect.
+An Internal Only upload is limited to internal testing.
+
 ## iOS push notifications
 
 Apply `database/014_notifications.sql` and deploy the updated API and shared
