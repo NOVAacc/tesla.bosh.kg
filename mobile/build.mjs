@@ -29,6 +29,7 @@ export const leafletAssets = [
 export function nativePage(webPage) {
   return webPage
     .replaceAll(leafletUrl, '/leaflet/')
+    .replace(/("\/leaflet\/leaflet\.(?:js|css)") integrity="[^"]+" crossorigin="anonymous"/g, '$1')
     .replace(/<script src="\/(?:pwa|analytics)\.js(?:\?[^"]*)?" defer><\/script>/g, '')
     .replace(/<link rel="(?:manifest|stylesheet)" href="\/(?:manifest\.webmanifest|pwa\.css)">/g, '');
 }
