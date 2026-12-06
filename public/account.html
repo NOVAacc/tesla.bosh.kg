@@ -121,7 +121,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=7"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f5f6f2"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=4"></script><script src="/notifications.js?v=5" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=4"></script><script src="/notifications.js?v=5" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -166,7 +166,6 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <div class="account-intro">
   <div class="account-intro-copy">
     <h1 class="heading">Личный кабинет</h1>
-    <p class="account-intro-description">Гараж, зарядка и настройки автомобиля</p>
   </div>
   <div class="account-intro-art" aria-hidden="true">
     <img src="/account-model-x.jpg" width="768" height="1024" alt="">
@@ -185,7 +184,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <div id="teslaVehicleDetails" class="hidden">
   <div class="tesla-energy">
    <div class="tesla-gauge" id="teslaGauge" style="--tesla-progress:0%"><span class="tesla-energy-label">Заряд батареи</span><span class="tesla-soc" id="teslaBattery">—</span></div>
-   <div class="tesla-energy-divider" aria-hidden="true"></div>
+   <img class="tesla-vehicle-art" id="teslaVehicleArt" width="1040" height="460" alt="" hidden>
    <div class="tesla-range-card"><span class="tesla-energy-label">Запас хода</span><div class="tesla-range" id="teslaRange">— км</div><div class="tesla-energy-meta"><span id="teslaInsideTemp">В салоне —</span><span id="teslaOutsideTemp">На улице —</span><span id="teslaOdometer">Пробег —</span></div></div>
   </div>
   <p class="tesla-freshness" id="teslaFreshness">Проверяем данные…</p>
@@ -897,4 +896,4 @@ if(platform.native){
   });
  });
 }
-</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=9';document.body.append(script);}</script></body></html>
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=10';document.body.append(script);}</script></body></html>
