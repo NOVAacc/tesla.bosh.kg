@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const radar = '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7"/></svg>';
+  const sparkles = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="smart-sparkle" fill="#429db5" d="M15 5l2.1 5.9L23 13l-5.9 2.1L15 21l-2.1-5.9L7 13l5.9-2.1z"/><path class="smart-sparkle smart-sparkle-small" fill="#9185cc" d="M6 1l1.3 3.7L11 6 7.3 7.3 6 11 4.7 7.3 1 6l3.7-1.3z"/></svg>';
   const endpoint = '/api/account.php?action=smart_search&op=';
   const label = type => type.replace(/^GB\/T \((AC|DC)\)$/, 'GB/T $1');
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -242,7 +243,7 @@
           display.replaceChildren(title,summary,timer,progress,cancel,button('Новый поиск',() => openForm()));
         } else {
           const open = button('',() => openForm(),'chip smart-launch');
-          open.innerHTML = radar + 'Умный поиск';
+          open.innerHTML = sparkles + 'Умный поиск';
           display.replaceChildren(open);
         }
       }
