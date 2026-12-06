@@ -121,3 +121,17 @@ test('iOS can read published FAQ and use the company application API', async () 
   assert.equal(requests.at(-1).data, '{"csrf":"test"}');
   await assert.rejects(ios.fetchData('/api/faq.php?admin'), /Unsupported/);
 });
+
+test('iOS and Android can read news pages through the native transport', async () => {
+  for (const os of ['ios', 'android']) {
+    const native = platform(async ({ url, method }) => {
+      assert.equal(url, 'https://tesla.bosh.kg/api/news.php?page=2');
+      assert.equal(method, 'GET');
+      return { status: 200, data: { items: [], has_more: false } };
+    }, os);
+    const response = await native.fetchData('/api/news.php?page=2');
+    assert.equal(response.ok, true);
+    assert.equal((await response.json()).has_more, false);
+    await assert.rejects(native.fetchData('/api/news.php', { method: 'POST' }), /Unsupported/);
+  }
+});

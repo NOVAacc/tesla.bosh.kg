@@ -121,7 +121,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=8"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=4"></script><script src="/notifications.js?v=5" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=9"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=1" defer></script><script src="/notifications.js?v=5" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -171,6 +171,17 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <img src="/account-model-x.jpg" width="768" height="1024" alt="">
   </div>
 </div>
+<section id="accountNews" class="card account-news" aria-labelledby="accountNewsTitle">
+  <h2 id="accountNewsTitle" tabindex="-1">Новости</h2>
+  <div class="news-list"></div>
+  <p class="news-status" role="status">Загружаем новости…</p>
+  <button class="secondary news-retry" type="button" hidden>Повторить</button>
+  <nav class="news-pages" aria-label="Страницы новостей" hidden>
+    <button class="secondary" type="button" data-step="-1">Назад</button>
+    <span class="news-counter" aria-live="polite"></span>
+    <button class="secondary" type="button" data-step="1">Дальше</button>
+  </nav>
+</section>
 <p id="accountLoading" role="status">Загрузка кабинета…</p>
 <div id="guest" class="grid hidden">
 <section class="card"><h2>Войти</h2><p>Выберите способ входа. Новый аккаунт создаётся автоматически при первом входе.</p><p>Перед входом ознакомьтесь с <a href="/terms/">условиями использования</a> и <a href="/privacy/">политикой конфиденциальности</a>.</p><a id="googleSignIn" class="google-link" href="/api/google-start.php"><img class="google-brand-icon" src="https://developers.google.com/static/identity/images/g-logo.png" width="20" height="20" alt=""><span>Продолжить с Google</span></a> <a id="appleSignIn" class="google-link" href="/api/apple-start.php" aria-label="Продолжить с Apple" hidden><img class="apple-brand-button" src="https://appleid.cdn-apple.com/appleid/button?height=44&amp;width=280&amp;color=black&amp;border=false&amp;type=continue&amp;border_radius=8&amp;scale=3&amp;locale=ru_RU" width="280" height="44" alt="Продолжить с Apple"></a><details><summary>Вход по паролю для существующих пользователей</summary><form id="login"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><div class="buttons"><button type="submit">Войти</button></div><div id="loginMsg" class="message" role="status" aria-live="polite"></div></form></details></section>
