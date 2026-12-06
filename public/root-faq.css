@@ -10,3 +10,14 @@
 .faq-admin-card.is-dragging{opacity:.4}
 .faq-admin-card.drop-before{box-shadow:0 -3px #2563eb}
 .faq-admin-card.drop-after{box-shadow:0 3px #2563eb}
+
+.news-delete {
+  margin-top: 16px;
+  color: #97242f;
+}
+.news-delete form {
+  margin-top: 8px;
+}
+.news-delete button {
+  background: #97242f;
+}

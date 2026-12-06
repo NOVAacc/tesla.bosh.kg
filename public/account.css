@@ -510,3 +510,80 @@ body[data-section="account"] #notificationList .notification-remove{flex:none;wi
 #googleSignIn:focus-visible,#appleSignIn:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
 #googleSignIn[aria-disabled="true"],#appleSignIn[aria-disabled="true"]{opacity:.65;cursor:wait}
 #googleSignIn[hidden],#appleSignIn[hidden]{display:none!important}
+
+/* Account news uses the same monochrome surfaces as the garage. */
+.account-news {
+  display: none;
+}
+
+body[data-section="account"] .account-news {
+  display: block;
+  margin-bottom: var(--account-gap);
+}
+
+.account-news .news-list {
+  margin-top: 8px;
+}
+
+.account-news .news-story {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(12px, 2vw, 20px);
+  padding-block: 17px;
+  overflow-wrap: anywhere;
+}
+
+.account-news .news-story + .news-story {
+  border-top: 1px solid var(--account-line);
+}
+
+.account-news .news-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  color: var(--account-ink);
+  background: var(--account-soft);
+}
+
+.account-news .news-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.account-news time {
+  color: var(--account-muted);
+  font-size: 13px;
+}
+
+.account-news h3 {
+  margin: 4px 0 0;
+  font-size: clamp(17px, 2.5vw, 21px);
+  line-height: 1.25;
+}
+
+.account-news .news-story p {
+  margin: 6px 0 0;
+  font-size: 15px;
+  white-space: pre-wrap;
+}
+
+.account-news .news-status:empty {
+  display: none;
+}
+
+.account-news .news-pages:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--account-line);
+}
+
+.account-news .news-counter {
+  color: var(--account-muted);
+  font-size: 13px;
+  text-align: center;
+}

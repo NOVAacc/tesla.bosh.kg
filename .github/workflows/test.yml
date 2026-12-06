@@ -33,3 +33,8 @@ jobs:
           php -l public/root-smart-view.php
           php tests/smart-search-test.php
           node --check public/smart-search.js
+          php -l public/root-news.php
+          php -l public/root-news-view.php
+          php -l public/api/news.php
+          php -l public/api/news-storage.php
+          node --check public/account-news.js
