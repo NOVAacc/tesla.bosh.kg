@@ -1,11 +1,49 @@
 .smart-search-display[hidden], #smartDialog [hidden] { display: none !important; }
 .smart-search-display { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .smart-search-display small { flex-basis: 100%; line-height: 1.35; }
-.smart-search-map { position: absolute; z-index: 710; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: min(430px, calc(100% - 96px)); }
-.main:has(.station-list-view.is-open) .smart-search-map { display: none; }
-.smart-search-map:has(progress), .smart-search-map:has(small) { padding: 9px; border-radius: 14px; background: #fff; color: #15212e; box-shadow: 0 3px 14px #0002; }
-.nearby-header .smart-search-display { margin-top: 8px; }
-.smart-search-display .smart-launch { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; background: #146b45; color: #fff; border-color: #146b45; font-weight: 750; }
+.charging-actions { display: grid; justify-items: center; gap: 8px; }
+.charging-actions > * { min-width: 0; pointer-events: auto; }
+.main > .charging-actions {
+  position: absolute;
+  z-index: 710;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, calc(100% - 96px));
+  pointer-events: none;
+}
+.nearby-header .charging-actions { justify-items: start; }
+.nearby-header .charging-actions:has(> :not([hidden])) { margin-top: 8px; }
+.main > .charging-actions .smart-search-display:has(progress, small) {
+  padding: 9px;
+  border-radius: 14px;
+  background: #fff;
+  color: #15212e;
+  box-shadow: 0 3px 14px #0002;
+}
+.smart-search-display .smart-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #dce1eb;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #fff 10%, #f1edff 36%, #e4f7f5 61%, #fff 87%);
+  background-size: 250% 100%;
+  color: #17212e;
+  box-shadow: 0 2px 6px #18243618;
+  font-weight: 700;
+  animation: smart-launch-glow 5s ease-in-out infinite;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.smart-launch:hover, .smart-launch:focus-visible { border-color: #879bc7; box-shadow: 0 3px 12px #526aa438; }
+.smart-launch:active { transform: scale(.97); }
+.smart-launch .smart-sparkle { transform-box: fill-box; transform-origin: center; animation: smart-twinkle 3s ease-in-out infinite; }
+.smart-launch .smart-sparkle-small { animation-delay: .4s; }
+@keyframes smart-launch-glow { 0%, 100% { background-position: 0 50%; } 50% { background-position: 100% 50%; } }
+@keyframes smart-twinkle { 0%, 65%, 100% { transform: scale(1); } 77% { transform: scale(1.18); } }
 .smart-search-display strong { display: flex; align-items: center; gap: 7px; }
 .smart-search-display progress { width: 100%; height: 7px; accent-color: #168453; }
 .smart-timer { font-variant-numeric: tabular-nums; margin-left: auto; }
@@ -159,7 +197,22 @@ html[data-theme=dark] #smartDialog {
   --smart-choice-text: #181818;
   --smart-operator-outline: #303030;
 }
-html[data-theme=dark] :is(.smart-search-map:has(progress),.smart-search-map:has(small)) { background: #20242a; color: #edf0f5; border-color: #3c444f; }
-html[data-theme=dark] .smart-search-display .smart-launch { border-color: #37a373; }
-@media(max-width: 850px) { .smart-search-map { top: 8px; max-width: calc(100% - 38px); } }
-@media(prefers-reduced-motion: reduce) { .smart-searching svg, .smart-highlight .marker { animation: none; } }
+html[data-theme=dark] .main > .charging-actions .smart-search-display:has(progress, small) {
+  background: #20242a;
+  color: #edf0f5;
+}
+html[data-theme=dark] .smart-search-display .smart-launch {
+  background-image: linear-gradient(110deg, #252938 10%, #33304b 36%, #224448 61%, #252938 87%);
+  border-color: #575f77;
+  color: #f4f6ff;
+}
+@media(max-width: 850px) {
+  .main > .charging-actions {
+    top: calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px);
+    width: min(320px, calc(100% - 32px));
+  }
+}
+@media(prefers-reduced-motion: reduce) {
+  .smart-searching svg, .smart-highlight .marker, .smart-search-display .smart-launch, .smart-launch .smart-sparkle { animation: none; }
+  .smart-search-display .smart-launch { transition: none; }
+}

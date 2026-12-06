@@ -206,6 +206,8 @@ html[data-theme=dark] #connectorAlertDialog{background:#282d35;color:#edf0f5;bor
  .toolbar,.toolbar .top{display:contents}
  .toolbar .brand{display:none}
  .app::after{content:"";position:absolute;inset:0 0 auto;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:850;pointer-events:none;background:#1624372e;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ .native-map .app::after{background:#f6f7f9;-webkit-backdrop-filter:none;backdrop-filter:none}
+ html.native-map[data-theme=dark] .app::after{background:#111317}
  .nearby-header{padding-top:calc(17px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
  #pwaInstall{position:absolute;left:50%;bottom:var(--dock-clearance);transform:translateX(-50%);z-index:800;margin:0;min-height:38px;background:#fff}
  .app:has(#pwaInstall:not([hidden])) .status{bottom:calc(var(--dock-clearance) + 46px)}
@@ -260,7 +262,6 @@ a.drive-nav-button.route-2gis{display:flex;align-items:center;justify-content:ce
 .drive-dialog{width:min(440px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid #dce2e9;border-radius:20px;padding:22px;background:#fff;color:#18202b}.drive-dialog::backdrop{background:#0009}.drive-dialog canvas{display:block;margin:12px auto;max-width:100%;height:auto;image-rendering:pixelated}.drive-dialog button,.drive-dialog select{font:inherit;min-height:44px;padding:9px 13px;border:1px solid #dce2e9;border-radius:10px;background:#f6f7f9;color:#18202b;margin:5px 0}.drive-dialog select{width:100%}.drive-dialog button:disabled{opacity:.5}#pairCode{font-weight:800;font-size:28px;text-align:center;letter-spacing:4px}.drive-dialog a{display:block;margin:12px 0}.drive-dialog [hidden]{display:none!important}
 @media(min-width:851px){
  html,body{height:100%;overflow:hidden}.app{background:#f6f7f9}.toolbar{flex-shrink:0;padding:12px 20px}.top{gap:12px}.toolbar .actions{gap:9px}.chip,.control,.search{min-height:44px;font-size:14px;border-radius:12px}.filter-networks .chip{border-color:var(--network-color)}.filter-networks .chip[aria-pressed=true]{background:var(--network-color);color:white;border-color:var(--network-color)}
- .donation-card{top:calc(var(--toolbar-height,144px) + 12px);max-height:calc(100vh - var(--toolbar-height,144px) - 24px)}
  .main{overflow:hidden}.main:has(.station-list-view.is-open) #map{position:absolute;left:var(--drive-sidebar);right:0;width:calc(100% - var(--drive-sidebar))}.station-list-view.is-open{width:var(--drive-sidebar);right:auto;border-right:1px solid #aeb7c333;z-index:650;padding-bottom:8px}.nearby-header{padding:18px 16px 12px}.nearby-content{padding:12px}.nearby-card{padding:15px 55px 15px 15px}.nearby-card-title{font-size:17px}.nearby-card-address,.nearby-pill{font-size:13px}.nearby-card-distance{font-size:13px}.nearby-entry .station-favorite-button{right:8px}
  .main:has(.station-list-view.is-open) .map-layers{display:block}.main:has(.station-list-view.is-open) .mobile-map-refresh{display:grid}.main:has(.station-list-view.is-open) .status{left:calc(var(--drive-sidebar) + 12px);max-width:calc(100% - var(--drive-sidebar) - 70px)}.main:has(.station-list-view.is-open) .map-loading{left:calc(50% + var(--drive-sidebar) / 2)}.leaflet-control-zoom a{width:44px!important;height:44px!important;line-height:44px!important}
  .desktop-drive-links{display:flex;gap:8px;flex-wrap:wrap}.desktop-drive-links a{text-decoration:none;display:inline-flex;align-items:center}.drive-mode .desktop-drive-links{display:none}.drive-mode .actions .site-only{display:none}.drive-mode .toolbar .summary{font-size:12px}
@@ -338,20 +339,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=4"><script src="/map-platform.js?v=5"></script><script src="/smart-search.js?v=4"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
-<aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
-  <p></p>
-  <button class="donation-toggle" type="button" aria-expanded="false" aria-controls="donationDetails">Поддержать проект</button>
-  <button class="donation-close" type="button" aria-label="Закрыть сообщение">×</button>
-  <div class="donation-details" id="donationDetails" hidden>
-    <div class="donation-totals" id="donationTotals" hidden>
-      <span class="donation-total-label">Всего собрано</span>
-      <strong class="donation-total-value" id="donationTotalAmount"></strong>
-      <span class="donation-total-date" id="donationTotalDate"></span>
-    </div>
-    <img id="donationQr" alt="QR-код для поддержки проекта">
-  </div>
-</aside>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=5"><script src="/map-platform.js?v=5"></script><script src="/smart-search.js?v=5"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/shop">Магазин</a><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
@@ -385,11 +373,26 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
     </div>
   </div>
 </details>
-<div class="smart-search-display smart-search-map" hidden></div><div class="map-loading" id="mapLoading">
+<div class="charging-actions" id="chargingActions">
+  <div class="smart-search-display" hidden></div>
+<aside id="donationCard" class="donation-card" aria-label="Поддержка проекта" hidden>
+  <p></p>
+  <button class="donation-toggle" type="button" aria-expanded="false" aria-controls="donationDetails">Поддержать проект</button>
+  <button class="donation-close" type="button" aria-label="Закрыть сообщение">×</button>
+  <div class="donation-details" id="donationDetails" hidden>
+    <div class="donation-totals" id="donationTotals" hidden>
+      <span class="donation-total-label">Всего собрано</span>
+      <strong class="donation-total-value" id="donationTotalAmount"></strong>
+      <span class="donation-total-date" id="donationTotalDate"></span>
+    </div>
+    <img id="donationQr" alt="QR-код для поддержки проекта">
+  </div>
+</aside>
+</div><div class="map-loading" id="mapLoading">
   <span class="map-loading-spinner" id="mapLoadingSpinner" aria-hidden="true"></span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div><div class="smart-search-display" hidden></div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><div class="station-favorite-header"><h2 class="station-name" id="stationName"></h2><span id="mobileFavorite"></span></div><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><button class="chip" id="filterSearch" type="button">Поиск по названию или адресу</button><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
     <h2 id="smartTitle">Умный поиск</h2>
@@ -1102,6 +1105,9 @@ function renderStationList(){
 }
 function setListMode(enabled){
  listMode=!!enabled;
+ const actions=$('chargingActions');
+ if(listMode)$('nearbyHeader').append(actions);
+ else $('mapLoading').before(actions);
  $('stationListView').classList.toggle('is-open',listMode);
  $('stationListView').setAttribute('aria-hidden',String(!listMode));
  $('desktopList').setAttribute('aria-pressed',String(listMode));
@@ -1354,9 +1360,7 @@ mobileMQ.addEventListener('change',syncMobileLayout);
 setupMapLayers();
 syncMobileLayout();
 if(!mobileMQ.matches)setListMode(true);
-function measureToolbar(){document.documentElement.style.setProperty('--toolbar-height',Math.ceil(document.querySelector('.toolbar').getBoundingClientRect().height)+'px')}
-measureToolbar();window.addEventListener('resize',measureToolbar);
-if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>{map.invalidateSize({pan:false});measureToolbar()});observer.observe($('map'));observer.observe(document.querySelector('.toolbar'))}
+if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));observer.observe($('map'))}
 
 const initialPanel=new URLSearchParams(window.location.search).get('panel');
 if(initialPanel==='list')setListMode(true);
