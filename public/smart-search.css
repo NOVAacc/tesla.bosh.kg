@@ -78,17 +78,14 @@
 #smartDescription { margin: 7px 0 0; color: var(--smart-muted); font-size: 15px; line-height: 1.45; }
 #smartDialog .smart-description-legacy { margin: 0 0 18px; }
 #smartDialog .smart-close {
-  display: grid;
-  place-items: center;
+  box-sizing: border-box;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  font: 28px/1 system-ui, sans-serif;
+  padding: 4px;
+  background: var(--station-control-bg, #f1f4f8) content-box;
+  font-size: 24px;
 }
+#smartDialog .smart-close:focus-visible { outline: 2px solid var(--station-control-ink, #344054); outline-offset: -4px; }
 #smartDialog fieldset { min-width: 0; border: 0; margin: 0; padding: 0; }
 #smartDialog legend, .smart-radius-heading { font-size: 15px; font-weight: 650; }
 #smartDialog legend { padding: 0; }
