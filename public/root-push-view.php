@@ -3,6 +3,8 @@ if (!isset($allowed,$page) || !$allowed || $page !== 'push') { http_response_cod
 $escape = static fn($value): string => htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $selectedPlatforms = is_array($_POST['platforms'] ?? null) ? $_POST['platforms'] : [];
 $hasNextPage = count($pushHistory) > 30;
+$draftTitle = is_string($_POST['title'] ?? null) ? $_POST['title'] : '';
+$draftBody = is_string($_POST['body'] ?? null) ? $_POST['body'] : '';
 ?>
 <div class="shop-admin push-admin">
   <header class="shop-admin-head">
@@ -19,42 +21,72 @@ $hasNextPage = count($pushHistory) > 30;
     <p class="shop-notice" role="status">Рассылка поставлена в очередь.</p>
   <?php endif; ?>
 
-  <section class="card shop-step" aria-labelledby="pushComposeTitle">
+  <section class="card push-compose" aria-labelledby="pushComposeTitle">
     <h3 id="pushComposeTitle">Новая рассылка</h3>
     <p>Сообщение получат устройства выбранных платформ, на которых разрешены уведомления.</p>
-    <form class="shop-admin-form" method="post" action="/root?page=push">
-      <input type="hidden" name="csrf" value="<?= $escape($_SESSION['csrf']) ?>">
-      <input type="hidden" name="request_key" value="<?= $escape($pushRequest) ?>">
-      <label>Заголовок
-        <input name="title" maxlength="120" required value="<?= $escape(is_string($_POST['title'] ?? null) ? $_POST['title'] : '') ?>">
-      </label>
-      <label>Текст уведомления
-        <textarea name="body" maxlength="255" rows="4" required><?= $escape(is_string($_POST['body'] ?? null) ? $_POST['body'] : '') ?></textarea>
-      </label>
-      <fieldset class="push-targets">
-        <legend>Платформы</legend>
-        <div class="push-target-grid">
-          <?php foreach (EV_PUSH_PLATFORMS as $key => $label): $available = !empty($pushAvailable[$key]); ?>
-            <label class="shop-choice push-target">
-              <input type="checkbox" name="platforms[]" value="<?= $escape($key) ?>"
-                <?= $available ? '' : 'disabled' ?> <?= $available && in_array($key, $selectedPlatforms, true) ? 'checked' : '' ?>>
-              <span><strong><?= $escape($label) ?></strong><small><?= $available ? 'Подключено' : 'Требуется настройка' ?></small></span>
-            </label>
-          <?php endforeach; ?>
+    <div class="push-compose-grid">
+      <form id="pushCompose" class="shop-admin-form" method="post" action="/root?page=push">
+        <input type="hidden" name="csrf" value="<?= $escape($_SESSION['csrf']) ?>">
+        <input type="hidden" name="request_key" value="<?= $escape($pushRequest) ?>">
+        <label>Заголовок
+          <input name="title" maxlength="120" required value="<?= $escape($draftTitle) ?>">
+          <small id="pushTitleCount" class="push-count" aria-hidden="true" hidden></small>
+        </label>
+        <label>Текст уведомления
+          <textarea name="body" maxlength="255" rows="4" required><?= $escape($draftBody) ?></textarea>
+          <small id="pushBodyCount" class="push-count" aria-hidden="true" hidden></small>
+        </label>
+        <fieldset class="push-targets">
+          <legend>Платформы</legend>
+          <div class="push-target-grid">
+            <?php foreach (EV_PUSH_PLATFORMS as $key => $label): $available = !empty($pushAvailable[$key]); ?>
+              <label class="shop-choice push-target">
+                <input type="checkbox" name="platforms[]" value="<?= $escape($key) ?>"
+                  <?= $available ? '' : 'disabled' ?> <?= $available && in_array($key, $selectedPlatforms, true) ? 'checked' : '' ?>>
+                <span><strong><?= $escape($label) ?></strong><small><?= $available ? 'Подключено' : 'Требуется настройка' ?></small></span>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </fieldset>
+        <?php if (!$pushAvailable): ?>
+          <p class="shop-help">Для рассылки подключите хотя бы одну платформу.</p>
+        <?php endif; ?>
+        <p id="pushFormError" class="shop-notice shop-error" role="alert" hidden></p>
+        <div><button class="shop-primary" type="submit" <?= $pushAvailable ? '' : 'disabled' ?>>Поставить в очередь</button></div>
+      </form>
+      <aside class="push-preview" id="pushPreview" aria-labelledby="pushPreviewLabel" hidden>
+        <h4 id="pushPreviewLabel">Предпросмотр</h4>
+        <div class="push-preview-message">
+          <span>Bosh Charge</span>
+          <strong id="pushPreviewTitle"></strong>
+          <p id="pushPreviewBody"></p>
         </div>
-      </fieldset>
-      <div><button class="shop-primary" type="submit" <?= $pushAvailable ? '' : 'disabled' ?>>Поставить в очередь</button></div>
-    </form>
+      </aside>
+    </div>
   </section>
 
   <section class="push-history" id="pushHistory" aria-labelledby="pushHistoryTitle">
-    <div class="shop-section-head"><h3 id="pushHistoryTitle">История уведомлений</h3></div>
+    <div class="shop-section-head">
+      <h3 id="pushHistoryTitle">История уведомлений</h3>
+      <?php if ($pushHistory): ?><a class="shop-secondary" href="/root?page=push&amp;p=<?= $pushPage ?>#pushHistory">Обновить статусы</a><?php endif; ?>
+    </div>
     <?php if (!$pushHistory && $pushError === ''): ?>
       <div class="card shop-empty-state"><strong>Уведомлений пока нет</strong><p>Здесь появятся отправленные рассылки и уведомления о заказах.</p></div>
     <?php endif; ?>
     <?php foreach (array_slice($pushHistory, 0, 30) as $row): ?>
       <?php
       $order = $row['source'] === 'order';
+      if (!$order) {
+        $status = match (true) {
+          (int)$row['total'] === 0 => ['Нет устройств', ''],
+          (int)$row['queued'] > 0 => ['В очереди', 'push-status-queued'],
+          (int)$row['accepted'] === 0 && (int)$row['failed'] > 0 => ['Ошибка отправки', 'push-status-failed'],
+          (int)$row['failed'] > 0 => ['Завершена с ошибками', 'push-status-failed'],
+          (int)$row['accepted'] === 0 => ['Пропущена', ''],
+          (int)$row['skipped'] > 0 => ['Частично принята', 'is-live'],
+          default => ['Принята сервисом', 'is-live'],
+        };
+      }
       $platforms = array_intersect_key(EV_PUSH_PLATFORMS, array_flip(explode(',', $row['platforms'])));
       ?>
       <article class="card push-entry">
@@ -63,7 +95,8 @@ $hasNextPage = count($pushHistory) > 30;
             <p class="push-entry-meta"><?= $order ? 'Статус заказа' : 'Рассылка №'.(int)$row['id'] ?> · <?= $escape($row['created_at']) ?></p>
             <h4><?= $escape($row['title']) ?></h4>
           </div>
-          <div class="push-platforms" aria-label="Платформы">
+          <div class="push-platforms" aria-label="Статус и платформы">
+            <?php if (!$order): ?><span class="shop-badge <?= $escape($status[1]) ?>"><?= $escape($status[0]) ?></span><?php endif; ?>
             <?php foreach ($platforms as $label): ?><span class="shop-badge"><?= $escape($label) ?></span><?php endforeach; ?>
           </div>
         </div>
@@ -93,3 +126,4 @@ $hasNextPage = count($pushHistory) > 30;
     <?php endif; ?>
   </section>
 </div>
+<script src="/root-push.js?v=<?= hash_file('sha256', __DIR__.'/root-push.js') ?>" type="module"></script>
