@@ -1,5 +1,6 @@
 DirectoryIndex index.html
 RewriteEngine On
+RewriteRule ^app/?$ https://apps.apple.com/kg/app/bosh-charge/id6842093463?l=ru [R=302,L,NE]
 RewriteRule ^drive-confirm/?$ drive/confirm.html [L]
 RewriteRule ^drive/?$ drive/index.html [L]
 RewriteRule ^auth/tesla/callback/?$ api/tesla.php?action=callback [QSA,L]
