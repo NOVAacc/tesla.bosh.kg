@@ -74,5 +74,5 @@ jobs:
           FINIK_TEST_DSN: mysql:host=127.0.0.1;port=${{ job.services.mysql.ports[3306] }};dbname=finik_test;charset=utf8mb4
           FINIK_TEST_DB_PASSWORD: finik-test
         run: |
-          for file in public/api/finik-*.php public/finik-payment.php public/finik-production-probe.php public/root-finik-view.php public/root.php; do php -l "$file" || exit; done
+          for file in public/api/finik-*.php public/finik-payment.php public/finik-production-probe.php public/root-finik-view.php public/api/freedompay.php public/freedompay-probe.php public/root.php; do php -l "$file" || exit; done
           php tests/finik-test.php
