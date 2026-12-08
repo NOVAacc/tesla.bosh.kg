@@ -11,6 +11,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: c3cf8a232b4870b1e2d11af6e0d35b02ca29d5d3
       - name: Configure SSH with verified host key
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -42,26 +44,25 @@ jobs:
           ssh-add "$RUNNER_TEMP/deploy_key" </dev/null
           rm -f "$RUNNER_TEMP/deploy_key" "$RUNNER_TEMP/ssh-askpass"
           ssh-add -l
-      - name: Inspect mail routing and sender configuration
+      - name: Send one test email from Fornex
         run: |
           set -euo pipefail
-          for domain in tesla.bosh.kg bosh.kg; do
-            printf 'DNS for %s\n' "$domain"
-            dig +short MX "$domain"
-            dig +short TXT "$domain" | awk '/v=spf1/'
-            dig +short TXT "default._domainkey.$domain" | awk '{print "DKIM record present"}'
-            dig +short TXT "_dmarc.$domain"
-          done
-          ssh -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 "g143326@$SSH_HOST" 'bash -s' <<'REMOTE'
-          printf 'Mail setup\n'
-          /opt/cpanel/ea-php83/root/usr/bin/php -n -r 'echo ini_get("sendmail_path"), PHP_EOL;'
-          for path in /var/log/exim_mainlog "$HOME/access-logs"; do
-            if [ -r "$path" ]; then printf 'Readable: %s\n' "$path"; fi
-          done
-          if [ -r /var/log/exim_mainlog ]; then
-            tail -n 10000 /var/log/exim_mainlog | grep -i -F 'novalimite@gmail.com' | tail -n 10
-          fi
-          if command -v uapi >/dev/null && command -v python3 >/dev/null; then
-            uapi --output=json Email list_pops | python3 -c 'import json,sys; r=json.load(sys.stdin)["result"]; print("Mailbox lookup status:",r["status"]); print("Exact sender mailbox exists:",any(x.get("email") == "no-reply@tesla.bosh.kg" for x in (r.get("data") or [])))'
-          fi
+          {
+            cat <<'REMOTE'
+          set -euo pipefail
+          umask 077
+          target="$(mktemp -d)"
+          trap 'rm -rf -- "$target"' EXIT
+          base64 -d <<'ARCHIVE' | tar -xz -C "$target"
           REMOTE
+            tar -czf - -C public/api business-application-mail.php root-access.php account-bootstrap.php | base64
+            cat <<'REMOTE'
+          ARCHIVE
+          output="$(/opt/cpanel/ea-php83/root/usr/bin/php -n -d log_errors=1 -d error_log=/dev/stderr -r 'require $argv[1]; ev_notify_business_application(0, "[ТЕСТ] Bosh Charge — проверка после смены отправителя");' "$target/business-application-mail.php" 2>&1)"
+          if [ -n "$output" ]; then
+            printf '%s\n' "$output" >&2
+            exit 1
+          fi
+          echo "Fornex accepted the test message for delivery."
+          REMOTE
+          } | ssh -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 "g143326@$SSH_HOST" 'bash -se'
