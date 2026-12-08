@@ -5,12 +5,13 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../public/map-platform.js', import.meta.url), 'utf8');
 
-function platform(request, os='android', geolocation, nativeLocation) {
+function platform(request, os='android', geolocation, nativeLocation, activity) {
   const calls = [];
   const window = request ? {
     Capacitor: { isNativePlatform: () => true, getPlatform: () => os,
-      isPluginAvailable: name => name === 'Geolocation' && Boolean(nativeLocation),
-      Plugins: { CapacitorHttp: { request }, Geolocation: nativeLocation } }
+      isPluginAvailable: name => (name === 'Geolocation' && Boolean(nativeLocation)) ||
+        (name === 'BoshConnectorActivity' && Boolean(activity)),
+      Plugins: { CapacitorHttp: { request }, Geolocation: nativeLocation, BoshConnectorActivity: activity } }
   } : {};
   const listeners = {};
   const document = {
@@ -26,7 +27,7 @@ function platform(request, os='android', geolocation, nativeLocation) {
     assign: url => calls.push(url)
   };
   const fetch = (...args) => calls.push(args);
-  runInNewContext(source, { window, document, location, fetch, URL, navigator: { geolocation } });
+  runInNewContext(source, { window, document, location, fetch, URL, URLSearchParams, navigator: { geolocation } });
   return { ...window.TeslaMapPlatform, calls, listeners };
 }
 
@@ -197,4 +198,28 @@ test('only the iOS native transport can post iOS analytics to the Bosh Charge AP
   assert.equal(requested.url, 'https://tesla.bosh.kg' + endpoint);
   await assert.rejects(platform(request, 'android').fetchData(endpoint, options));
   await assert.rejects(platform(request, 'ios').fetchData('https://other.example' + endpoint, options));
+});
+
+test('iOS starts the map and opens Live Activity links with a synchronous native listener handle', async () => {
+  let listener;
+  let station = 'spark:site:1';
+  const ios = platform(async () => ({ status: 200, data: [] }), 'ios', undefined, undefined, {
+    addListener(event, callback) {
+      assert.equal(event, 'openStation');
+      listener = callback;
+      return { remove() {} };
+    },
+    async takeStation() {
+      return { station };
+    }
+  });
+
+  assert.equal(ios.native, true);
+  assert.equal((await ios.fetchData('/api/stations?view=map')).ok, true);
+  await new Promise(setImmediate);
+  assert.deepEqual(ios.calls, ['/index.html?station=spark%3Asite%3A1']);
+  station = 'spark:site:2';
+  listener();
+  await new Promise(setImmediate);
+  assert.deepEqual(ios.calls, ['/index.html?station=spark%3Asite%3A1', '/index.html?station=spark%3Asite%3A2']);
 });
