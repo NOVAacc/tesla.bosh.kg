@@ -1,0 +1,67 @@
+<?php
+if (!isset($allowed) || !$allowed) {
+  http_response_code(404);
+  exit;
+}
+require_once __DIR__.'/api/finik-storage.php';
+$finikEsc = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$finikRows = $finikEvents = [];
+$finikReady = false;
+$finikError = '';
+try {
+  $finikReady = finik_config() !== null;
+  $finikRows = ev_db()->query('SELECT * FROM finik_payments ORDER BY created_at DESC, id DESC LIMIT 30')->fetchAll();
+  $finikEvents = ev_db()->query('SELECT payment_id,event_name,http_status,created_at FROM finik_payment_events ORDER BY id DESC LIMIT 40')->fetchAll();
+} catch (Throwable $error) {
+  $finikError = 'Проверьте приватную конфигурацию Finik и миграцию 027.';
+  $finikReady = false;
+}
+?>
+<nav class="root-menu" aria-label="Финансы">
+  <a href="/root?page=finances&amp;tab=finik" aria-current="page">Finik</a>
+</nav>
+<section class="card">
+  <h2>Тестовые платежи Finik</h2>
+  <p><?= $finikReady ? 'Beta подключена. Тестовый платёж на 1 сом.' : 'Режим Beta выключен.' ?></p>
+  <?php if ($finikError): ?><p role="alert"><?= $finikEsc($finikError) ?></p><?php endif; ?>
+  <?php if ($finikReady): ?>
+    <form method="post" action="/finik-payment.php">
+      <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">
+      <input type="hidden" name="id" value="<?= finik_uuid() ?>">
+      <button type="submit">Создать тестовый платёж</button>
+    </form>
+  <?php endif; ?>
+</section>
+<section class="card">
+  <div class="section-heading"><h2>Последние платежи</h2><a href="/root?page=finances&amp;tab=finik">Обновить</a></div>
+  <?php if (!$finikRows): ?><p>Записей пока нет.</p><?php else: ?>
+  <div class="root-user-table-wrap"><table class="root-user-table">
+    <thead><tr><th>Платёж</th><th>Сумма</th><th>Статус</th><th>Операция Finik</th></tr></thead>
+    <tbody>
+    <?php foreach ($finikRows as $payment): ?>
+      <tr>
+        <td><a href="/finik-payment.php?id=<?= $finikEsc($payment['id']) ?>"><?= $finikEsc($payment['id']) ?></a></td>
+        <td><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</td>
+        <td><?= $finikEsc(finik_display_status($payment)) ?></td>
+        <td><?= $finikEsc($payment['operation_id'] ?? '—') ?></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php endif; ?>
+</section>
+<section class="card">
+  <h2>Журнал событий</h2>
+  <?php if (!$finikEvents): ?><p>Событий пока нет.</p><?php else: ?>
+  <div class="root-user-table-wrap"><table class="root-user-table">
+    <thead><tr><th>Время сервера</th><th>Платёж</th><th>Событие</th><th>HTTP Finik</th></tr></thead>
+    <tbody>
+    <?php foreach ($finikEvents as $event): ?>
+      <tr><td><?= $finikEsc($event['created_at']) ?></td>
+        <td><?= $finikEsc($event['payment_id']) ?></td><td><?= $finikEsc($event['event_name']) ?></td>
+        <td><?= $finikEsc((string)($event['http_status'] ?? '—')) ?></td></tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php endif; ?>
+</section>

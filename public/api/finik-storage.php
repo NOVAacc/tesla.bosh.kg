@@ -1,0 +1,243 @@
+<?php
+declare(strict_types=1);
+
+const FINIK_BETA_HOST = 'beta.api.acquiring.averspay.kg';
+const FINIK_CREATE_PATH = '/v1/payment';
+const FINIK_WEBHOOK_PATH = '/api/finik-webhook.php';
+const FINIK_CHECKOUT_PATH = '/finik-payment.php';
+
+function finik_uuid_valid(mixed $id): bool {
+  return is_string($id) && preg_match('/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/D', $id) === 1;
+}
+
+function finik_uuid(): string {
+  $bytes = random_bytes(16);
+  $bytes[6] = chr((ord($bytes[6]) & 15) | 64);
+  $bytes[8] = chr((ord($bytes[8]) & 63) | 128);
+  return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
+}
+
+function finik_private_file(string $path, bool $private = true): string {
+  $file = realpath($path);
+  $roots = [realpath(dirname(__DIR__))];
+  $checkout = dirname(__DIR__, 2);
+  if (file_exists($checkout.'/.git')) $roots[] = realpath($checkout);
+  if (!empty($_SERVER['DOCUMENT_ROOT'])) $roots[] = realpath($_SERVER['DOCUMENT_ROOT']);
+  foreach ($roots as $root) {
+    if ($root && $file && str_starts_with($file, rtrim($root, '/').'/')) {
+      throw new RuntimeException('Finik keys must be outside the website and repository');
+    }
+  }
+  if (!$file || !is_file($file) || !is_readable($file) || ($private && (fileperms($file) & 0077))) {
+    throw new RuntimeException('Finik private configuration unavailable');
+  }
+  $contents = file_get_contents($file, false, null, 0, 32769);
+  if ($contents === false || strlen($contents) > 32768) throw new RuntimeException('Invalid Finik configuration file');
+  return $contents;
+}
+
+function finik_config(): ?array {
+  if (getenv('FINIK_BETA_CONFIG') === false && !is_file('/home/g143326/.bosh-finik-beta.json')) return null;
+  $config = json_decode(finik_private_file(getenv('FINIK_BETA_CONFIG') ?: '/home/g143326/.bosh-finik-beta.json'), true, 16, JSON_THROW_ON_ERROR);
+  if (($config['mode'] ?? null) !== 'beta') return null;
+  $origin = $config['origin'] ?? '';
+  if (!is_string($origin) || preg_match('~^https://[a-z0-9]+(?:[.-][a-z0-9]+)+$~D', $origin) !== 1
+      || !finik_uuid_valid($config['account_id'] ?? null)
+      || !is_string($config['api_key'] ?? null) || preg_match('/^[!-~]+$/D', $config['api_key']) !== 1
+      || !is_string($config['private_key_path'] ?? null) || !is_string($config['webhook_key_path'] ?? null)) {
+    throw new RuntimeException('Invalid Finik beta settings');
+  }
+  return $config;
+}
+
+function finik_json(object $body): string {
+  $fields = get_object_vars($body);
+  ksort($fields, SORT_STRING);
+  return json_encode((object)$fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS);
+}
+
+function finik_signature_input(string $path, array $headers, object $body): string {
+  $signed = [];
+  foreach ($headers as $name => $value) {
+    $name = strtolower($name);
+    if ($name === 'host' || str_starts_with($name, 'x-api-')) $signed[$name] = $name.':'.$value;
+  }
+  ksort($signed, SORT_STRING);
+  return "post\n".$path."\n".implode('&', $signed)."\n".finik_json($body);
+}
+
+function finik_checkout_url(string $url): bool {
+  return preg_match('~^https://qr\.finik/[^\x00-\x20\x7f\\\\<>"]+$~D', $url) === 1 && strlen($url) <= 2048;
+}
+
+function finik_payload(array $payment, array $config): object {
+  return (object)[
+    'Amount' => (int)$payment['amount_minor'] / 100,
+    'CardType' => 'FINIK_QR',
+    'Currency' => 'KGS',
+    'PaymentId' => $payment['id'],
+    'RedirectUrl' => $config['origin'].FINIK_CHECKOUT_PATH.'?id='.$payment['id'],
+    'Lang' => 'ru',
+    'Data' => (object)[
+      'accountId' => $payment['account_id'],
+      'name_en' => 'Bosh Charge Beta',
+      'webhookUrl' => $config['origin'].FINIK_WEBHOOK_PATH,
+      'endDate' => strtotime($payment['expires_at'].' UTC') * 1000,
+    ],
+  ];
+}
+
+function finik_request_checkout(array $payment, array $config): array {
+  $body = finik_payload($payment, $config);
+  $key = openssl_pkey_get_private(finik_private_file($config['private_key_path']));
+  $timestamp = (string)(int)floor(microtime(true) * 1000);
+  $headers = ['host' => FINIK_BETA_HOST, 'x-api-key' => $config['api_key'], 'x-api-timestamp' => $timestamp];
+  if (!$key || openssl_pkey_get_details($key)['type'] !== OPENSSL_KEYTYPE_RSA
+      || !openssl_sign(finik_signature_input(FINIK_CREATE_PATH, $headers, $body), $signature, $key, OPENSSL_ALGO_SHA256)) {
+    throw new RuntimeException('Could not sign Finik request');
+  }
+  $location = '';
+  $curl = curl_init('https://'.FINIK_BETA_HOST.FINIK_CREATE_PATH);
+  curl_setopt_array($curl, [
+    CURLOPT_POST => true,
+    CURLOPT_POSTFIELDS => finik_json($body),
+    CURLOPT_HTTPHEADER => [
+      'Content-Type: application/json',
+      'x-api-key: '.$headers['x-api-key'],
+      'x-api-timestamp: '.$timestamp,
+      'signature: '.base64_encode($signature),
+    ],
+    CURLOPT_FOLLOWLOCATION => false,
+    CURLOPT_SSL_VERIFYPEER => true,
+    CURLOPT_SSL_VERIFYHOST => 2,
+    CURLOPT_CONNECTTIMEOUT => 4,
+    CURLOPT_TIMEOUT => 10,
+    CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$location): int {
+      if (stripos($line, 'Location:') === 0) $location = trim(substr($line, 9));
+      return strlen($line);
+    },
+    CURLOPT_WRITEFUNCTION => static fn ($handle, string $chunk): int => strlen($chunk),
+  ]);
+  $sent = curl_exec($curl);
+  $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+  curl_close($curl);
+  return [$sent && $status === 302 && finik_checkout_url($location) ? $location : null, $status ?: null];
+}
+
+function finik_event(PDO $db, string $id, string $event, ?int $status = null): void {
+  $db->prepare('INSERT INTO finik_payment_events (payment_id,event_name,http_status) VALUES (?,?,?)')
+    ->execute([$id, $event, $status]);
+}
+
+function finik_payment(PDO $db, string $id, bool $lock = false): ?array {
+  $query = $db->prepare('SELECT * FROM finik_payments WHERE id=?'.($lock ? ' FOR UPDATE' : ''));
+  $query->execute([$id]);
+  return $query->fetch() ?: null;
+}
+
+function finik_create_test(PDO $db, int $owner, string $id, array $config): void {
+  $db->beginTransaction();
+  try {
+    // The unique payment ID claims the request before any network call.
+    $sql = "INSERT INTO finik_payments
+      (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
+      VALUES (?,?,'beta','test','finik-beta','Тестовая оплата',100,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
+    $db->prepare($sql)->execute([$id, $owner, $config['account_id']]);
+    finik_event($db, $id, 'created');
+    $db->commit();
+  } catch (Throwable $error) {
+    $db->rollBack();
+    if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
+      if ((int)(finik_payment($db, $id)['owner_id'] ?? 0) === $owner) return;
+    }
+    throw $error;
+  }
+
+  try {
+    [$url, $http] = finik_request_checkout(finik_payment($db, $id), $config);
+  } catch (Throwable $error) {
+    $url = $http = null;
+    error_log('Finik beta checkout request failed');
+  }
+  $db->beginTransaction();
+  try {
+    // A callback may have confirmed the payment before the create response arrived.
+    $db->prepare("UPDATE finik_payments SET status=?, checkout_url=? WHERE id=? AND status='creating'")
+      ->execute([$url ? 'awaiting' : 'uncertain', $url, $id]);
+    finik_event($db, $id, $url ? 'checkout_ready' : 'checkout_uncertain', $http);
+    $db->commit();
+  } catch (Throwable $error) {
+    $db->rollBack();
+    throw $error;
+  }
+}
+
+function finik_verified_webhook(array $config, array $headers, string $raw): ?object {
+  $headers = array_change_key_case($headers, CASE_LOWER);
+  if (($headers['host'] ?? '') !== parse_url($config['origin'], PHP_URL_HOST)) return null;
+  $signature = base64_decode($headers['signature'] ?? '', true);
+  $body = json_decode($raw, false, 32);
+  if (!$signature || !$body instanceof stdClass) return null;
+  $key = openssl_pkey_get_public(finik_private_file($config['webhook_key_path'], false));
+  if (!$key) throw new RuntimeException('Invalid Finik webhook public key');
+  return openssl_verify(finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body), $signature, $key, OPENSSL_ALGO_SHA256) === 1 ? $body : null;
+}
+
+function finik_minor(mixed $value): ?int {
+  if (!is_int($value) && !is_float($value)) return null;
+  $scaled = $value * 100;
+  if ($scaled < 1 || $scaled > 4294967295 || abs($scaled - round($scaled)) > 0.000001) return null;
+  return (int)round($scaled);
+}
+
+function finik_confirm(PDO $db, object $body, array $config): int {
+  $id = $body->fields->paymentId ?? null;
+  $operation = $body->id ?? null;
+  if (!finik_uuid_valid($id) || !is_string($operation) || !preg_match('/^[a-zA-Z0-9_-]{1,180}$/D', $operation)
+      || !is_string($body->status ?? null) || !in_array(strtolower($body->status), ['success', 'succeeded'], true)) return 422;
+
+  $db->beginTransaction();
+  try {
+    $row = finik_payment($db, $id, true);
+    if (!$row) {
+      $db->rollBack();
+      return 404;
+    }
+    $account = $body->data->accountId ?? $row['account_id'];
+    $currency = $body->currency ?? 'KGS';
+    if ($row['environment'] !== 'beta' || $row['item_type'] !== 'test'
+        || $config['account_id'] !== $row['account_id'] || $account !== $row['account_id']
+        || $currency !== $row['currency'] || finik_minor($body->amount ?? null) !== (int)$row['amount_minor']) {
+      finik_event($db, $id, 'webhook_mismatch');
+      $db->commit();
+      return 422;
+    }
+    if ($row['status'] === 'paid') {
+      $sameOperation = $row['operation_id'] === $operation;
+      if (!$sameOperation) finik_event($db, $id, 'webhook_conflict');
+      $db->commit();
+      return $sameOperation ? 200 : 409;
+    }
+    $db->prepare("UPDATE finik_payments SET status='paid', paid_at=UTC_TIMESTAMP(), operation_id=? WHERE id=?")
+      ->execute([$operation, $id]);
+    finik_event($db, $id, 'payment_confirmed');
+    $db->commit();
+    return 200;
+  } catch (Throwable $error) {
+    $db->rollBack();
+    if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
+      finik_event($db, $id, 'webhook_conflict');
+      return 409;
+    }
+    throw $error;
+  }
+}
+
+function finik_display_status(array $payment): string {
+  return match ($payment['status']) {
+    'paid' => 'Оплата подтверждена',
+    'uncertain' => 'Ответ Finik не подтверждён',
+    'creating' => 'Ожидаем ответ Finik',
+    default => strtotime($payment['expires_at'].' UTC') <= time() ? 'Срок оплаты истёк · подтверждение не получено' : 'Ожидаем оплату',
+  };
+}
