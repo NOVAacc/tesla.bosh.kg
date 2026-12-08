@@ -12,7 +12,7 @@ $station = ['id'=>'spark:first','lat'=>42.85,'lng'=>74.60,'active'=>true,'addres
         $port('GB/T DC','CHARGING'), $port('Type 2','OFFLINE'), $port('CCS1','UNKNOWN'),
         $port('CHAdeMO','CHARGING'), $port('CHAdeMO','UNKNOWN'), $port('Tesla','FAULTED',true)]];
 $s = ['source'=>'live','updatedAt'=>gmdate(DATE_ATOM,$t),'stations'=>[$station,
-    array_replace($station,['id'=>'spark:outside','lat'=>43.1]),
+    array_replace($station,['id'=>'spark:outside','lat'=>45]),
     array_replace($station,['id'=>'spark:blocked','blocked'=>true]),
     array_replace($station,['id'=>'spark:inactive','active'=>false])]];
 check(ev_availability_sample($s,$t+120), [
@@ -24,4 +24,22 @@ check(ev_availability_sample($s+['error'=>'provider down'],$t), []);
 $s['stations'] = [array_replace($station,['id'=>'spark:a','address'=>'Same site','connectors'=>[$port('CCS2','CHARGING')]]),
     array_replace($station,['id'=>'spark:b','address'=>'same site','connectors'=>[$port('CCS2','AVAILABLE',true)]])];
 check(ev_availability_sample($s,$t), [[$t-600,'spark:site:same site','CCS2',4,4]]);
+$remote = array_replace($station, ['lat'=>40.52,'lng'=>72.8,'address'=>'', 'connectors'=>[$port('CCS2','AVAILABLE',true)]]);
+$s['stations'] = [$remote];
+check(ev_availability_sample($s,$t), [[$t-600,'spark:first','CCS2',4,4]]);
+$s['stations'] = [
+    array_replace($remote,['address'=>'Same site']),
+    array_replace($remote,['id'=>'spark:other','address'=>'same site','lat'=>42.85]),
+];
+check(ev_availability_sample($s,$t), []);
+foreach (['charge24','weway','evion','tazatok'] as $network) {
+    $status = $network === 'charge24' ? 'free' : 'AVAILABLE';
+    $s['stations'] = [array_replace($remote, ['id'=>"$network:12", 'connectors'=>[$port('CCS2',$status,true)]])];
+    check(ev_availability_sample($s,$t,$network), [[$t-600,"$network:12",'CCS2',4,4]]);
+    check(ev_availability_sample($s,$t), []);
+    $s['stations'][0]['restricted'] = true;
+    check(ev_availability_sample($s,$t,$network), []);
+}
+$s['stations'] = [array_replace($remote,['id'=>'evion:1','connectors'=>[$port('CCS2','CHARGING') + ['ocppStatus'=>'FAULTED']]])];
+check(ev_availability_sample($s,$t,'evion'), []);
 echo "Station availability tests passed\n";

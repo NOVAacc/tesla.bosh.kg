@@ -36,8 +36,11 @@ printf '* * * * * %s %s/current/dispatch-smart-search.php >> %s/dispatch.log 2>&
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-analytics.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
-printf '*/5 * * * * %s %s/current/collect-station-availability.php >> %s/station-availability.log 2>&1 %s\n' \
-  "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
+networks=(spark charge24 weway evion tazatok)
+for offset in "${!networks[@]}"; do
+  printf '%s-59/5 * * * * %s %s/current/collect-station-availability.php %s >> %s/station-availability.log 2>&1 %s\n' \
+    "$offset" "$php" "$worker_dir" "${networks[$offset]}" "$worker_dir" "$marker" >>"$new_cron"
+done
 for network in spark charge24 weway evion tazatok; do
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
     "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
@@ -50,4 +53,11 @@ if [[ "$previous" == "$worker_dir"/release.* && "$previous" != "$stage" ]]; then
 fi
 echo 'Push worker cron installed and verified.'
 # Best-effort immediate sample; transient operator outages will retry on cron.
-"$php" "$worker_dir/current/collect-station-availability.php" || echo 'Availability collector will retry on schedule.'
+pids=()
+for network in "${networks[@]}"; do
+  "$php" "$worker_dir/current/collect-station-availability.php" "$network" &
+  pids+=("$!")
+done
+for pid in "${pids[@]}"; do
+  wait "$pid" || echo 'Availability collector will retry on schedule.'
+done
