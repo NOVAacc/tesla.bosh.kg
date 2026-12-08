@@ -5,9 +5,13 @@ require_once __DIR__.'/account-bootstrap.php';
 const EV_APPLE_ISSUER = 'https://appleid.apple.com';
 const EV_APPLE_CALLBACK = 'https://tesla.bosh.kg/api/apple-callback.php';
 
-function ev_apple_config(): ?array {
+const EV_APPLE_NATIVE_CLIENT_ID = 'kg.bosh.tesla';
+
+function ev_apple_config(bool $native = false): ?array {
   $config = ev_config();
-  foreach (['APPLE_SERVICES_ID','APPLE_CLIENT_SECRET','APPLE_TOKEN_KEY'] as $key) {
+  $config['client_id'] = $native ? EV_APPLE_NATIVE_CLIENT_ID : ($config['APPLE_SERVICES_ID'] ?? '');
+  $config['client_secret'] = $config[$native ? 'APPLE_IOS_CLIENT_SECRET' : 'APPLE_CLIENT_SECRET'] ?? '';
+  foreach (['client_id','client_secret','APPLE_TOKEN_KEY'] as $key) {
     if (empty($config[$key])) return null;
   }
   return preg_match('/^[a-f0-9]{64}$/iD', $config['APPLE_TOKEN_KEY']) ? $config : null;
@@ -80,13 +84,55 @@ function ev_apple_encrypt(string $token, array $config): string {
 }
 
 function ev_apple_revoke(string $encrypted): void {
-  $config = ev_apple_config();
+  $native = str_starts_with($encrypted, 'ios:');
+  $config = ev_apple_config($native);
+  if ($native) $encrypted = substr($encrypted, 4);
   $packet = base64_decode($encrypted, true);
   if (!$config || $packet === false || strlen($packet) <= 28) throw new RuntimeException('Apple revocation unavailable');
   $token = openssl_decrypt(substr($packet,28),'aes-256-gcm',hex2bin($config['APPLE_TOKEN_KEY']),OPENSSL_RAW_DATA,substr($packet,0,12),substr($packet,12,16),'ev-apple-v1');
   if (!$token) throw new RuntimeException('Apple token unreadable');
   ev_apple_request('/auth/revoke', [
-    'client_id'=>$config['APPLE_SERVICES_ID'], 'client_secret'=>$config['APPLE_CLIENT_SECRET'],
+    'client_id'=>$config['client_id'], 'client_secret'=>$config['client_secret'],
     'token'=>$token, 'token_type_hint'=>'refresh_token',
   ]);
+}
+
+
+function ev_apple_sign_in(array $claims, string $refresh, array $config, bool $native = false): void {
+  $encrypted = ev_apple_encrypt($refresh, $config);
+  if ($native) $encrypted = 'ios:'.$encrypted;
+  $db = ev_db();
+  $db->beginTransaction();
+  try {
+    $query = $db->prepare('SELECT user_id FROM user_apple_identities WHERE apple_sub=? FOR UPDATE');
+    $query->execute([$claims['sub']]);
+    $id = $query->fetchColumn();
+    if ($id) {
+      $query = $db->prepare('UPDATE user_apple_identities SET refresh_token=? WHERE user_id=?');
+      $query->execute([$encrypted,$id]);
+    } else {
+      $email = $claims['email'] ?? null;
+      if (!is_string($email) || strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL)
+          || !in_array($claims['email_verified']??false,[true,'true'],true)) {
+        throw new DomainException('invalid_identity');
+      }
+      $email = strtolower($email);
+      $query = $db->prepare('SELECT id FROM users WHERE email=? FOR UPDATE');
+      $query->execute([$email]);
+      if ($query->fetchColumn()) {
+        throw new DomainException('existing_email');
+      }
+      $query = $db->prepare("INSERT INTO users(email,password_hash,display_name,role,email_verified_at) VALUES(?,?,?,'user',NOW())");
+      $query->execute([$email,password_hash(bin2hex(random_bytes(48)), PASSWORD_DEFAULT),'']);
+      $id = (int)$db->lastInsertId();
+      $query = $db->prepare('INSERT INTO user_apple_identities(user_id,apple_sub,refresh_token) VALUES(?,?,?)');
+      $query->execute([$id,$claims['sub'],$encrypted]);
+    }
+    $db->commit();
+  } catch (Throwable $error) {
+    if ($db->inTransaction()) $db->rollBack();
+    throw $error;
+  }
+  ev_sign_in((int)$id);
+  $_SESSION['apple_sign_in'] = true;
 }

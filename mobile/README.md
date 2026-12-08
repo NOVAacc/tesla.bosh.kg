@@ -13,7 +13,7 @@ Xcode 27 requires an iOS project with the UIScene lifecycle. The pinned Capacito
 
 Sync adds foreground location permissions to the generated native projects. The map asks for location when you use the location button or request distance sorting.
 
-To sign in, open **Кабинет → Продолжить с Google**. Confirm the displayed code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same Bosh Charge account.
+To sign in, open **Кабинет → Продолжить с Google**. On iOS, confirm the displayed code in the system sign-in sheet. Bosh Charge reopens the signed-in cabinet when approval completes. On Android, confirm the code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same Bosh Charge account.
 
 The mobile branch does not trigger the production site's deploy workflow.
 
@@ -28,11 +28,24 @@ Services ID linked to the primary Sign in with Apple App ID, register domain
 Apple client-secret JWT, rotate it before expiry), and `APPLE_TOKEN_KEY` (64
 random hex characters, kept stable to decrypt saved refresh tokens).
 
-The Apple button appears after the server reports it is enabled. The native
-app opens the same browser approval flow it uses for Google. Apple email
+The Apple button appears after the server reports it is enabled. The
+iOS app uses native Sign in with Apple. Google on iOS uses the approval sheet. Deploy the updated
+`public/drive/confirm.html` and `public/drive/confirm.js` before testing the iOS
+build so the approval page can close the sign-in sheet. Apple email
 addresses are never used to automatically link existing accounts.
 Test first-time and repeat Apple sign-in, private relay email, cancellation,
 deletion and sign-in again with a disposable test account before distributing.
+
+
+For native Sign in with Apple, enable **Sign in with Apple** under **Signing &
+Capabilities** for the iOS App target and enable it for the App ID
+`kg.bosh.tesla` in Apple Developer. Keep the web Services ID grouped with this
+app so both flows resolve the same Apple identity. In the private server
+configuration set `APPLE_IOS_CLIENT_SECRET` to a separate Apple-signed JWT with
+`sub` equal to `kg.bosh.tesla`. Keep the existing Services ID secret for web
+and Android. Deploy `public/api/apple-native.php` and the updated Apple API
+before testing native sign-in. First-time login, repeat login and account
+deletion should be tested on a signed physical iPhone.
 
 
 ## Internal iOS TestFlight build
@@ -47,6 +60,16 @@ Archive**. In Organizer choose **Distribute App → TestFlight Internal Only**.
 Use a higher build number if that version and build number have already been
 uploaded. After processing, answer any export compliance prompts, add the
 build to an internal testing group, and install it through TestFlight.
+
+## Submit an iOS update to the App Store
+
+Sync the native projects with the locked dependencies (`npm ci`, then
+`npm run ios:sync` and `npm run android:sync` for the platforms you build).
+For an App Store update, set the Xcode marketing version to the new App Store
+Connect version and increment the build number. Select a generic iOS device
+and use **Product → Archive**, then **Distribute App → App Store Connect**
+in Organizer. Choose the uploaded build for the version in App Store Connect.
+An Internal Only upload is limited to internal testing.
 
 ## iOS push notifications
 

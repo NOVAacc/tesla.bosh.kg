@@ -12,8 +12,10 @@ const informationPages = [
 ];
 export const pages = ['index.html', 'account.html', ...informationPages];
 export const assets = [
-  'app-update.js', 'notifications.js', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
-  'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css',
+  'app-update.js', 'notifications.js', 'smart-search.js', 'smart-search.css', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
+  'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css', 'account-news.js',
+  'tesla-model3-threequarter.svg', 'tesla-models-threequarter.svg',
+  'tesla-modelx-threequarter.svg', 'tesla-modely-threequarter.svg',
   'faq.css', 'faq.js', 'legal.css', 'account-model-x.jpg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
   'fonts/manrope-cyrillic-ext.woff2', 'fonts/manrope-OFL.txt',
   'donation.js', 'donation.css', 'drive/qr.js',
@@ -27,6 +29,7 @@ export const leafletAssets = [
 export function nativePage(webPage) {
   return webPage
     .replaceAll(leafletUrl, '/leaflet/')
+    .replace(/("\/leaflet\/leaflet\.(?:js|css)") integrity="[^"]+" crossorigin="anonymous"/g, '$1')
     .replace(/<script src="\/(?:pwa|analytics)\.js(?:\?[^"]*)?" defer><\/script>/g, '')
     .replace(/<link rel="(?:manifest|stylesheet)" href="\/(?:manifest\.webmanifest|pwa\.css)">/g, '');
 }

@@ -15,23 +15,21 @@ async function insertMissing(file, closingTag, entries) {
 if (platform === 'ios') {
   const directory = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
   const catalog = JSON.parse(await readFile(directory + '/Contents.json', 'utf8'));
-  const icon = catalog.images.find(image => image.idiom === 'universal' &&
-    image.size === '1024x1024' && (!image.platform || image.platform === 'ios') && !image.appearances);
-  if (!icon) throw new Error('The iOS AppIcon catalog is missing its default 1024×1024 slot');
-  if (!icon.filename) {
-    icon.filename = 'AppIcon.png';
-    await writeFile(directory + '/Contents.json', JSON.stringify(catalog, null, 2) + '\n');
+  // A single universal source lets Xcode generate every size, including
+  // notification icons. Legacy size or appearance slots can override it.
+  const images = [{ filename: 'AppIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }];
+  await copyFile(new URL('./ios-assets/AppIcon.png', import.meta.url), directory + '/AppIcon.png');
+  if (JSON.stringify(catalog.images) !== JSON.stringify(images)) {
+    await writeFile(directory + '/Contents.json', JSON.stringify({ ...catalog, images }, null, 2) + '\n');
   }
-  await copyFile(new URL('./ios-assets/AppIcon.png', import.meta.url), directory + '/' + icon.filename);
-
 
   const delegate = 'ios/App/App/AppDelegate.swift';
-  const swift = await readFile(delegate, 'utf8');
+  let swift = await readFile(delegate, 'utf8');
   const appDelegate = /class AppDelegate: UIResponder, UIApplicationDelegate\s*\{/;
   if (!swift.includes('didRegisterForRemoteNotificationsWithDeviceToken') &&
       !swift.includes('didFailToRegisterForRemoteNotificationsWithError')) {
     if (!appDelegate.test(swift)) throw new Error('Unexpected AppDelegate structure in ' + delegate);
-    await writeFile(delegate, swift.replace(appDelegate, match => match + `
+    swift = swift.replace(appDelegate, match => match + `
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
     }
@@ -39,8 +37,32 @@ if (platform === 'ios') {
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
     }
-`));
+`);
   }
+  const signIn = await readFile(new URL('./ios-auth/BoshSignIn.swift', import.meta.url), 'utf8');
+  const signInBlock = /\n*\/\/ BEGIN BOSH SIGN IN[\s\S]*?\/\/ END BOSH SIGN IN\s*$/;
+  await writeFile(delegate, swift.replace(signInBlock, '').trimEnd() + '\n\n' + signIn);
+
+  const storyboard = 'ios/App/App/Base.lproj/Main.storyboard';
+  const main = await readFile(storyboard, 'utf8');
+  const defaultBridge = 'customClass="CAPBridgeViewController" customModule="Capacitor"';
+  const boshBridge = 'customClass="BoshBridgeViewController" customModuleProvider="target"';
+  if (!main.includes(boshBridge)) {
+    if (!main.includes(defaultBridge)) throw new Error('Unexpected bridge controller in ' + storyboard);
+    await writeFile(storyboard, main.replace(defaultBridge, boshBridge));
+  }
+
+  // The UIScene template creates its own root controller after loading Main.
+  const sceneDelegate = 'ios/App/App/SceneDelegate.swift';
+  const scene = await readFile(sceneDelegate, 'utf8').catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  if (scene !== null) {
+    const updated = scene.replace(/\bCAPBridgeViewController(?=\s*\()/g, 'BoshBridgeViewController');
+    if (updated !== scene) await writeFile(sceneDelegate, updated);
+  }
+
   const plist = 'ios/App/App/Info.plist';
   const displayName = /(<key>CFBundleDisplayName<\/key>\s*<string>)[^<]*(<\/string>)/;
   const xml = await readFile(plist, 'utf8');

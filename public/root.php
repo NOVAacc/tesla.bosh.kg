@@ -16,6 +16,7 @@ $page = match ($_GET['page'] ?? null) {
   'comments' => 'comments',
   'businesses' => 'businesses',
   'faq' => 'faq',
+  'news' => 'news',
   'donation' => 'donation',
   'users' => 'users',
   'analytics' => 'analytics',
@@ -24,9 +25,46 @@ $page = match ($_GET['page'] ?? null) {
   'shop' => 'shop',
   'orders' => 'orders',
   'push' => 'push',
+  'smart' => 'smart',
   'updates' => 'updates',
   default => 'dashboard',
 };
+if ($allowed && $page === 'news') require __DIR__.'/root-news.php';
+if ($allowed && $page === 'smart') {
+  require_once __DIR__.'/api/root-smart-search.php';
+  $smartSettings = $smartMetrics = $smartActive = [];
+  $smartError = '';
+  $smartEscape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+  $smartPage = max(1,min(100000,(int) ($_GET['p'] ?? 1)));
+  try {
+    $db = ev_db();
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+      ev_csrf($_POST);
+      smart_admin_save($db,$_POST);
+      header('Location: /root?page=smart&saved=1',true,303);
+      exit;
+    }
+  } catch (InvalidArgumentException $error) {
+    $smartError = $error->getMessage();
+  } catch (Throwable $error) {
+    $smartError = 'Не удалось сохранить настройки умного поиска.';
+  }
+  try {
+    $smartSettings = smart_settings($db);
+    $smartCatalog = smart_catalog();
+    [$smartMetrics,$smartPopular] = smart_admin_metrics($db);
+    $smartOffset = ($smartPage-1)*30;
+    $smartActive = $db->query("SELECT s.id,s.criteria,s.expires_at,u.email FROM smart_searches s
+      JOIN users u ON u.id=s.user_id WHERE s.status='waiting' AND s.expires_at>UNIX_TIMESTAMP()
+      ORDER BY s.expires_at LIMIT 31 OFFSET $smartOffset")->fetchAll();
+    $smartMore = count($smartActive)>30;
+    if ($smartMore) array_pop($smartActive);
+  } catch (Throwable $error) {
+    $smartMetrics = [];
+    $smartError = 'Не удалось загрузить данные умного поиска.';
+    error_log('Admin smart search request failed');
+  }
+}
 if ($allowed && $page === 'push') {
   require_once __DIR__.'/api/push-campaigns.php';
   $pushError = '';
@@ -317,7 +355,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Панель управления · Bosh Charge</title>
   <link rel="stylesheet" href="/root.css?v=<?= hash_file('sha256', __DIR__.'/root.css') ?>">
-  <?php if ($allowed && $page === 'faq'): ?>
+  <?php if ($allowed && in_array($page,['faq','smart','news'],true)): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">
   <?php endif; ?>
   <?php if ($allowed && in_array($page,['shop','orders','push'],true)): ?>
@@ -338,21 +376,27 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
       <a href="/root?page=shop"<?= $page === 'shop' ? ' aria-current="page"' : '' ?>>Магазин</a>
       <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
+      <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>>Умный поиск</a>
       <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=orders"<?= $page === 'orders' ? ' aria-current="page"' : '' ?>>Заказы</a>
       <a href="/root?page=wraps"<?= $page === 'wraps' ? ' aria-current="page"' : '' ?>>Скины</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
       <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>>Компании</a>
       <a href="/root?page=comments"<?= $page === 'comments' ? ' aria-current="page"' : '' ?>>Комментарии</a>
+      <a href="/root?page=news"<?= $page === 'news' ? ' aria-current="page"' : '' ?>>Новости</a>
       <a href="/root?page=faq"<?= $page === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
       <a href="/root?page=donation"<?= $page === 'donation' ? ' aria-current="page"' : '' ?>>Поддержка проекта</a>
     </nav>
     <?php if ($page === 'push'): ?>
     <?php require __DIR__.'/root-push-view.php'; ?>
+    <?php elseif ($page === 'smart'): ?>
+    <?php require __DIR__.'/root-smart-view.php'; ?>
     <?php elseif ($page === 'orders'): ?>
     <?php require __DIR__.'/root-orders-view.php'; ?>
     <?php elseif ($page === 'shop'): ?>
     <?php require __DIR__.'/root-shop-view.php'; ?>
+    <?php elseif ($page === 'news'): ?>
+    <?php require __DIR__.'/root-news-view.php'; ?>
     <?php elseif ($page === 'faq'): ?>
     <div class="section-heading"><h2>Вопросы и ответы</h2><a href="/faq">Открыть FAQ</a></div><p class="note">Изменения сохраняются в базе данных и сразу становятся доступны посетителям. Скрытые вопросы видны только здесь.</p>
     <p id="faqStatus" role="status"></p>

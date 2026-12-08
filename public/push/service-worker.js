@@ -7,16 +7,18 @@ self.addEventListener('push', event => {
   if (!payload?.notification || payload.data?.inbox !== 'true') return;
   const { title, body } = payload.notification;
   event.waitUntil(self.registration.showNotification(title, {
-    body, icon: '/icons/icon-192.png'
+    body, data: { smartId: payload.data.smart_id },
+    ...(payload.data.smart_id && { tag: 'smart-' + payload.data.smart_id }), icon: '/icons/icon-192.png'
   }));
 });
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const inbox = '/account.html#notifications';
+  const smartId = String(event.notification.data?.smartId ?? '');
+  const inbox = /^\d+$/.test(smartId) ? '/?smart=' + smartId : '/account.html#notifications';
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const account = windows.find(client => new URL(client.url).pathname === '/account.html');
+    const account = windows.find(client => new URL(client.url).pathname === new URL(inbox, self.location.origin).pathname);
     if (account) {
       const result = await account.navigate(inbox);
       if (result) return result.focus();

@@ -45,40 +45,11 @@ try {
   $claims = ev_apple_verify($tokens['id_token'], $config['APPLE_SERVICES_ID'], $pending['nonce'], $keys['keys']);
   $refresh = $tokens['refresh_token'] ?? '';
   if (!is_string($refresh) || $refresh === '') throw new RuntimeException('Apple refresh token missing');
-  $db = ev_db();
-  $db->beginTransaction();
-  $query = $db->prepare('SELECT user_id FROM user_apple_identities WHERE apple_sub=? FOR UPDATE');
-  $query->execute([$claims['sub']]);
-  $id = $query->fetchColumn();
-  if ($id) {
-    $query = $db->prepare('UPDATE user_apple_identities SET refresh_token=? WHERE user_id=?');
-    $query->execute([ev_apple_encrypt($refresh,$config),$id]);
-  } else {
-    $email = $claims['email'] ?? null;
-    if (!is_string($email) || strlen($email)>254 || !filter_var($email,FILTER_VALIDATE_EMAIL)
-        || !in_array($claims['email_verified']??false,[true,'true'],true)) {
-      $db->rollBack();
-      $finish('invalid_identity');
-    }
-    $email = strtolower($email);
-    $query = $db->prepare('SELECT id FROM users WHERE email=? FOR UPDATE');
-    $query->execute([$email]);
-    if ($query->fetchColumn()) {
-      $db->rollBack();
-      $finish('existing_email');
-    }
-    $query = $db->prepare("INSERT INTO users(email,password_hash,display_name,role,email_verified_at) VALUES(?,?,?,'user',NOW())");
-    $query->execute([$email,password_hash(bin2hex(random_bytes(48)), PASSWORD_DEFAULT),'']);
-    $id = (int)$db->lastInsertId();
-    $query = $db->prepare('INSERT INTO user_apple_identities(user_id,apple_sub,refresh_token) VALUES(?,?,?)');
-    $query->execute([$id,$claims['sub'],ev_apple_encrypt($refresh,$config)]);
-  }
-  $db->commit();
-  ev_sign_in((int)$id);
-  $_SESSION['apple_sign_in'] = true;
+  ev_apple_sign_in($claims, $refresh, $config);
   $finish();
+} catch (DomainException $error) {
+  $finish($error->getMessage());
 } catch (Throwable $error) {
-  if (isset($db) && $db->inTransaction()) $db->rollBack();
   error_log('Apple sign-in failed: '.get_class($error));
   $finish('apple_unavailable');
 }

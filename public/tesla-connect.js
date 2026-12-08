@@ -25,6 +25,9 @@
     const name=String(car.display_name||'Tesla').trim();
     const nameMatch=name.match(/(?:model\s*|tesla\s*)([3ysx])\b/i);
     const chosen=model||(nameMatch?validModel(nameMatch[1]):null);
+    const art=el('teslaVehicleArt');
+    art.hidden=!chosen;
+    if(chosen)art.src='/tesla-model'+chosen.toLowerCase()+'-threequarter.svg';
     el('teslaVehicleName').textContent=chosen?'Tesla Model '+chosen:name;
     el('teslaVehicleState').textContent=stateLabel(car.state);
     el('teslaOnlineDot').classList.toggle('is-online',car.state==='online');

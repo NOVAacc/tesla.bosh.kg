@@ -62,12 +62,12 @@ function ev_push_session_key(): string {
   return hash('sha256', session_id());
 }
 
-function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление', ?string &$failure = null, ?int $expiresAt = null): bool {
+function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh', string $body = 'У вас новое уведомление', ?string &$failure = null, ?int $expiresAt = null, ?string $smartId = null): bool {
   // Keep account and order details inside the authenticated inbox.
   $payload = json_encode([
     'aps'=>['alert'=>['title'=>$title,'body'=>$body], 'sound'=>'default'],
     'inbox'=>true,
-  ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+  ] + ($smartId !== null ? ['smart_id'=>$smartId] : []), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
   $hosts = match ($config['APNS_ENVIRONMENT'] ?? '') {
     'sandbox' => ['api.sandbox.push.apple.com'],
     'production' => ['api.push.apple.com'],
@@ -75,6 +75,7 @@ function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh'
   };
   $headers = ['content-type: application/json','apns-topic: kg.bosh.tesla','apns-push-type: alert',
     'apns-priority: 10','apns-expiration: '.($expiresAt ?? time()+3600)];
+  if ($smartId !== null) $headers[] = 'apns-collapse-id: smart-'.$smartId;
   $tls = [];
   if (!empty($config['APNS_PRIVATE_KEY'])) {
     $headers[] = 'authorization: bearer '.ev_apns_token($config);

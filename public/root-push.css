@@ -1,5 +1,75 @@
-.push-admin .shop-step > p {
-  margin: 8px 0 16px;
+.push-compose,
+.push-history .card {
+  margin-bottom: 0;
+}
+
+.push-compose > p {
+  color: #66666e;
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+
+.push-compose-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.push-compose-grid:has(.push-preview[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.push-count {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.push-preview {
+  min-width: 0;
+  background: #f1f1f3;
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.push-preview h4 {
+  font-size: 13px;
+  margin: 0 0 10px;
+}
+
+.push-preview-message {
+  display: grid;
+  gap: 5px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+
+.push-preview-message span {
+  color: #66666e;
+  font-size: 12px;
+}
+
+.push-preview-message p {
+  font-size: 14px;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.push-compose button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.push-platforms .push-status-queued {
+  color: #704b00;
+  background: #fff3cf;
+}
+
+.push-platforms .push-status-failed {
+  color: #a52e2e;
+  background: #fff0ee;
 }
 
 .push-targets {
@@ -138,6 +208,16 @@
 
 .push-reasons p {
   margin: 6px 0 0;
+}
+
+@media (max-width: 900px) {
+  .push-compose-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .push-preview:not([hidden]) {
+    grid-row: 1;
+  }
 }
 
 @media (max-width: 600px) {

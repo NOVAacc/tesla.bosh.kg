@@ -4,6 +4,7 @@ import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
+import { createHash } from 'node:crypto';
 import { build, pages, assets, leafletAssets } from './build.mjs';
 
 test('mobile packages the map, information pages and their allowlisted dependencies', async () => {
@@ -33,6 +34,16 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     assert.match(account, /developers\.google\.com\/static\/identity\/images\/g-logo\.png/);
     assert.match(account, /id="vehicleList"/);
     assert.match(account, /businessMap\.attributionControl\.setPrefix\(false\)/);
+    for (const [file, native] of [['index.html', page], ['account.html', account]]) {
+      const web = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');
+      for (const extension of ['css', 'js']) {
+        const asset = 'leaflet/leaflet.' + extension;
+        const hash = createHash('sha256').update(await readFile(join(output, asset))).digest('base64');
+        assert.ok(web.includes('leaflet.' + extension + '" integrity="sha256-' + hash + '" crossorigin="anonymous"'));
+        assert.ok(native.includes('/' + asset + '"'));
+      }
+      assert.doesNotMatch(native, /integrity="sha256-/);
+    }
     for (const file of ['faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
       'cookies/index.html', 'support/index.html']) {
       const document = await readFile(join(output, file), 'utf8');

@@ -2,6 +2,8 @@
 declare(strict_types=1);
 require_once __DIR__.'/station-cache.php';
 
+const EV_CONNECTOR_ALERT_DURATION_MINUTES = 15;
+
 const EV_ALERT_CACHE_KEYS = [
     'spark' => 'spark-v4', 'charge24' => 'charge24', 'weway' => 'weway',
     'evion' => 'evion', 'tazatok' => 'tazatok',
@@ -78,8 +80,8 @@ function ev_connector_alert_account(string $method, array $input): never
     $db = ev_db();
     $snapshot = readCache(cachePath(EV_ALERT_CACHE_KEYS[$parts[1]]));
     $ports = ev_alert_observed_at($snapshot) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
-    $devices = ev_alert_devices($db, (int) $user['id'], array_keys(ev_push_platforms_available()));
     if ($method === 'GET') {
+        $devices = ev_alert_devices($db, (int) $user['id'], array_keys(ev_push_platforms_available()));
         $query = $db->prepare('SELECT connector_type FROM connector_alerts WHERE user_id=? AND station_id=? AND expires_at>?');
         $query->execute([$user['id'], $id, time()]);
         $types = [];
@@ -87,7 +89,7 @@ function ev_connector_alert_account(string $method, array $input): never
             $types[] = ['type'=>(string) $type, 'free'=>$port['free'], 'canWatch'=>$port['busy'] && !$port['free']];
         }
         ev_response(200, ['types'=>$types, 'watching'=>$query->fetchAll(PDO::FETCH_COLUMN), 'pushReady'=>(bool) $devices,
-            'csrf'=>$_SESSION['csrf']]);
+            'durationMinutes'=>EV_CONNECTOR_ALERT_DURATION_MINUTES, 'csrf'=>$_SESSION['csrf']]);
     }
 
     ev_csrf($input);
@@ -101,7 +103,6 @@ function ev_connector_alert_account(string $method, array $input): never
         $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND target_key=?')->execute([$user['id'], $key]);
         ev_response(200, ['ok'=>true]);
     }
-    if (!$devices) ev_response(409, ['error'=>'Включите пуш-уведомления в Кабинете.']);
     if (!empty($ports[$type]['free'])) ev_response(409, ['error'=>'Разъём уже свободен.']);
     if (empty($ports[$type]['busy'])) ev_response(409, ['error'=>'Сейчас нет подтверждённых данных о занятости разъёма. Обновите карту.']);
 
@@ -118,8 +119,9 @@ function ev_connector_alert_account(string $method, array $input): never
             ev_response(409, ['error'=>'Достигнут лимит из 20 активных подписок.']);
         }
         if (!$existing) {
+            $expires = $now + 60 * EV_CONNECTOR_ALERT_DURATION_MINUTES;
             $db->prepare('INSERT INTO connector_alerts (user_id,target_key,network,station_id,connector_type,created_at,expires_at)
-                VALUES (?,?,?,?,?,?,?)')->execute([$user['id'], $key, $parts[1], $id, $type, $now, $now + 3600]);
+                VALUES (?,?,?,?,?,?,?)')->execute([$user['id'], $key, $parts[1], $id, $type, $now, $expires]);
         }
         $db->commit();
     } catch (Throwable $error) {

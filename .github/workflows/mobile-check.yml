@@ -34,6 +34,12 @@ jobs:
           php -l public/api/dispatch-push.php
           php -l public/api/dispatch-connector-alerts.php
           php tests/connector-alerts-test.php
+          php -l public/api/smart-search.php
+          php -l public/api/dispatch-smart-search.php
+          php -l public/api/root-smart-search.php
+          php -l public/root-smart-view.php
+          php tests/smart-search-test.php
+          node --check public/smart-search.js
           php -l public/root.php
           php -l public/root-push-view.php
           node --check public/push/service-worker.js
