@@ -552,7 +552,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <script src="/root-businesses.js?v=<?= hash_file('sha256', __DIR__.'/root-businesses.js') ?>" type="module"></script>
     <?php elseif ($page === 'updates'): ?>
     <section class="card"><h2>Обновления приложения</h2>
-    <p>Включайте уведомление после публикации версии в магазине. Оно появится при открытии приложения у пользователей более старой версии; отложить можно на сутки.</p>
+    <p>Включайте уведомление после публикации версии в магазине. Оно появится при открытии приложения у пользователей более старой версии; рекомендованное обновление можно отложить на сутки. Обязательное действует только ниже минимальной версии. Не включайте его до доступности релиза во всех нужных регионах.</p>
     <?php if ($updateError!==''): ?><p role="alert"><?= htmlspecialchars($updateError,ENT_QUOTES,'UTF-8') ?></p><?php elseif(isset($_GET['saved'])): ?><p role="status">Настройки сохранены.</p><?php endif; ?>
     <?php if ($updateSettings!==null): ?>
     <form class="donation-form" method="post" action="/root?page=updates">
@@ -561,12 +561,15 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <fieldset><legend><?= $label ?></legend>
       <label><input type="checkbox" name="<?= $os ?>[enabled]"<?= $item['enabled']?' checked':'' ?>> Показывать уведомление</label>
       <label>Новая версия <input name="<?= $os ?>[version]" maxlength="24" placeholder="1.1.0" value="<?= htmlspecialchars($item['version'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <label>Минимальная поддерживаемая версия <input name="<?= $os ?>[minimum_version]" maxlength="24" placeholder="1.0.0" value="<?= htmlspecialchars($item['minimum_version'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <label>Режим <select name="<?= $os ?>[mode]"><option value="optional"<?= $item['mode']==='optional'?' selected':'' ?>>Рекомендованное</option><option value="required"<?= $item['mode']==='required'?' selected':'' ?>>Обязательное ниже минимальной версии</option></select></label>
       <label>Ссылка на приложение <input type="url" name="<?= $os ?>[url]" maxlength="500" value="<?= htmlspecialchars($item['url'],ENT_QUOTES,'UTF-8') ?>"></label>
       <label>Заголовок <input name="<?= $os ?>[title]" maxlength="80" required value="<?= htmlspecialchars($item['title'],ENT_QUOTES,'UTF-8') ?>"></label>
       <label>Сообщение <textarea name="<?= $os ?>[message]" maxlength="500" required rows="3"><?= htmlspecialchars($item['message'],ENT_QUOTES,'UTF-8') ?></textarea></label>
+      <div class="update-preview" aria-label="Предпросмотр уведомления"><strong data-preview-title></strong><p data-preview-message></p><p data-preview-version></p><span>Обновить</span> <span data-preview-later> · Позже</span></div>
       </fieldset><?php endforeach; ?>
       <button type="submit">Сохранить настройки</button>
-    </form><?php endif; ?></section>
+    </form><script src="/root-updates.js" defer></script><?php endif; ?></section>
     <?php elseif ($page === 'donation'): ?>
     <section class="card">
       <h2>Поддержка проекта</h2>
