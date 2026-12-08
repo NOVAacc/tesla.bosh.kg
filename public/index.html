@@ -422,6 +422,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
 <form method="dialog" class="connector-alert-heading"><h2 id="connectorAlertTitle">Сообщить, когда освободится</h2><button class="station-dismiss" aria-label="Закрыть">×</button></form>
 <p id="connectorAlertStation"></p>
 <p id="connectorAlertStatus" role="status"></p>
+<p id="connectorAlertCountdown" hidden></p>
 <div id="connectorAlertTypes"></div>
 <a id="connectorAlertAccount" href="/account.html" hidden>Открыть Кабинет</a>
 </dialog><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
@@ -833,7 +834,13 @@ document.addEventListener('click',async event=>{
  const site=stations.find(station=>station.id===stationId);
  const status=$('connectorAlertStatus'),types=$('connectorAlertTypes'),account=$('connectorAlertAccount');
  const stop=new AbortController();
- connectorAlertDialog.addEventListener('close',()=>stop.abort(),{once:true});
+ const countdown=$('connectorAlertCountdown');
+ let timer;
+ countdown.hidden=true;
+ connectorAlertDialog.addEventListener('close',()=>{
+  stop.abort();
+  clearInterval(timer);
+ },{once:true});
  $('connectorAlertStation').textContent=site?.address||site?.name||'';
  types.replaceChildren();
  account.hidden=true;
@@ -861,6 +868,25 @@ document.addEventListener('click',async event=>{
   account.hidden=!needsPushSetup;
   status.textContent=needsPushSetup?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
    `Подписка действует ${duration} мин. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.`;
+  clearInterval(timer);
+  const current=data.active?.[0];
+  countdown.hidden=!current;
+  if(current){
+   const currentStation=stations.find(station=>station.id===current.stationId);
+   const currentLabel=currentStation?.name||currentStation?.address||'Другая станция';
+   const deadline=Date.now()+Math.max(0,current.expiresAt-(data.serverTime??Math.floor(Date.now()/1000)))*1000;
+   const tick=()=>{
+    const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+    const digits=value=>String(value).padStart(2,'0');
+    countdown.textContent='Ожидание · '+currentLabel+' · '+current.type+' · '+digits(Math.floor(seconds/60))+':'+digits(seconds%60);
+    if(!seconds){
+     clearInterval(timer);
+     load().catch(error=>{if(!stop.signal.aborted)status.textContent=error.message;});
+    }
+   };
+   timer=setInterval(tick,1000);
+   tick();
+  }
   const options=new Map(data.types.map(port=>[port.type,port]));
   for(const type of data.watching)if(!options.has(type))options.set(type,{type});
   types.replaceChildren();
@@ -873,7 +899,8 @@ document.addEventListener('click',async event=>{
    button.type='button';
    button.className='chip';
    const needsPush=!watching&&port.canWatch&&needsPushSetup;
-   button.textContent=watching?'Отменить':port.free?'Уже свободен':needsPush?'Включить push':port.canWatch?'Уведомить':'Недоступно';
+   const replace=current&&!watching&&data.active.length===(data.maxActive??1)&&port.canWatch;
+   button.textContent=replace&&!needsPush?'Заменить':watching?'Отменить':port.free?'Уже свободен':needsPush?'Включить push':port.canWatch?'Уведомить':'Недоступно';
    button.setAttribute('aria-label',button.textContent+' · '+port.type);
    button.disabled=!watching&&!port.canWatch;
    button.onclick=async()=>{
@@ -881,13 +908,14 @@ document.addEventListener('click',async event=>{
      account.click();
      return;
     }
+    if(replace&&!window.confirm('Отменить текущее ожидание и начать новое на '+duration+' мин.?'))return;
     const buttons=[...types.querySelectorAll('button:not(:disabled)')];
     buttons.forEach(control=>{control.disabled=true});
     status.textContent=watching?'Отменяем подписку…':'Включаем уведомление…';
     try{
      const result=await platform.fetchData(connectorAlertUrl,{
       method:'POST',headers:{'Content-Type':'application/json'},signal:stop.signal,
-      body:JSON.stringify({csrf:data.csrf,stationId,type:port.type,watch:!watching})
+      body:JSON.stringify({csrf:data.csrf,stationId,type:port.type,watch:!watching,replaceId:replace?current.id:null})
      });
      stop.signal.throwIfAborted();
      if(!result.ok)throw Error((await result.json()).error||'Не удалось сохранить подписку.');

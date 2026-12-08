@@ -2,7 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/station-cache.php';
 
-const EV_CONNECTOR_ALERT_DURATION_MINUTES = 15;
+const EV_CONNECTOR_ALERT_FREE_PLAN = ['maxActive' => 1, 'durationMinutes' => 15];
 
 const EV_ALERT_CACHE_KEYS = [
     'spark' => 'spark-v4', 'charge24' => 'charge24', 'weway' => 'weway',
@@ -82,14 +82,21 @@ function ev_connector_alert_account(string $method, array $input): never
     $ports = ev_alert_observed_at($snapshot) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
     if ($method === 'GET') {
         $devices = ev_alert_devices($db, (int) $user['id'], array_keys(ev_push_platforms_available()));
-        $query = $db->prepare('SELECT connector_type FROM connector_alerts WHERE user_id=? AND station_id=? AND expires_at>?');
-        $query->execute([$user['id'], $id, time()]);
+        $query = $db->prepare('SELECT id, station_id, connector_type, expires_at FROM connector_alerts
+            WHERE user_id=? AND expires_at>? ORDER BY created_at DESC, id DESC');
+        $now = time();
+        $query->execute([$user['id'], $now]);
+        $active = array_map(static fn(array $alert): array => [
+            'id'=>(string) $alert['id'], 'stationId'=>$alert['station_id'],
+            'type'=>$alert['connector_type'], 'expiresAt'=>(int) $alert['expires_at'],
+        ], $query->fetchAll(PDO::FETCH_ASSOC));
+        $watching = array_column(array_filter($active, static fn(array $alert): bool => $alert['stationId'] === $id), 'type');
         $types = [];
         foreach ($ports as $type => $port) {
             $types[] = ['type'=>(string) $type, 'free'=>$port['free'], 'canWatch'=>$port['busy'] && !$port['free']];
         }
-        ev_response(200, ['types'=>$types, 'watching'=>$query->fetchAll(PDO::FETCH_COLUMN), 'pushReady'=>(bool) $devices,
-            'durationMinutes'=>EV_CONNECTOR_ALERT_DURATION_MINUTES, 'csrf'=>$_SESSION['csrf']]);
+        ev_response(200, ['types'=>$types, 'watching'=>$watching, 'active'=>$active, 'serverTime'=>$now, 'pushReady'=>(bool) $devices,
+            'durationMinutes'=>EV_CONNECTOR_ALERT_FREE_PLAN['durationMinutes'], 'maxActive'=>EV_CONNECTOR_ALERT_FREE_PLAN['maxActive'], 'csrf'=>$_SESSION['csrf']]);
     }
 
     ev_csrf($input);
@@ -97,6 +104,10 @@ function ev_connector_alert_account(string $method, array $input): never
     $watch = $input['watch'] ?? null;
     if (!is_string($type) || !preg_match('/\A[^\p{Cc}]{1,120}\z/u', $type) || !is_bool($watch)) {
         ev_response(400, ['error'=>'Выберите тип разъёма.']);
+    }
+    $replaceId = $input['replaceId'] ?? null;
+    if ($replaceId !== null && (!is_string($replaceId) || !ctype_digit($replaceId))) {
+        ev_response(400, ['error'=>'Некорректная подписка.']);
     }
     $key = hash('sha256', $id."\0".$type, true);
     if (!$watch) {
@@ -111,15 +122,28 @@ function ev_connector_alert_account(string $method, array $input): never
         $db->prepare('SELECT id FROM users WHERE id=? FOR UPDATE')->execute([$user['id']]);
         $now = time();
         $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND expires_at<=?')->execute([$user['id'], $now]);
-        $query = $db->prepare('SELECT COUNT(*), COALESCE(MAX(target_key=?),0) FROM connector_alerts WHERE user_id=?');
-        $query->execute([$key, $user['id']]);
-        [$count, $existing] = $query->fetch(PDO::FETCH_NUM);
-        if (!$existing && $count >= 20) {
-            $db->rollBack();
-            ev_response(409, ['error'=>'Достигнут лимит из 20 активных подписок.']);
+        $query = $db->prepare('SELECT id, target_key, expires_at FROM connector_alerts WHERE user_id=? FOR UPDATE');
+        $query->execute([$user['id']]);
+        $active = $query->fetchAll(PDO::FETCH_ASSOC);
+        $existing = null;
+        foreach ($active as $alert) {
+            if ($alert['target_key'] === $key) $existing = $alert;
         }
-        if (!$existing) {
-            $expires = $now + 60 * EV_CONNECTOR_ALERT_DURATION_MINUTES;
+        if ($existing) {
+            $expires = (int) $existing['expires_at'];
+        } else {
+            $remaining = $active;
+            if ($replaceId !== null) {
+                $remaining = array_filter($active, static fn(array $alert): bool => (string) $alert['id'] !== $replaceId);
+            }
+            if (count($remaining) >= EV_CONNECTOR_ALERT_FREE_PLAN['maxActive']) {
+                $db->rollBack();
+                ev_response(409, ['error'=>'У вас уже есть активное ожидание. Обновите окно, чтобы его заменить.']);
+            }
+            if (count($remaining) !== count($active)) {
+                $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND id=?')->execute([$user['id'], $replaceId]);
+            }
+            $expires = $now + 60 * EV_CONNECTOR_ALERT_FREE_PLAN['durationMinutes'];
             $db->prepare('INSERT INTO connector_alerts (user_id,target_key,network,station_id,connector_type,created_at,expires_at)
                 VALUES (?,?,?,?,?,?,?)')->execute([$user['id'], $key, $parts[1], $id, $type, $now, $expires]);
         }
@@ -128,5 +152,5 @@ function ev_connector_alert_account(string $method, array $input): never
         $db->rollBack();
         throw $error;
     }
-    ev_response(200, ['ok'=>true]);
+    ev_response(200, ['ok'=>true, 'expiresAt'=>$expires]);
 }
