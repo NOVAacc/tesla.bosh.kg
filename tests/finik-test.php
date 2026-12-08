@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__.'/../public/api/finik-storage.php';
+
+function check(bool $result, string $case): void {
+  if (!$result) throw new RuntimeException('Finik test failed: '.$case);
+}
+
+$id = finik_uuid();
+check(finik_uuid_valid($id), 'UUID');
+check(finik_minor(1.25) === 125 && finik_minor(1.255) === null && finik_minor('1') === null, 'minor units');
+check(finik_checkout_url('https://qr.finik/test?id=123'), 'Finik hosted page');
+foreach (['https://qr.finik.evil/test', 'https://qr.finik@evil/test', "https://qr.finik/a\nb", 'http://qr.finik/test'] as $url) {
+  check(!finik_checkout_url($url), 'unsafe checkout URL');
+}
+
+$hostname = 'bosh.example';
+$headers = ['Host' => $hostname, 'x-api-timestamp' => '123', 'Content-Type' => 'application/json'];
+$body = json_decode('{"status":"SUCCESS","fields":{"paymentId":"example","amount":1},"amount":1.0}');
+$expected = "post\n/api/finik-webhook.php\nhost:bosh.example&x-api-timestamp:123\n"
+  .'{"amount":1,"fields":{"paymentId":"example","amount":1},"status":"SUCCESS"}';
+check(finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body) === $expected, 'canonical request and nested field order');
+$key = openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048]);
+check($key !== false && openssl_sign($expected, $signature, $key, OPENSSL_ALGO_SHA256), 'RSA fixture');
+$publicKeyFile = tempnam(sys_get_temp_dir(), 'finik-test-');
+try {
+  file_put_contents($publicKeyFile, openssl_pkey_get_details($key)['key']);
+  $config = ['origin' => 'https://'.$hostname, 'webhook_key_path' => $publicKeyFile, 'account_id' => finik_uuid()];
+  $headers['signature'] = base64_encode($signature);
+  check(finik_verified_webhook($config, $headers, json_encode($body)) instanceof stdClass, 'valid signature');
+  $body->amount = 2;
+  check(finik_verified_webhook($config, $headers, json_encode($body)) === null, 'tampered amount');
+  $headers['Host'] = 'other.example';
+  check(finik_verified_webhook($config, $headers, json_encode($body)) === null, 'incorrect host');
+} finally {
+  unlink($publicKeyFile);
+}
+
+$dsn = getenv('FINIK_TEST_DSN');
+if ($dsn) {
+  // Use a fresh test database. The test creates the Finik tables and writes synthetic payments.
+  $db = new PDO($dsn, 'root', (string)getenv('FINIK_TEST_DB_PASSWORD'), [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+  ]);
+  $db->exec(file_get_contents(__DIR__.'/../database/027_finik_payments.sql'));
+  $secondId = finik_uuid();
+  $insert = $db->prepare("INSERT INTO finik_payments
+    (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
+    VALUES (?,1,'beta','test','test','Test',100,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)");
+  foreach ([$id, $secondId] as $rowId) $insert->execute([$rowId, $config['account_id']]);
+  $body = (object)[
+    'id' => 'operation-'.$id,
+    'fields' => (object)['paymentId' => $id],
+    'status' => 'SUCCEEDED',
+    'amount' => 2,
+    'data' => (object)['accountId' => $config['account_id']],
+  ];
+  check(finik_confirm($db, $body, $config) === 422, 'amount mismatch');
+  check(finik_payment($db, $id)['status'] === 'creating', 'invalid webhook leaves status unchanged');
+  $body->amount = 1;
+  check(finik_confirm($db, $body, $config) === 200, 'payment confirmed');
+  check(finik_confirm($db, $body, $config) === 200, 'webhook replay acknowledged');
+  $body->fields->paymentId = $secondId;
+  check(finik_confirm($db, $body, $config) === 409, 'operation cannot pay two orders');
+  check(finik_payment($db, $secondId)['status'] === 'creating', 'conflicting operation leaves order unpaid');
+  $count = $db->prepare("SELECT COUNT(*) FROM finik_payment_events WHERE payment_id=? AND event_name='payment_confirmed'");
+  $count->execute([$id]);
+  check((int)$count->fetchColumn() === 1, 'exactly one confirmation event');
+  echo "Finik database checks passed\n";
+}
+echo "Finik protocol checks passed\n";
