@@ -377,7 +377,10 @@ try {
       VALUES(?,?,?,?,?,?,?,?,?,'pending')");
     $query->execute([$u['id'],$cat,$fields['name'],$fields['description'],$fields['phone'] ?: null,$fields['whatsapp'] ?: null,
       $fields['address'],$lat,$lng]);
-    ev_response(201,['id'=>(int)$db->lastInsertId(),'status'=>'pending']);
+    $id = (int)$db->lastInsertId();
+    require_once __DIR__.'/business-application-mail.php';
+    ev_notify_business_application($id, $fields['name']);
+    ev_response(201,['id'=>$id,'status'=>'pending']);
   }
   ev_response(404,['error'=>'unknown_action']);
 } catch (PDOException $e) {
