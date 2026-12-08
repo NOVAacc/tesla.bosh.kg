@@ -20,6 +20,7 @@
   "dependencies": {
     "@capacitor/android": "8.6.3",
     "@capacitor/core": "8.6.3",
+    "@capacitor/geolocation": "8.2.6",
     "@capacitor/ios": "8.6.3",
     "@capacitor/push-notifications": "8.0.0",
     "leaflet": "1.9.4"

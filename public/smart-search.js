@@ -159,8 +159,8 @@
     function locate() {
       return new Promise((resolve,reject) => {
         const error = new Error('Не удалось определить местоположение. Разрешите доступ к геолокации и повторите попытку.');
-        if (!navigator.geolocation) { reject(error); return; }
-        navigator.geolocation.getCurrentPosition(position => resolve({lat:position.coords.latitude,lng:position.coords.longitude}),
+        if (!window.TeslaMapPlatform.geolocation) { reject(error); return; }
+        window.TeslaMapPlatform.geolocation.getCurrentPosition(position => resolve({lat:position.coords.latitude,lng:position.coords.longitude}),
           () => reject(error),{timeout:12000,maximumAge:0,enableHighAccuracy:true});
       });
     }
@@ -170,7 +170,7 @@
       for (const layer of [circle,line,point,highlight]) layer?.remove();
       circle = line = point = highlight = null;
       for (const item of markers().values()) item.setOpacity(1);
-      if (watch !== undefined) navigator.geolocation.clearWatch(watch);
+      watch?.();
       watch = undefined;
     }
 
@@ -204,10 +204,10 @@
       if (result) {
         drawResultLine();
         redraw();
-        if (navigator.geolocation) watch = navigator.geolocation.watchPosition(position => {
+        watch = window.TeslaMapPlatform.watchLocation(position => {
           gps = {lat:position.coords.latitude,lng:position.coords.longitude};
           drawResultLine();
-        },() => {},{maximumAge:10000});
+        },{maximumAge:10000});
       } else if (active) {
         const coords = [active.coords.lat,active.coords.lng];
         circle = L.circle(coords,{radius:active.criteria.radius*1000,color:'#159755',fillOpacity:0.11,weight:2,interactive:false}).addTo(map);

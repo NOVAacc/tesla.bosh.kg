@@ -74,10 +74,10 @@ if (platform === 'ios') {
       ['<key>CFBundleDisplayName</key>', '\t<key>CFBundleDisplayName</key>\n\t<string>Bosh Charge</string>']
     ]);
   }
-  await insertMissing(plist, '</dict>\n</plist>', [
-    ['<key>NSLocationWhenInUseUsageDescription</key>',
-      '\t<key>NSLocationWhenInUseUsageDescription</key>\n\t<string>' + locationPurpose + '</string>']
-  ]);
+  const locationKeys = ['NSLocationWhenInUseUsageDescription', 'NSLocationAlwaysAndWhenInUseUsageDescription'];
+  await insertMissing(plist, '</dict>\n</plist>', locationKeys.map(key => [
+    '<key>' + key + '</key>', '\t<key>' + key + '</key>\n\t<string>' + locationPurpose + '</string>'
+  ]));
   const currentPlist = await readFile(plist, 'utf8');
   const updatedPurpose = currentPlist.replace(/(<key>NSLocationWhenInUseUsageDescription<\/key>\s*<string>)[^<]*(<\/string>)/, (_, start, end) => start + locationPurpose + end);
   if (updatedPurpose !== currentPlist) await writeFile(plist, updatedPurpose);

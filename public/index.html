@@ -344,7 +344,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=6"><script src="/map-platform.js?v=5"></script><script src="/smart-search.js?v=5"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=6"><script src="/map-platform.js?v=6"></script><script src="/smart-search.js?v=6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/shop">Магазин</a><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
@@ -1049,9 +1049,10 @@ function nearbySortedStations(){
  return entries;
 }
 function requestLocation(center){
- if(!navigator.geolocation){locationState='unsupported';renderStationList();return}
+ if(locationState==='loading')return;
+ if(!platform.geolocation){locationState='unsupported';renderStationList();return}
  locationState='loading';renderStationList();
- navigator.geolocation.getCurrentPosition(position=>{
+ platform.geolocation.getCurrentPosition(position=>{
    userCoords={lat:position.coords.latitude,lng:position.coords.longitude};
    locationState='ready';renderStationList();
     if(!userPositionMarker)userPositionMarker=L.circleMarker([userCoords.lat,userCoords.lng],{radius:9,color:'#fff',fillColor:'#398dff',fillOpacity:1,weight:3}).addTo(map);else userPositionMarker.setLatLng([userCoords.lat,userCoords.lng]);
@@ -1357,6 +1358,7 @@ $('applyFilters').addEventListener('click',closeSheet);
 $('filterSearch').addEventListener('click',()=>openSheet('search'));
 $('mobileReset').addEventListener('click',()=>$('reset').click());
 $('mobileRefresh').addEventListener('click',()=>refresh());
+window.addEventListener('bosh:location-granted',()=>requestLocation());
 $('mapGps').addEventListener('click',()=>requestLocation(true));
 $('mapLoadingRetry').addEventListener('click',()=>refresh());
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open&&!connectorAlertDialog.open){if(activeSheet)closeSheet();else closeStationPanel()}});
