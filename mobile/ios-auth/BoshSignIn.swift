@@ -5,6 +5,7 @@ final class BoshBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(BoshSignInPlugin())
+        bridge?.registerPluginInstance(BoshConnectorActivityPlugin())
     }
 }
 

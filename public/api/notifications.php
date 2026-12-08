@@ -68,14 +68,18 @@ function ev_send_ios_push(array $config, string $token, string $title = 'T.Bosh'
     'aps'=>['alert'=>['title'=>$title,'body'=>$body], 'sound'=>'default'],
     'inbox'=>true,
   ] + ($smartId !== null ? ['smart_id'=>$smartId] : []), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+  $headers = ['content-type: application/json','apns-topic: kg.bosh.tesla','apns-push-type: alert',
+    'apns-priority: 10','apns-expiration: '.($expiresAt ?? time()+3600)];
+  if ($smartId !== null) $headers[] = 'apns-collapse-id: smart-'.$smartId;
+  return ev_send_apns_payload($config, $token, $payload, $headers, $failure);
+}
+
+function ev_send_apns_payload(array $config, string $token, string $payload, array $headers, ?string &$failure = null): bool {
   $hosts = match ($config['APNS_ENVIRONMENT'] ?? '') {
     'sandbox' => ['api.sandbox.push.apple.com'],
     'production' => ['api.push.apple.com'],
     default => ['api.push.apple.com','api.sandbox.push.apple.com'],
   };
-  $headers = ['content-type: application/json','apns-topic: kg.bosh.tesla','apns-push-type: alert',
-    'apns-priority: 10','apns-expiration: '.($expiresAt ?? time()+3600)];
-  if ($smartId !== null) $headers[] = 'apns-collapse-id: smart-'.$smartId;
   $tls = [];
   if (!empty($config['APNS_PRIVATE_KEY'])) {
     $headers[] = 'authorization: bearer '.ev_apns_token($config);

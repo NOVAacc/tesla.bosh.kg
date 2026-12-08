@@ -52,3 +52,21 @@ jobs:
           php -l public/api/drive.php
           php tests/apple-auth-test.php
         working-directory: .
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run ios:add -- --packagemanager SPM
+      - run: npm run ios:sync
+      - run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

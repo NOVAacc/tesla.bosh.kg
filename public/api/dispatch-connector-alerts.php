@@ -33,6 +33,7 @@ function ev_queue_connector_alert(PDO $db, array $alert, string $stationName, ar
                     $delivery->execute([$campaign, $platform, $token, $alert['user_id']]);
                 }
             }
+            ev_finish_connector_activity($db, (string) $alert['id'], 'free');
             $db->prepare('DELETE FROM connector_alerts WHERE id=?')->execute([$alert['id']]);
         }
         $db->commit();
@@ -42,9 +43,38 @@ function ev_queue_connector_alert(PDO $db, array $alert, string $stationName, ar
     }
 }
 
+function ev_dispatch_connector_activities(PDO $db, string $network): void
+{
+    $now = time();
+    $db->prepare('DELETE FROM connector_live_activities WHERE network=? AND end_at<=?')
+        ->execute([$network, $now - 300]);
+    $config = ev_push_config();
+    if (!$config || empty($config['APNS_PRIVATE_KEY'])) return;
+    $query = $db->prepare('SELECT * FROM connector_live_activities WHERE network=? AND end_at<=? ORDER BY end_at LIMIT 8');
+    $query->execute([$network, $now]);
+    foreach ($query->fetchAll(PDO::FETCH_ASSOC) as $activity) {
+        $outcome = $activity['outcome'];
+        $payload = json_encode(['aps'=>[
+            'timestamp'=>$now, 'event'=>'end',
+            'dismissal-date'=>$outcome === 'free' ? $now + 120 : $now,
+            'content-state'=>['startedAt'=>(int) $activity['started_at'], 'expiresAt'=>(int) $activity['expires_at'],
+                'outcome'=>$outcome],
+        ]], JSON_THROW_ON_ERROR);
+        $failure = null;
+        if (ev_send_apns_payload($config, $activity['token'], $payload, [
+            'content-type: application/json', 'apns-topic: kg.bosh.tesla.push-type.liveactivity',
+            'apns-push-type: liveactivity', 'apns-priority: 10', 'apns-expiration: '.($now + 120),
+        ], $failure) || preg_match('/ (Unregistered|BadDeviceToken)$/', $failure ?? '')) {
+            $db->prepare('DELETE FROM connector_live_activities WHERE token=? AND end_at=?')
+                ->execute([$activity['token'], $activity['end_at']]);
+        }
+    }
+}
+
 $db = ev_db();
 if (in_array('--check', $argv, true)) {
     $db->query('SELECT 1 FROM connector_alerts LIMIT 0');
+    $db->query('SELECT 1 FROM connector_live_activities LIMIT 0');
     $db->query('SELECT station_id FROM user_notifications LIMIT 0');
     $db->query('SELECT expires_at FROM push_campaigns LIMIT 0');
     exit;
@@ -91,5 +121,9 @@ try {
         }
     }
 } finally {
-    $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$key]);
+    try {
+        ev_dispatch_connector_activities($db, $network);
+    } finally {
+        $db->prepare('SELECT RELEASE_LOCK(?)')->execute([$key]);
+    }
 }

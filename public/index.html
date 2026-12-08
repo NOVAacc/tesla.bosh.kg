@@ -824,6 +824,36 @@ document.addEventListener('click',async event=>{
 });
 const connectorAlertDialog=$('connectorAlertDialog');
 const connectorAlertUrl='/api/account.php?action=connector_alerts';
+const connectorActivity=window.Capacitor?.getPlatform?.()==='ios'&&
+ window.Capacitor.isPluginAvailable?.('BoshConnectorActivity')?window.Capacitor.Plugins.BoshConnectorActivity:null;
+let connectorActivityCsrf,connectorActivityQueue=Promise.resolve();
+function syncConnectorActivity(data){
+ if(!connectorActivity)return;
+ connectorActivityCsrf=data.csrf;
+ const active=data.active?.[0];
+ const station=active&&stations.find(site=>site.id===active.stationId);
+ const payload=active?{...active,station:station?.name||station?.address||'Зарядная станция',
+  expiresAt:Math.floor(Date.now()/1000)+active.expiresAt-data.serverTime}:{};
+ connectorActivityQueue=connectorActivityQueue.then(()=>connectorActivity.sync(payload)).catch(console.warn);
+}
+async function refreshConnectorActivity(){
+ const response=await platform.fetchData(connectorAlertUrl,{cache:'no-store'});
+ if(response.ok)syncConnectorActivity(await response.json());
+ if(response.status===401)syncConnectorActivity({});
+}
+if(connectorActivity){
+ connectorActivity.addListener('pushToken',async ({id,token})=>{
+  if(!connectorActivityCsrf)return;
+  try{
+   const response=await platform.fetchData(connectorAlertUrl,{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({csrf:connectorActivityCsrf,alertId:id,activityToken:token})
+   });
+   if(response.status===409)await refreshConnectorActivity();
+  }catch(error){console.warn(error);}
+ }).catch(console.warn);
+}
+
 function connectorAlertButton(site){
  return `<button type="button" class="chip station-alert-button" data-connector-alert="${esc(site.id)}" aria-haspopup="dialog"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Сообщить, когда освободится</span></button>`;
 }
@@ -861,6 +891,7 @@ document.addEventListener('click',async event=>{
   if(!response.ok)throw Error('Не удалось загрузить подписки. Откройте окно ещё раз.');
   const data=await response.json();
   stop.signal.throwIfAborted();
+  syncConnectorActivity(data);
   account.href='/account.html#notifications';
   account.textContent='Открыть уведомления в Кабинете';
   const needsPushSetup=platform.native&&!data.pushReady;
@@ -1549,6 +1580,12 @@ function openConnectorNotification(){
  setTimeout(()=>{map.invalidateSize();map.setView([site.lat,site.lng],Math.max(map.getZoom(),15));},100);
 }
 const initialStations = refresh().then(function(){window.evRestoreDriveNavigation?.();openConnectorNotification()});
+if(connectorActivity){
+ Promise.allSettled([initialStations,nativeSessionReady]).then(refreshConnectorActivity).catch(console.warn);
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden)void refreshConnectorActivity().catch(console.warn);
+ });
+}
 smartSearch = window.setupSmartSearch?.({
  map, platform, distance: distanceKm, markers: () => visibleMarkers,
  stationById: id => stations.find(site => site.id === id),

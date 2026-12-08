@@ -1,6 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { configureIosAppIcon } from './ios-app-icon.mjs';
 
+import { configureIosLiveActivity } from './configure-ios-live-activity.mjs';
+
 const platform = process.env.CAPACITOR_PLATFORM_NAME;
 const locationPurpose = 'Bosh Charge использует местоположение для поиска ближайших зарядных станций.';
 const androidPermissions = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'];
@@ -15,6 +17,7 @@ async function insertMissing(file, closingTag, entries) {
 
 if (platform === 'ios') {
   await configureIosAppIcon();
+  await configureIosLiveActivity();
 
   const delegate = 'ios/App/App/AppDelegate.swift';
   let swift = await readFile(delegate, 'utf8');
@@ -32,9 +35,16 @@ if (platform === 'ios') {
     }
 `);
   }
+  if (!swift.includes('BoshConnectorActivityPlugin.handle(url)')) {
+    swift = swift.replace(/(func application\([^)]*open url: URL[^)]*\)\s*->\s*Bool\s*\{)/,
+      '$1\n        if BoshConnectorActivityPlugin.handle(url) { return true }');
+  }
   const signIn = await readFile(new URL('./ios-auth/BoshSignIn.swift', import.meta.url), 'utf8');
   const signInBlock = /\n*\/\/ BEGIN BOSH SIGN IN[\s\S]*?\/\/ END BOSH SIGN IN\s*$/;
-  await writeFile(delegate, swift.replace(signInBlock, '').trimEnd() + '\n\n' + signIn);
+  const activity = await readFile(new URL('./ios-live-activity/BoshConnectorActivity.swift', import.meta.url), 'utf8');
+  const activityBlock = /\n*\/\/ BEGIN BOSH CONNECTOR ACTIVITY[\s\S]*?\/\/ END BOSH CONNECTOR ACTIVITY/g;
+  await writeFile(delegate, swift.replace(signInBlock, '').replace(activityBlock, '').trimEnd() +
+    '\n\n' + activity.trimEnd() + '\n\n' + signIn);
 
   const storyboard = 'ios/App/App/Base.lproj/Main.storyboard';
   const main = await readFile(storyboard, 'utf8');
@@ -52,7 +62,11 @@ if (platform === 'ios') {
     return null;
   });
   if (scene !== null) {
-    const updated = scene.replace(/\bCAPBridgeViewController(?=\s*\()/g, 'BoshBridgeViewController');
+    let updated = scene.replace(/\bCAPBridgeViewController(?=\s*\()/g, 'BoshBridgeViewController');
+    if (!updated.includes('BoshConnectorActivityPlugin.handle')) {
+      updated = updated.replace(/(SceneDelegateProxy\.shared\.scene\(scene, willConnectTo: session, options: connectionOptions\))/, '$1\n        BoshConnectorActivityPlugin.handle(connectionOptions.urlContexts)');
+      updated = updated.replace(/(SceneDelegateProxy\.shared\.scene\(scene, openURLContexts: URLContexts\))/, '$1\n        BoshConnectorActivityPlugin.handle(URLContexts)');
+    }
     if (updated !== scene) await writeFile(sceneDelegate, updated);
   }
 
