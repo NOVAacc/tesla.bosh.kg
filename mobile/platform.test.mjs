@@ -5,10 +5,12 @@ import { runInNewContext } from 'node:vm';
 
 const source = await readFile(new URL('../public/map-platform.js', import.meta.url), 'utf8');
 
-function platform(request, os='android') {
+function platform(request, os='android', geolocation, nativeLocation) {
   const calls = [];
   const window = request ? {
-    Capacitor: { isNativePlatform: () => true, getPlatform: () => os, Plugins: { CapacitorHttp: { request } } }
+    Capacitor: { isNativePlatform: () => true, getPlatform: () => os,
+      isPluginAvailable: name => name === 'Geolocation' && Boolean(nativeLocation),
+      Plugins: { CapacitorHttp: { request }, Geolocation: nativeLocation } }
   } : {};
   const listeners = {};
   const document = {
@@ -24,7 +26,7 @@ function platform(request, os='android') {
     assign: url => calls.push(url)
   };
   const fetch = (...args) => calls.push(args);
-  runInNewContext(source, { window, document, location, fetch, URL });
+  runInNewContext(source, { window, document, location, fetch, URL, navigator: { geolocation } });
   return { ...window.TeslaMapPlatform, calls, listeners };
 }
 
@@ -134,4 +136,51 @@ test('iOS and Android can read news pages through the native transport', async (
     assert.equal((await response.json()).has_more, false);
     await assert.rejects(native.fetchData('/api/news.php', { method: 'POST' }), /Unsupported/);
   }
+});
+
+test('iOS gets the current position from the native plugin only', async () => {
+  const browser = { getCurrentPosition() { assert.fail('iOS called WebView geolocation'); } };
+  const position = { coords: { latitude: 42.87, longitude: 74.59 } };
+  const native = {
+    getCurrentPosition: async ({ timeout }) => {
+      assert.equal(timeout, 12000);
+      return position;
+    }
+  };
+  const ios = platform(() => {}, 'ios', browser, native);
+  assert.equal(await new Promise((resolve, reject) => {
+    ios.geolocation.getCurrentPosition(resolve, reject, { timeout: 12000 });
+  }), position);
+  assert.equal(platform(() => {}, 'ios', browser).geolocation, null);
+  assert.equal(platform(() => {}, 'android', browser).geolocation, browser);
+  assert.equal(platform(undefined, undefined, browser).geolocation, browser);
+});
+
+test('iOS never asks for permission via a passive watch and clears an active native watch', async () => {
+  let permission = 'prompt';
+  let callback;
+  let cleared;
+  const native = {
+    checkPermissions: async () => ({ location: permission }),
+    watchPosition: async (_, update) => {
+      callback = update;
+      return 'watch-1';
+    },
+    clearWatch: async ({ id }) => { cleared = id; }
+  };
+  const ios = platform(() => {}, 'ios', undefined, native);
+  let updates = 0;
+  ios.watchLocation(() => { updates++; }, {});
+  await new Promise(setImmediate);
+  assert.equal(callback, undefined);
+
+  permission = 'granted';
+  const stop = ios.watchLocation(() => { updates++; }, {});
+  await new Promise(setImmediate);
+  callback({ coords: {} });
+  stop();
+  callback({ coords: {} });
+  await new Promise(setImmediate);
+  assert.equal(updates, 1);
+  assert.equal(cleared, 'watch-1');
 });

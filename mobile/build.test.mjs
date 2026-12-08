@@ -15,11 +15,11 @@ test('mobile packages the map, information pages and their allowlisted dependenc
       .filter(entry => entry.isFile())
       .map(entry => join(entry.parentPath.slice(output.length), entry.name).replace(/^\//, ''));
     assert.deepEqual(files.sort(), [
-      ...pages, ...assets, ...leafletAssets.map(file => 'leaflet/' + file)
+      ...pages, ...assets, 'ios-first-launch.js', ...leafletAssets.map(file => 'leaflet/' + file)
     ].sort());
 
     const page = await readFile(join(output, 'index.html'), 'utf8');
-    for (const id of ['map', 'stationPanel', 'filterSheet', 'stationListView', 'mapLayers']) {
+    for (const id of ['map', 'stationPanel', 'filterSheet', 'stationListView', 'mapLayers', 'iosPermissions']) {
       assert.ok(page.includes('id="' + id + '"'), id);
     }
     assert.match(page, /map\.attributionControl\.setPrefix\(false\)/);

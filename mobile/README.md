@@ -11,7 +11,7 @@ From the repository root:
 
 Xcode 27 requires an iOS project with the UIScene lifecycle. The pinned Capacitor 8.5 template creates it. If you generated `ios/` with an older template, back up your project before regenerating it with `npm run ios:add`, or migrate an existing customized project using the [Capacitor 8.5 instructions](https://capacitorjs.com/docs/v8/updating/8-5). Run `npm run ios:sync` afterward.
 
-Sync adds foreground location permissions to the generated native projects. The map asks for location when you use the location button or request distance sorting.
+On first launch, iOS offers separate controls for location while using the app and push notifications. Verify the native dialogs on a fresh installation and confirm that Continue dismisses the setup across launches. The map and Smart Search use the native location API on iOS. If setup is skipped, the location button and Smart Search can still request access.
 
 To sign in, open **Кабинет → Продолжить с Google**. On iOS, confirm the displayed code in the system sign-in sheet. Bosh Charge reopens the signed-in cabinet when approval completes. On Android, confirm the code in the browser and return to the app. The in-app session supports station favorites, account filter preferences, compatible connectors and sending routes to Tesla. The app includes the shared garage, account preferences and Tesla dashboard. Tesla authorization, order history, station comments and sections outside the map and account open in the system browser. Confirm Tesla access with the same Bosh Charge account.
 
@@ -98,7 +98,7 @@ key. Set `APNS_KEY_PASSWORD` for an encrypted private key. Keep the files
 outside the webroot. TestFlight uses production APNs. A development device
 token rejected by production is retried against APNs sandbox.
 
-Install the build on an iPhone, sign in, open the bell and enable push.
+Install the build on an iPhone, enable push in the first-launch setup and sign in. The cabinet registers the device automatically when iOS has granted permission. The bell also lets you enable push if you skipped setup.
 Change one of that account's orders in the admin panel. Check the iOS
 notification, tap it to open the history, then sign out and change the
 status again to verify that the signed-out device receives no new alert.

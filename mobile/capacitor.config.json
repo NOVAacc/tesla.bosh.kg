@@ -2,6 +2,9 @@
   "appId": "kg.bosh.tesla",
   "appName": "Bosh Charge",
   "webDir": "dist",
+  "android": {
+    "includePlugins": ["@capacitor/push-notifications"]
+  },
   "plugins": {
     "PushNotifications": {
       "presentationOptions": [

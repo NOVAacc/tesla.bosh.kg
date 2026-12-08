@@ -114,5 +114,44 @@
     });
   }
 
-  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite };
+  const nativeLocation = ios && capacitor.isPluginAvailable?.('Geolocation')
+    ? capacitor.Plugins.Geolocation
+    : null;
+  const browserLocation = ios ? null : navigator.geolocation;
+  const geolocation = browserLocation || (nativeLocation && {
+    getCurrentPosition(success, failure, options) {
+      nativeLocation.getCurrentPosition(options).then(success, error => {
+        const denied = ['OS-PLUG-GLOC-0003', 'OS-PLUG-GLOC-0008'].includes(error.code);
+        failure({ code: denied ? 1 : 2 });
+      });
+    },
+    watchPosition(success, failure, options) {
+      return nativeLocation.watchPosition(options, (position, error) => {
+        if (position) success(position);
+        else if (error) failure(error);
+      });
+    },
+    clearWatch(id) {
+      return nativeLocation.clearWatch({ id });
+    }
+  });
+
+  function watchLocation(success, options) {
+    if (!geolocation) return;
+    let stopped = false;
+    const update = position => { if (!stopped) success(position); };
+    const watch = async () => {
+      if (nativeLocation && (await nativeLocation.checkPermissions()).location !== 'granted') return;
+      if (!stopped) return geolocation.watchPosition(update, () => {}, options);
+    };
+    const id = watch().catch(() => undefined);
+    return () => {
+      stopped = true;
+      void id.then(value => {
+        if (value !== undefined) return geolocation.clearWatch(value);
+      }).catch(() => {});
+    };
+  }
+
+  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation };
 })();

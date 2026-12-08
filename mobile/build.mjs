@@ -49,9 +49,28 @@ export async function build(source = resolve(root, '../public'), output = resolv
     await mkdir(dirname(target), { recursive: true });
     await copyFile(input, target);
   }));
+  await copyFile(resolve(root, 'ios-first-launch.js'), resolve(output, 'ios-first-launch.js'));
   await Promise.all(pages.map(async file => {
     const page = await readFile(resolve(source, file), 'utf8');
     let document = nativePage(page);
+    if (file === 'index.html') {
+      document = document.replace('</body>', `<dialog class="drive-dialog" id="iosPermissions" aria-labelledby="iosPermissionsTitle">
+  <h2 id="iosPermissionsTitle">Настройте Bosh Charge</h2>
+  <section data-permission="Geolocation">
+    <h3>Геолокация</h3>
+    <p>Показывает ближайшие зарядки и помогает «Умному поиску» найти свободную станцию.</p>
+    <button type="button" aria-label="Разрешить геолокацию">Разрешить</button>
+    <span role="status"></span>
+  </section>
+  <section data-permission="PushNotifications">
+    <h3>Push-уведомления</h3>
+    <p>Сообщают об освободившихся разъёмах и результатах «Умного поиска». Для доставки войдите в кабинет.</p>
+    <button type="button" aria-label="Разрешить push-уведомления">Разрешить</button>
+    <span role="status"></span>
+  </section>
+  <button id="iosPermissionsFinish" type="button" autofocus>Продолжить</button>
+</dialog><script src="/ios-first-launch.js" defer></script></body>`);
+    }
     if (informationPages.includes(file)) {
       document = document.replace('</head>', '<script src="/map-platform.js"></script></head>');
     }
