@@ -1,4 +1,5 @@
-import { copyFile, readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { configureIosAppIcon } from './ios-app-icon.mjs';
 
 const platform = process.env.CAPACITOR_PLATFORM_NAME;
 const locationPurpose = 'Bosh Charge использует местоположение для поиска ближайших зарядных станций.';
@@ -13,15 +14,7 @@ async function insertMissing(file, closingTag, entries) {
 }
 
 if (platform === 'ios') {
-  const directory = 'ios/App/App/Assets.xcassets/AppIcon.appiconset';
-  const catalog = JSON.parse(await readFile(directory + '/Contents.json', 'utf8'));
-  // A single universal source lets Xcode generate every size, including
-  // notification icons. Legacy size or appearance slots can override it.
-  const images = [{ filename: 'AppIcon.png', idiom: 'universal', platform: 'ios', size: '1024x1024' }];
-  await copyFile(new URL('./ios-assets/AppIcon.png', import.meta.url), directory + '/AppIcon.png');
-  if (JSON.stringify(catalog.images) !== JSON.stringify(images)) {
-    await writeFile(directory + '/Contents.json', JSON.stringify({ ...catalog, images }, null, 2) + '\n');
-  }
+  await configureIosAppIcon();
 
   const delegate = 'ios/App/App/AppDelegate.swift';
   let swift = await readFile(delegate, 'utf8');
