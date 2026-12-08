@@ -21,6 +21,9 @@ jobs:
           php -l public/api/account-bootstrap.php
           php -l public/api/ios-analytics.php
           php -l public/root-ios-analytics.php
+          php -l tools/collect-station-availability.php
+          php tests/station-availability-test.php
+          bash -n tools/install-push-worker.sh
           php -l tools/sync-ios-downloads.php
           php tests/ios-downloads-test.php
           php -l public/api/account.php
