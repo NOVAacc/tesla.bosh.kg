@@ -480,11 +480,18 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <?php endif; ?>
     </section>
     <?php elseif ($page === 'analytics'): ?>
+    <?php $iosTab = ($_GET['tab'] ?? '') === 'ios'; ?>
+    <nav class="root-user-pages" aria-label="Разделы аналитики">
+      <a href="/root?page=analytics"<?= !$iosTab ? ' aria-current="page"' : '' ?>>Аудитория</a>
+      <a href="/root?page=analytics&amp;tab=ios"<?= $iosTab ? ' aria-current="page"' : '' ?>>iOS</a>
+    </nav>
+    <?php if ($iosTab): require __DIR__.'/root-ios-analytics.php'; else: ?>
     <section aria-labelledby="analyticsTitle">
       <div class="section-heading"><h2 id="analyticsTitle">Аналитика аудитории</h2><div><label for="analyticsDays">Период</label> <select id="analyticsDays"><option value="1">Сегодня</option><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select> <button id="analyticsRefresh" type="button">Обновить</button></div></div>
       <p id="analyticsStatus" class="note" role="status"></p><div id="analyticsContent"></div>
     </section>
     <script src="/root-analytics.js?v=<?= hash_file('sha256', __DIR__.'/root-analytics.js') ?>" type="module"></script>
+    <?php endif; ?>
     <?php elseif ($page === 'businesses'): ?>
 
     <section class="card users" aria-labelledby="publishedBusinessTitle">

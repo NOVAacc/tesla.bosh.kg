@@ -15,13 +15,15 @@ test('mobile packages the map, information pages and their allowlisted dependenc
       .filter(entry => entry.isFile())
       .map(entry => join(entry.parentPath.slice(output.length), entry.name).replace(/^\//, ''));
     assert.deepEqual(files.sort(), [
-      ...pages, ...assets, 'ios-first-launch.js', ...leafletAssets.map(file => 'leaflet/' + file)
+      ...pages, ...assets, 'ios-first-launch.js', 'ios-analytics.js', ...leafletAssets.map(file => 'leaflet/' + file)
     ].sort());
 
     const page = await readFile(join(output, 'index.html'), 'utf8');
     for (const id of ['map', 'stationPanel', 'filterSheet', 'stationListView', 'mapLayers', 'iosPermissions']) {
       assert.ok(page.includes('id="' + id + '"'), id);
     }
+    assert.match(page, /data-ios-analytics-opt-in/);
+    assert.match(page, /src="\/ios-analytics\.js"/);
     assert.match(page, /map\.attributionControl\.setPrefix\(false\)/);
     const about = await readFile(join(output, 'about.html'), 'utf8');
     const version = about.match(/name="bosh-app-version" content="([^"]+)"/)?.[1];
@@ -52,7 +54,7 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     }
     for (const file of pages) {
       const document = await readFile(join(output, file), 'utf8');
-      assert.doesNotMatch(document, /unpkg\.com|pwa\.js|pwa\.css|manifest\.webmanifest|analytics\.js/);
+      assert.doesNotMatch(document, /unpkg\.com|pwa\.js|pwa\.css|manifest\.webmanifest|src="\/analytics\.js/);
       for (const [, url] of document.matchAll(/<(?:script|link) [^>]*?(?:src|href)="([^"]+)"/g)) {
         if (!url.startsWith('/')) continue;
         const file = url.split('?')[0].slice(1);

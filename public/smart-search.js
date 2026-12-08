@@ -365,6 +365,7 @@
           if (!confirm('Уже идёт поиск на другом устройстве. Заменить его?')) { setStatus('Текущий поиск продолжается.'); return; }
           found = await api('start',{...payload,replace:active.id});
         }
+        window.dispatchEvent(new Event('bosh:smart-search-started'));
         active = found.active;
         if (found.match) await showResult(found.match.station,true,criteria,coords);
         else if (active) {

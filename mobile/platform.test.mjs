@@ -184,3 +184,17 @@ test('iOS never asks for permission via a passive watch and clears an active nat
   assert.equal(updates, 1);
   assert.equal(cleared, 'watch-1');
 });
+
+test('only the iOS native transport can post iOS analytics to the Bosh Charge API', async () => {
+  let requested;
+  const request = async options => {
+    requested = options;
+    return { status: 200, data: { ok: true } };
+  };
+  const options = { method: 'POST', body: '{"event":"foreground"}' };
+  const endpoint = '/api/ios-analytics.php';
+  assert.equal((await platform(request, 'ios').fetchData(endpoint, options)).ok, true);
+  assert.equal(requested.url, 'https://tesla.bosh.kg' + endpoint);
+  await assert.rejects(platform(request, 'android').fetchData(endpoint, options));
+  await assert.rejects(platform(request, 'ios').fetchData('https://other.example' + endpoint, options));
+});
