@@ -22,6 +22,7 @@ try {
 </nav>
 <section class="card">
   <h2>Тестовые платежи Finik</h2>
+  <p><a href="/finik-production-probe.php">Проверка боевого ELQR без оплаты</a></p>
   <p><?= $finikReady ? 'Beta подключена. Тестовый платёж на 1 сом.' : 'Режим Beta выключен.' ?></p>
   <?php if ($finikError): ?><p role="alert"><?= $finikEsc($finikError) ?></p><?php endif; ?>
   <?php if ($finikReady): ?>

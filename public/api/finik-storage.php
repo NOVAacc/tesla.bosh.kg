@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+const FINIK_PRODUCTION_HOST = 'api.acquiring.averspay.kg';
+const FINIK_PROBE_PATH = '/finik-production-probe.php';
 const FINIK_BETA_HOST = 'beta.api.acquiring.averspay.kg';
 const FINIK_CREATE_PATH = '/v1/payment';
 const FINIK_WEBHOOK_PATH = '/api/finik-webhook.php';
@@ -36,16 +38,21 @@ function finik_private_file(string $path, bool $private = true): string {
   return $contents;
 }
 
-function finik_config(): ?array {
-  if (getenv('FINIK_BETA_CONFIG') === false && !is_file('/home/g143326/.bosh-finik-beta.json')) return null;
-  $config = json_decode(finik_private_file(getenv('FINIK_BETA_CONFIG') ?: '/home/g143326/.bosh-finik-beta.json'), true, 16, JSON_THROW_ON_ERROR);
-  if (($config['mode'] ?? null) !== 'beta') return null;
+function finik_config(bool $productionProbe = false): ?array {
+  $file = $productionProbe
+    ? (getenv('FINIK_PROBE_CONFIG') ?: '/home/g143326/.bosh-finik-production-probe.json')
+    : (getenv('FINIK_BETA_CONFIG') ?: '/home/g143326/.bosh-finik-beta.json');
+  if (!is_file($file)) return null;
+  $config = json_decode(finik_private_file($file), true, 16, JSON_THROW_ON_ERROR);
+  $mode = $productionProbe ? 'production_probe' : 'beta';
+  if (($config['mode'] ?? null) !== $mode) return null;
   $origin = $config['origin'] ?? '';
   if (!is_string($origin) || preg_match('~^https://[a-z0-9]+(?:[.-][a-z0-9]+)+$~D', $origin) !== 1
       || !finik_uuid_valid($config['account_id'] ?? null)
       || !is_string($config['api_key'] ?? null) || preg_match('/^[!-~]+$/D', $config['api_key']) !== 1
-      || !is_string($config['private_key_path'] ?? null) || !is_string($config['webhook_key_path'] ?? null)) {
-    throw new RuntimeException('Invalid Finik beta settings');
+      || !is_string($config['private_key_path'] ?? null)
+      || (!$productionProbe && !is_string($config['webhook_key_path'] ?? null))) {
+    throw new RuntimeException('Invalid Finik settings');
   }
   return $config;
 }
@@ -71,16 +78,18 @@ function finik_checkout_url(string $url): bool {
 }
 
 function finik_payload(array $payment, array $config): object {
+  $productionProbe = $config['mode'] === 'production_probe';
+  $returnPath = $productionProbe ? FINIK_PROBE_PATH : FINIK_CHECKOUT_PATH.'?id='.$payment['id'];
   return (object)[
     'Amount' => (int)$payment['amount_minor'] / 100,
     'CardType' => 'FINIK_QR',
     'Currency' => 'KGS',
     'PaymentId' => $payment['id'],
-    'RedirectUrl' => $config['origin'].FINIK_CHECKOUT_PATH.'?id='.$payment['id'],
+    'RedirectUrl' => $config['origin'].$returnPath,
     'Lang' => 'ru',
     'Data' => (object)[
       'accountId' => $payment['account_id'],
-      'name_en' => 'Bosh Charge Beta',
+      'name_en' => $productionProbe ? 'Bosh Charge — QR check only' : 'Bosh Charge Beta',
       'webhookUrl' => $config['origin'].FINIK_WEBHOOK_PATH,
       'endDate' => strtotime($payment['expires_at'].' UTC') * 1000,
     ],
@@ -91,13 +100,14 @@ function finik_request_checkout(array $payment, array $config): array {
   $body = finik_payload($payment, $config);
   $key = openssl_pkey_get_private(finik_private_file($config['private_key_path']));
   $timestamp = (string)(int)floor(microtime(true) * 1000);
-  $headers = ['host' => FINIK_BETA_HOST, 'x-api-key' => $config['api_key'], 'x-api-timestamp' => $timestamp];
+  $host = $config['mode'] === 'production_probe' ? FINIK_PRODUCTION_HOST : FINIK_BETA_HOST;
+  $headers = ['host' => $host, 'x-api-key' => $config['api_key'], 'x-api-timestamp' => $timestamp];
   if (!$key || openssl_pkey_get_details($key)['type'] !== OPENSSL_KEYTYPE_RSA
       || !openssl_sign(finik_signature_input(FINIK_CREATE_PATH, $headers, $body), $signature, $key, OPENSSL_ALGO_SHA256)) {
     throw new RuntimeException('Could not sign Finik request');
   }
   $location = '';
-  $curl = curl_init('https://'.FINIK_BETA_HOST.FINIK_CREATE_PATH);
+  $curl = curl_init('https://'.$host.FINIK_CREATE_PATH);
   curl_setopt_array($curl, [
     CURLOPT_POST => true,
     CURLOPT_POSTFIELDS => finik_json($body),
