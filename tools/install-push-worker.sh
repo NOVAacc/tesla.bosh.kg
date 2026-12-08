@@ -11,13 +11,14 @@ old_cron="$(mktemp)"
 new_cron="$(mktemp)"
 cron_error="$(mktemp)"
 trap 'rm -f -- "$old_cron" "$new_cron" "$cron_error"' EXIT
-for file in sync-ios-downloads account-bootstrap notifications fcm-push push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache smart-search dispatch-smart-search; do
+for file in collect-station-availability sync-ios-downloads account-bootstrap notifications fcm-push push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache smart-search dispatch-smart-search; do
   install -m 600 "$source_dir/$file.php" "$stage/$file.php"
   "$php" -l "$stage/$file.php" >/dev/null
 done
 "$php" "$stage/dispatch-push.php" --check
 "$php" "$stage/dispatch-connector-alerts.php" --check
 "$php" "$stage/dispatch-smart-search.php" --check
+"$php" "$stage/collect-station-availability.php" --check
 ln -s "$stage" "$stage/current"
 previous="$(readlink "$worker_dir/current" || true)"
 mv -Tf "$stage/current" "$worker_dir/current"
@@ -35,6 +36,8 @@ printf '* * * * * %s %s/current/dispatch-smart-search.php >> %s/dispatch.log 2>&
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-analytics.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
+printf '*/5 * * * * %s %s/current/collect-station-availability.php >> %s/station-availability.log 2>&1 %s\n' \
+  "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 for network in spark charge24 weway evion tazatok; do
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
     "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
@@ -46,3 +49,5 @@ if [[ "$previous" == "$worker_dir"/release.* && "$previous" != "$stage" ]]; then
   rm -rf -- "$previous"
 fi
 echo 'Push worker cron installed and verified.'
+# Best-effort immediate sample; transient operator outages will retry on cron.
+"$php" "$worker_dir/current/collect-station-availability.php" || echo 'Availability collector will retry on schedule.'
