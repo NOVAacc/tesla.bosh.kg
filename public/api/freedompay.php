@@ -5,7 +5,11 @@ require_once __DIR__.'/finik-storage.php';
 const FREEDOMPAY_MERCHANT_ID = '541650';
 const FREEDOMPAY_INIT = 'init_payment.php';
 const FREEDOMPAY_PROBE_PATH = '/freedompay-probe.php';
-const FREEDOMPAY_PROBE_LIFETIME = 300;
+const FREEDOMPAY_ORIGIN = 'https://tesla.bosh.kg';
+const FREEDOMPAY_PAYMENT_PATH = '/freedompay-payment.php';
+const FREEDOMPAY_RESULT_PATH = '/api/freedompay-result.php';
+const FREEDOMPAY_TEST_AMOUNT_MINOR = 100;
+const FREEDOMPAY_LIFETIME = 300;
 
 function freedompay_acceptance_key(): ?string {
   $file = getenv('FREEDOMPAY_ACCEPTANCE_KEY_FILE') ?: '/home/g143326/.bosh-freedompay-acceptance.key';
@@ -24,18 +28,27 @@ function freedompay_signature(string $script, array $fields, string $key): strin
 }
 
 function freedompay_probe_checkout(string $key, string $order): array {
-  $returnUrl = 'https://tesla.bosh.kg'.FREEDOMPAY_PROBE_PATH;
+  return freedompay_checkout(
+    $key, $order, 'Bosh Charge — проверка платёжной страницы', FREEDOMPAY_PROBE_PATH
+  );
+}
+
+function freedompay_checkout(string $key, string $order, string $description, string $returnPath, string $resultPath = ''): array {
+  $returnUrl = FREEDOMPAY_ORIGIN.$returnPath;
   $fields = [
     'pg_merchant_id' => FREEDOMPAY_MERCHANT_ID,
     'pg_order_id' => $order,
-    'pg_amount' => '1.00',
+    'pg_amount' => sprintf('%d.%02d', intdiv(FREEDOMPAY_TEST_AMOUNT_MINOR, 100), FREEDOMPAY_TEST_AMOUNT_MINOR % 100),
     'pg_currency' => 'KGS',
-    'pg_description' => 'Bosh Charge — проверка платёжной страницы',
+    'pg_description' => $description,
     'pg_testing_mode' => '0',
-    'pg_lifetime' => (string) FREEDOMPAY_PROBE_LIFETIME,
+    'pg_lifetime' => (string) FREEDOMPAY_LIFETIME,
     'pg_salt' => bin2hex(random_bytes(16)),
     'pg_check_url' => '',
-    'pg_result_url' => '',
+    'pg_result_url' => $resultPath === '' ? '' : FREEDOMPAY_ORIGIN.$resultPath,
+    'pg_request_method' => 'POST',
+    'pg_success_url_method' => 'GET',
+    'pg_failure_url_method' => 'GET',
     'pg_success_url' => $returnUrl,
     'pg_failure_url' => $returnUrl,
   ];
@@ -84,10 +97,56 @@ function freedompay_parse_checkout(string $response, string $key): array {
 
   $id = $reply['pg_payment_id'] ?? '';
   $url = $reply['pg_redirect_url'] ?? '';
-  if (!ctype_digit($id) || strlen($url) > 2048
+  if (!preg_match('/^[0-9]{1,32}$/D', $id) || strlen($url) > 2048
       || !preg_match('~^https://(?:[a-z0-9-]+\.)*freedompay\.kg(?=/|\?)[^\x00-\x20\x7f]*$~iD', $url)
       || str_contains($url, chr(92))) {
     throw new RuntimeException('Unexpected Freedom Pay checkout');
   }
   return ['payment_id' => $id, 'checkout_url' => $url];
+}
+
+function freedompay_record_result(PDO $db, array $fields): string {
+  $order = $fields['pg_order_id'] ?? '';
+  $provider = $fields['pg_payment_id'] ?? '';
+  $outcome = $fields['pg_result'] ?? '';
+  $amount = $fields['pg_amount'] ?? '';
+  if (!preg_match('/^[0-9a-f]{32}$/D', $order)
+      || !preg_match('/^[0-9]{1,32}$/D', $provider)
+      || !preg_match('/^([0-9]{1,8})(?:\.([0-9]{1,2}))?$/D', $amount, $parts)
+      || !in_array($outcome, ['0', '1', '2'], true)
+      || ($fields['pg_merchant_id'] ?? FREEDOMPAY_MERCHANT_ID) !== FREEDOMPAY_MERCHANT_ID
+      || ($fields['pg_testing_mode'] ?? '0') !== '0') {
+    return 'error';
+  }
+  $minor = (int)$parts[1] * 100 + (int)str_pad($parts[2] ?? '', 2, '0');
+  $db->beginTransaction();
+  try {
+    $query = $db->prepare('SELECT amount_minor, currency, status, provider_id FROM freedompay_payments WHERE id=? FOR UPDATE');
+    $query->execute([$order]);
+    $payment = $query->fetch();
+    if (!$payment || (int)$payment['amount_minor'] !== $minor
+        || $payment['currency'] !== ($fields['pg_currency'] ?? '')
+        || ($payment['provider_id'] !== null && $payment['provider_id'] !== $provider)) {
+      $db->rollBack();
+      return 'error';
+    }
+
+    $status = $payment['status'];
+    if ($status !== 'paid') {
+      $status = match ($outcome) {
+        '1' => ($fields['pg_captured'] ?? '1') === '1' ? 'paid' : 'pending',
+        '0' => 'failed',
+        default => $status === 'failed' ? 'failed' : 'pending',
+      };
+    }
+    $update = $db->prepare("UPDATE freedompay_payments SET status=?, provider_id=?,
+      paid_at=CASE WHEN ?='paid' THEN COALESCE(paid_at, UTC_TIMESTAMP()) ELSE paid_at END WHERE id=?");
+    $update->execute([$status, $provider, $status, $order]);
+    $db->commit();
+    return 'ok';
+  } catch (Throwable $error) {
+    if ($db->inTransaction()) $db->rollBack();
+    if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) return 'error';
+    throw $error;
+  }
 }
