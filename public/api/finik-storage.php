@@ -74,7 +74,7 @@ function finik_signature_input(string $path, array $headers, object $body): stri
 }
 
 function finik_checkout_url(string $url): bool {
-  return preg_match('~^https://(?:qr\.finik|beta\.qr\.finik\.kg)/[^\x00-\x20\x7f\\\\<>"]+$~D', $url) === 1 && strlen($url) <= 2048;
+  return preg_match('~^https://(?:qr\.finik(?:\.kg)?|beta\.qr\.finik\.kg)/[^\x00-\x20\x7f\\\\<>"]+$~D', $url) === 1 && strlen($url) <= 2048;
 }
 
 function finik_payload(array $payment, array $config): object {
