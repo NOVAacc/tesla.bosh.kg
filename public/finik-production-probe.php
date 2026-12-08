@@ -50,12 +50,14 @@ if ($method === 'POST') {
     'expires_at' => gmdate('Y-m-d H:i:s', $expires),
   ];
   try {
-    [$url, $http] = finik_request_checkout($probe, $config);
+    [$url, $http, $diagnostic] = finik_request_checkout($probe, $config);
   } catch (Throwable $exception) {
     $url = $http = null;
+    $diagnostic = ['error_hint' => 'Сервер не смог подготовить запрос Finik.'];
   }
   $_SESSION['finik_production_probe'] = [
     'id' => $id, 'expires' => $expires, 'url' => $url, 'http' => $http,
+    'diagnostic' => $diagnostic,
   ];
   error_log(sprintf('Finik production QR probe %s: HTTP %s, checkout %s', $id, $http ?? '-', $url ? 'ready' : 'unavailable'));
   header('Location: '.FINIK_PROBE_PATH, true, 303);
@@ -91,6 +93,12 @@ if ($config && !$active) $_SESSION['finik_probe_nonce'] ??= bin2hex(random_bytes
     <dl>
       <dt>Номер запроса</dt><dd><?= $esc($result['id']) ?></dd>
       <dt>HTTP Finik</dt><dd><?= $esc((string)($result['http'] ?? 'Нет ответа')) ?></dd>
+      <?php if (!empty($result['diagnostic']['request_id'])): ?>
+        <dt>ID запроса шлюза Finik</dt><dd><?= $esc($result['diagnostic']['request_id']) ?></dd>
+      <?php endif; ?>
+      <?php if (!empty($result['diagnostic']['error_hint'])): ?>
+        <dt>Диагностика</dt><dd><?= $esc($result['diagnostic']['error_hint']) ?></dd>
+      <?php endif; ?>
       <dt>Результат</dt><dd><?= $result['url'] ? 'Платёжная ссылка получена' : 'Платёжная ссылка не получена' ?></dd>
     </dl>
     <?php if ($config && $active && $result['url'] && finik_checkout_url($result['url'])): ?>

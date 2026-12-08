@@ -23,6 +23,10 @@ check($production->Amount === 1 && $production->Data->accountId === $probe['acco
 check($production->RedirectUrl === 'https://bosh.example/finik-production-probe.php', 'probe returns to admin page');
 check($beta->RedirectUrl === 'https://bosh.example/finik-payment.php?id='.$id, 'beta return stays on payment page');
 
+check(finik_error_hint('{"ErrorMessage":"Account status must be Enabled"}') === 'Счёт Finik не активен.', 'recognize inactive account');
+check(finik_error_hint('{"message":"unexpected secret payload"}') === 'Finik вернул ошибку. Подробности уточняются по ID запроса.', 'never surface raw provider payload');
+check(finik_error_hint('<html>gateway error</html>') === null, 'ignore non-JSON gateway payload');
+
 $hostname = 'bosh.example';
 $headers = ['Host' => $hostname, 'x-api-timestamp' => '123', 'Content-Type' => 'application/json'];
 $body = json_decode('{"status":"SUCCESS","fields":{"paymentId":"example","amount":1},"amount":1.0}');
