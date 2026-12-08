@@ -44,3 +44,17 @@
 
 - [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/#payments)
 - [Google Play Payments policy](https://support.google.com/googleplay/android-developer/answer/9858738)
+
+## Проверка боевого QR без оплаты
+
+Чтобы проверить создание QR на production, создайте отдельный файл
+`/home/g143326/.bosh-finik-production-probe.json` с правами 0600. Используйте поля
+`mode` со значением `production_probe`, `origin`, `account_id`, `api_key` и
+`private_key_path`. Укажите авторизованный production-счёт и ключ WEB.
+Если исходный файл Beta содержит боевые реквизиты, его можно скопировать в этот
+отдельный файл и изменить `mode`. Ключ webhook для проверки QR не требуется.
+
+Войдите в «Финансы → Finik → Проверка боевого ELQR без оплаты». Создайте один QR
+на 1 сом и откройте страницу Finik, чтобы увидеть QR. Не сканируйте и не
+оплачивайте его. Эта проверка не проводит оплату и не подтверждает зачисление.
+После проверки установите `mode` в `off` в отдельном файле production.

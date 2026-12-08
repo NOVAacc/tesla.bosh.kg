@@ -15,6 +15,13 @@ foreach (['https://beta.qr.finik.kg.evil/test', 'https://beta.qr.finik.kg@evil/t
   check(!finik_checkout_url($url), 'unsafe checkout URL');
 }
 
+$probe = ['id' => $id, 'account_id' => finik_uuid(), 'amount_minor' => 100, 'expires_at' => '2026-12-08 14:00:00'];
+$production = finik_payload($probe, ['mode' => 'production_probe', 'origin' => 'https://bosh.example']);
+$beta = finik_payload($probe, ['mode' => 'beta', 'origin' => 'https://bosh.example']);
+check($production->Amount === 1 && $production->Data->accountId === $probe['account_id'], 'fixed probe amount and account');
+check($production->RedirectUrl === 'https://bosh.example/finik-production-probe.php', 'probe returns to admin page');
+check($beta->RedirectUrl === 'https://bosh.example/finik-payment.php?id='.$id, 'beta return stays on payment page');
+
 $hostname = 'bosh.example';
 $headers = ['Host' => $hostname, 'x-api-timestamp' => '123', 'Content-Type' => 'application/json'];
 $body = json_decode('{"status":"SUCCESS","fields":{"paymentId":"example","amount":1},"amount":1.0}');
