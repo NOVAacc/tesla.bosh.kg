@@ -123,7 +123,7 @@ test('Nearest list: tabs, geolocation, distance and filtering are wired',()=>{
  assert.match(html,/function distanceKm\(a,b\)/);
  assert.match(html,/function nearbySortedStations\(\)/);
  assert.match(html,/function setListMode\(enabled\)/);
- assert.match(html,/navigator\.geolocation\.getCurrentPosition/);
+ assert.match(html,/platform\.geolocation\.getCurrentPosition/);
  assert.match(html,/stations\.filter\(s=>validCoordinates\(s\)&&matches\(s\)\)/);
  assert.match(html,/distanceKm\(userCoords,a\)-distanceKm\(userCoords,b\)/);
  assert.match(html,/if\(name==='list'\)\{closeSheet\(\);closeStationPanel\(\);setListMode\(true\);return\}/);
