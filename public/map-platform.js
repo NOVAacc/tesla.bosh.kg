@@ -7,16 +7,6 @@
   // Keep commerce disabled in the iOS app independently of the web and Android.
   const ios = native && capacitor?.getPlatform?.() === 'ios';
   const commerceEnabled = !ios;
-  const activity = ios && capacitor.isPluginAvailable?.('BoshConnectorActivity')
-    ? capacitor.Plugins.BoshConnectorActivity : null;
-  if (activity) {
-    const openStation = async () => {
-      const { station } = await activity.takeStation();
-      if (station) location.assign('/index.html?' + new URLSearchParams({ station }));
-    };
-    activity.addListener('openStation', () => void openStation().catch(console.warn))
-      .then(openStation).catch(console.warn);
-  }
   const iosPages = new Map([
     ['/faq', '/faq.html'],
     ['/faq.html', '/faq.html'],
@@ -167,4 +157,17 @@
   }
 
   window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation };
+
+  if (ios) void connectLiveActivity().catch(console.warn);
+
+  async function connectLiveActivity() {
+    if (!capacitor.isPluginAvailable?.('BoshConnectorActivity')) return;
+    const activity = capacitor.Plugins.BoshConnectorActivity;
+    const openStation = async () => {
+      const { station } = await activity.takeStation();
+      if (station) location.assign('/index.html?' + new URLSearchParams({ station }));
+    };
+    await activity.addListener('openStation', () => void openStation().catch(console.warn));
+    await openStation();
+  }
 })();
