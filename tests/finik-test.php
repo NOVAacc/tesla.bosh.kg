@@ -10,7 +10,8 @@ $id = finik_uuid();
 check(finik_uuid_valid($id), 'UUID');
 check(finik_minor(1.25) === 125 && finik_minor(1.255) === null && finik_minor('1') === null, 'minor units');
 check(finik_checkout_url('https://qr.finik/test?id=123'), 'Finik hosted page');
-foreach (['https://qr.finik.evil/test', 'https://qr.finik@evil/test', "https://qr.finik/a\nb", 'http://qr.finik/test'] as $url) {
+check(finik_checkout_url('https://beta.qr.finik.kg/#test'), 'Finik Beta hosted page');
+foreach (['https://beta.qr.finik.kg.evil/test', 'https://beta.qr.finik.kg@evil/test', 'https://qr.finik.evil/test', 'https://qr.finik@evil/test', "https://qr.finik/a\nb", 'http://qr.finik/test'] as $url) {
   check(!finik_checkout_url($url), 'unsafe checkout URL');
 }
 
