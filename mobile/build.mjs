@@ -49,7 +49,9 @@ export async function build(source = resolve(root, '../public'), output = resolv
     await mkdir(dirname(target), { recursive: true });
     await copyFile(input, target);
   }));
-  await copyFile(resolve(root, 'ios-first-launch.js'), resolve(output, 'ios-first-launch.js'));
+  for (const script of ['ios-first-launch.js', 'ios-analytics.js']) {
+    await copyFile(resolve(root, script), resolve(output, script));
+  }
   await Promise.all(pages.map(async file => {
     const page = await readFile(resolve(source, file), 'utf8');
     let document = nativePage(page);
@@ -68,6 +70,7 @@ export async function build(source = resolve(root, '../public'), output = resolv
     <button type="button" aria-label="Разрешить push-уведомления">Разрешить</button>
     <span role="status"></span>
   </section>
+  <label><input type="checkbox" data-ios-analytics-opt-in> Разрешить аналитику использования приложения</label>
   <button id="iosPermissionsFinish" type="button" autofocus>Продолжить</button>
 </dialog><script src="/ios-first-launch.js" defer></script></body>`);
     }
@@ -81,6 +84,14 @@ export async function build(source = resolve(root, '../public'), output = resolv
       document = document.replace(/<section data-web-analytics>[\s\S]*?<\/section>/,
         '<section><h2>Аналитика карты</h2><p>В приложении Bosh Charge веб-аналитика карты отключена. Настройки аналитики сайта действуют в браузере.</p></section>');
     }
+    if (file === 'cookies/index.html') {
+      document = document.replace('</main>', `<section data-ios-analytics-settings hidden>
+        <h2>Аналитика iOS</h2>
+        <p>Если разрешить, приложение отправляет случайный идентификатор установки, модель устройства, версии и события использования. При входе в аккаунт активность учитывается в статистике аккаунтов.</p>
+        <label><input type="checkbox" data-ios-analytics-opt-in> Разрешить аналитику использования приложения</label>
+      </section></main>`);
+    }
+    document = document.replace('</body>', '<script src="/ios-analytics.js" defer></script></body>');
     document=document.replace('</head>','<meta name="bosh-app-version" content="'+releaseVersion+'"><script src="/app-update.js" defer></script></head>');
     const target = resolve(output, file);
     await mkdir(dirname(target), { recursive: true });

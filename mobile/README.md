@@ -141,3 +141,28 @@ The iOS app keeps commerce disabled: the shared navigation omits Shop, the accou
 
 ## App update reminders
 Before every release, set the mobile package version (including the lockfile, e.g. npm version 1.1.0 --no-git-tag-version) to match the Xcode Marketing Version and Android versionName, or pass BOSH_APP_VERSION=1.1.0 to the sync command. The bundle embeds this version for comparison. After the store release is live, configure /root?page=updates separately for iOS and Android, including the official store URL. Reminders are opt-in by admin, not push messages, and can be postponed for 24 hours. Older builds without this feature cannot display it.
+
+## iOS analytics
+
+Open **Аналитика → iOS** in the Bosh Charge admin. The app dashboard uses
+calendar days in Bishkek. Activity includes installations that opted in through
+first-launch setup or **Файлы куки и настройки**. Account counts use the existing
+signed-in session. A session expires after 30 minutes of inactivity. Device model
+labels use Apple's hardware identifiers such as `iPhone16,1`. Version breakdowns
+can count an installation under more than one version if it updated in the period.
+
+App Store counts come from Apple's standard daily downloads report. Configure
+`ASC_ISSUER_ID`, `ASC_KEY_ID` and `ASC_PRIVATE_KEY_PATH` in the private server
+configuration. Use a dedicated App Store Connect team API key and keep the
+`.p8` file outside webroot with mode 0600. The first ongoing report request
+requires an Admin key. If an ongoing request already exists, a Sales and Reports
+or Finance key can read the reports with the appropriate access.
+
+The production deployment installs a daily sync and activity retention job.
+To trigger an import on Fornex, run
+`/opt/cpanel/ea-php83/root/usr/bin/php ~/.tesla-push-worker/current/sync-ios-downloads.php`.
+Apple usually takes one to two days to generate the first report. The sync imports
+the available complete daily reports and updates daily totals without adding
+duplicates on rerun. It does not request historic snapshots automatically.
+Review the updated privacy disclosure and the App Store Connect App Privacy
+answers with the next iOS release.

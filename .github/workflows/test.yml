@@ -19,6 +19,10 @@ jobs:
       - run: |
           php -l public/api/stations.php
           php -l public/api/account-bootstrap.php
+          php -l public/api/ios-analytics.php
+          php -l public/root-ios-analytics.php
+          php -l tools/sync-ios-downloads.php
+          php tests/ios-downloads-test.php
           php -l public/api/account.php
           php -l public/api/business-application-mail.php
           php -l public/api/root-access.php
