@@ -19,6 +19,7 @@ try {
 ?>
 <nav class="root-menu" aria-label="Финансы">
   <a href="/root?page=finances&amp;tab=finik" aria-current="page">Finik</a>
+  <a href="/freedompay-probe.php">Freedom Pay KG</a>
 </nav>
 <section class="card">
   <h2>Тестовые платежи Finik</h2>
