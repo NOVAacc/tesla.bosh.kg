@@ -5,36 +5,48 @@ if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 $api = is_file(__DIR__.'/stations.php') ? __DIR__ : __DIR__.'/../public/api';
 require_once $api.'/connector-alerts.php';
 
-function ev_availability_sample(array $snapshot, int $now): array
+function ev_availability_sample(array $snapshot, int $now, string $network = 'spark'): array
 {
+    if (!isset(EV_ALERT_CACHE_KEYS[$network])) return [];
     $observed = ev_alert_observed_at($snapshot);
     if ($observed <= 0 || $observed > $now || $now - $observed > 120) return [];
     $hour = intdiv($observed, 3600) * 3600;
     $bit = 1 << intdiv($observed - $hour, 300);
-    $groups = [];
+    $groups = $siteCoordinates = $ambiguous = [];
+    $operational = ['OCCUPIED','CHARGING','BUSY','PREPARING','FINISHING','RESERVED','SUSPENDEDEV','SUSPENDEDEVSE'];
+    $offline = ['UNAVAILABLE','FAULTED','OFFLINE','DISABLED','OUTOFSERVICE'];
     foreach ($snapshot['stations'] ?? [] as $station) {
-        // Bishkek metro pilot, including stations just outside the city boundary.
-        if (!str_starts_with($station['id'] ?? '', 'spark:')
-            || ($station['lat'] ?? 0) < 42.78 || ($station['lat'] ?? 0) > 42.98
-            || ($station['lng'] ?? 0) < 74.43 || ($station['lng'] ?? 0) > 74.78
-            || ($station['active'] ?? false) !== true || !empty($station['blocked'])) continue;
-        $id = sparkSiteId($station);
+        $rawId = $station['id'] ?? '';
+        $lat = $station['lat'] ?? null;
+        $lng = $station['lng'] ?? null;
+        if (!str_starts_with($rawId, "$network:") || $rawId === "$network:"
+            || !is_numeric($lat) || !is_numeric($lng) || $lat < 39 || $lat > 44 || $lng < 69 || $lng > 81
+            || ($station['active'] ?? false) !== true || !empty($station['blocked']) || !empty($station['restricted'])) continue;
+        $id = $network === 'spark' ? sparkSiteId($station) : $rawId;
         if (strlen($id) > 512) continue;
+        // A shared street address can occur in multiple cities. Don't combine their histories.
+        if ($network === 'spark') {
+            $siteCoordinates[$id] ??= [$lat, $lng];
+            if (abs($lat - $siteCoordinates[$id][0]) > 0.015 || abs($lng - $siteCoordinates[$id][1]) > 0.015) {
+                $ambiguous[$id] = true;
+            }
+        }
         foreach ($station['connectors'] ?? [] as $port) {
             $type = ev_alert_connector_type((string) ($port['type'] ?? ''));
             if ($type === null || strlen($type) > 120) continue;
             $status = preg_replace('/[\s_-]/', '', strtoupper((string) ($port['status'] ?? '')));
-            if (in_array($status, ['UNAVAILABLE','FAULTED','OFFLINE','DISABLED','OUTOFSERVICE'], true)) continue;
+            $ocpp = strtoupper((string) ($port['ocppStatus'] ?? ''));
+            if (in_array($status, $offline, true) || ($network === 'evion' && in_array($ocpp, $offline, true))) continue;
             $groups[$id][$type] ??= ['free'=>false, 'busy'=>false, 'unknown'=>false];
-            $kind = ($port['available'] ?? false) === true && $status === 'AVAILABLE' && empty($port['pending'])
-                ? 'free' : ((!empty($port['pending']) || in_array($status,
-                    ['OCCUPIED','CHARGING','BUSY','PREPARING','FINISHING','RESERVED','SUSPENDEDEV','SUSPENDEDEVSE'], true))
+            $kind = ($port['available'] ?? false) === true && in_array($status, ['AVAILABLE','FREE'], true) && empty($port['pending'])
+                ? 'free' : ((!empty($port['pending']) || in_array($status, $operational, true))
                     ? 'busy' : 'unknown');
             $groups[$id][$type][$kind] = true;
         }
     }
     $rows = [];
     foreach ($groups as $id => $types) {
+        if (isset($ambiguous[$id])) continue;
         foreach ($types as $type => $s) {
             if (!$s['free'] && (!$s['busy'] || $s['unknown'])) continue;
             $rows[] = [$hour, $id, $type, $bit, $s['free'] ? $bit : 0];
@@ -48,18 +60,24 @@ require_once $api.'/account-bootstrap.php';
 define('EV_STATIONS_LIBRARY', true);
 require_once $api.'/stations.php';
 
+$network = $argv[1] ?? 'spark';
+if ($network !== '--check' && !isset(EV_ALERT_CACHE_KEYS[$network])) exit(2);
 try {
     $db = ev_db();
-    if (in_array('--check', $argv, true)) {
+    if ($network === '--check') {
         $db->query('SELECT observed_mask, free_mask FROM station_availability_hourly LIMIT 0');
         echo "Availability schema OK\n";
         exit;
     }
     $now = time();
-    $snapshot = loadStationProvider('spark', 60);
-    $rows = ev_availability_sample($snapshot, time());
+    if ($network === 'spark' && (int) gmdate('i', $now) < 5) {
+        $prune = $db->prepare('DELETE FROM station_availability_hourly WHERE hour_utc < ?');
+        $prune->execute([intdiv($now, 3600) * 3600 - 90 * 86400]);
+    }
+    $snapshot = loadStationProvider($network, 90);
+    $rows = ev_availability_sample($snapshot, time(), $network);
     if (!$rows) {
-        echo gmdate(DATE_ATOM)." Availability: no reliable observations\n";
+        echo gmdate(DATE_ATOM)." Availability [$network]: no reliable observations\n";
         exit;
     }
 
@@ -73,13 +91,9 @@ try {
     foreach ($rows as $row) $write->execute($row);
     $db->commit();
 
-    if ((int) gmdate('i', $now) < 5) {
-        $prune = $db->prepare('DELETE FROM station_availability_hourly WHERE hour_utc < ?');
-        $prune->execute([intdiv($now, 3600) * 3600 - 90 * 86400]);
-    }
-    echo gmdate(DATE_ATOM)." Availability: recorded ".count($rows)." station/type observations\n";
+    echo gmdate(DATE_ATOM)." Availability [$network]: recorded ".count($rows)." station/type observations\n";
 } catch (Throwable $error) {
     if (isset($db) && $db->inTransaction()) $db->rollBack();
-    fwrite(STDERR, gmdate(DATE_ATOM)." Availability collector failed (".get_class($error).")\n");
+    fwrite(STDERR, gmdate(DATE_ATOM)." Availability [$network] collector failed (".get_class($error).")\n");
     exit(1);
 }
