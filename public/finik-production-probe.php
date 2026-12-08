@@ -40,13 +40,18 @@ if ($method === 'POST') {
   if (!is_string($nonce) || !hash_equals($_SESSION['finik_probe_nonce'] ?? '', $nonce) || $nonce === '') {
     ev_response(409, ['error' => 'probe_form_expired']);
   }
+  $accountId = $_POST['account_id'] ?? $config['account_id'];
+  $paymentId = $_POST['payment_id'] ?? '';
+  if (!finik_uuid_valid($accountId) || ($paymentId !== '' && !finik_uuid_valid($paymentId))) {
+    ev_response(400, ['error' => 'invalid_probe_id']);
+  }
   unset($_SESSION['finik_probe_nonce']);
-  $id = finik_uuid();
+  $id = $paymentId === '' ? finik_uuid() : $paymentId;
   $expires = time() + 120;
   $probe = [
     'id' => $id,
     'amount_minor' => 100,
-    'account_id' => $config['account_id'],
+    'account_id' => $accountId,
     'expires_at' => gmdate('Y-m-d H:i:s', $expires),
   ];
   try {
@@ -56,7 +61,7 @@ if ($method === 'POST') {
     $diagnostic = ['error_hint' => 'Сервер не смог подготовить запрос Finik.'];
   }
   $_SESSION['finik_production_probe'] = [
-    'id' => $id, 'expires' => $expires, 'url' => $url, 'http' => $http,
+    'id' => $id, 'account_id' => $accountId, 'expires' => $expires, 'url' => $url, 'http' => $http,
     'diagnostic' => $diagnostic,
   ];
   error_log(sprintf('Finik production QR probe %s: HTTP %s, checkout %s', $id, $http ?? '-', $url ? 'ready' : 'unavailable'));
@@ -85,6 +90,8 @@ if ($config && !$active) $_SESSION['finik_probe_nonce'] ??= bin2hex(random_bytes
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $esc($_SESSION['csrf']) ?>">
       <input type="hidden" name="nonce" value="<?= $esc($_SESSION['finik_probe_nonce']) ?>">
+      <p><label>ID счёта Finik <input name="account_id" value="<?= $esc($config['account_id']) ?>" maxlength="36" required autocomplete="off" spellcheck="false"></label></p>
+      <p><label>PaymentId <input name="payment_id" placeholder="Создаётся автоматически" maxlength="36" autocomplete="off" spellcheck="false"></label></p>
       <label><input type="checkbox" name="confirm" value="no_payment" required> Проверяю только отображение QR</label>
       <p><button type="submit">Создать QR на 1 сом</button></p>
     </form>
@@ -92,6 +99,9 @@ if ($config && !$active) $_SESSION['finik_probe_nonce'] ??= bin2hex(random_bytes
   <?php if ($result): ?>
     <dl>
       <dt>Номер запроса</dt><dd><?= $esc($result['id']) ?></dd>
+      <?php if (isset($result['account_id'])): ?>
+        <dt>ID счёта Finik</dt><dd><?= $esc($result['account_id']) ?></dd>
+      <?php endif; ?>
       <dt>HTTP Finik</dt><dd><?= $esc((string)($result['http'] ?? 'Нет ответа')) ?></dd>
       <?php if (!empty($result['diagnostic']['request_id'])): ?>
         <dt>ID запроса шлюза Finik</dt><dd><?= $esc($result['diagnostic']['request_id']) ?></dd>
