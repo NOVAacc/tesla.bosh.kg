@@ -96,6 +96,26 @@ function finik_payload(array $payment, array $config): object {
   ];
 }
 
+function finik_error_hint(string $response): ?string {
+  $error = json_decode($response, true, 16);
+  if (!is_array($error)) return null;
+  $message = $error['ErrorMessage'] ?? $error['errorMessage'] ?? $error['message'] ?? null;
+  if (!is_string($message)) return null;
+  $message = strtolower($message);
+  foreach ([
+    'account status must be' => 'Счёт Finik не активен.',
+    'account is not provided' => 'Счёт Finik недоступен.',
+    'account id is required' => 'Finik требует ID счёта.',
+    'invalid signature' => 'Finik отклонил подпись запроса.',
+    'valid unix timestamp' => 'Finik отклонил метку времени.',
+    'unable to process the payment request' => 'Finik не смог обработать платёж. Подробности уточняются по ID запроса.',
+    'forbidden' => 'Finik отклонил доступ к API.',
+  ] as $fragment => $hint) {
+    if (str_contains($message, $fragment)) return $hint;
+  }
+  return 'Finik вернул ошибку. Подробности уточняются по ID запроса.';
+}
+
 function finik_request_checkout(array $payment, array $config): array {
   $body = finik_payload($payment, $config);
   $key = openssl_pkey_get_private(finik_private_file($config['private_key_path']));
@@ -107,6 +127,8 @@ function finik_request_checkout(array $payment, array $config): array {
     throw new RuntimeException('Could not sign Finik request');
   }
   $location = '';
+  $response = '';
+  $requestId = null;
   $curl = curl_init('https://'.$host.FINIK_CREATE_PATH);
   curl_setopt_array($curl, [
     CURLOPT_POST => true,
@@ -122,16 +144,32 @@ function finik_request_checkout(array $payment, array $config): array {
     CURLOPT_SSL_VERIFYHOST => 2,
     CURLOPT_CONNECTTIMEOUT => 4,
     CURLOPT_TIMEOUT => 10,
-    CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$location): int {
+    CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$location, &$requestId): int {
       if (stripos($line, 'Location:') === 0) $location = trim(substr($line, 9));
+      if (stripos($line, 'x-amzn-requestid:') === 0) {
+        $candidate = trim(substr($line, strlen('x-amzn-requestid:')));
+        if (finik_uuid_valid($candidate)) $requestId = $candidate;
+      }
       return strlen($line);
     },
-    CURLOPT_WRITEFUNCTION => static fn ($handle, string $chunk): int => strlen($chunk),
+    CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$response): int {
+      $response .= substr($chunk, 0, 4096 - strlen($response));
+      return strlen($chunk);
+    },
   ]);
   $sent = curl_exec($curl);
   $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
   curl_close($curl);
-  return [$sent && $status === 302 && finik_checkout_url($location) ? $location : null, $status ?: null];
+  $url = $sent && $status === 302 && finik_checkout_url($location) ? $location : null;
+  return [$url, $status ?: null, [
+    'request_id' => $requestId,
+    'error_hint' => match (true) {
+      $url !== null => null,
+      !$sent => 'Соединение с Finik прервалось.',
+      $status === 302 => 'Finik вернул перенаправление без разрешённой платёжной ссылки.',
+      default => finik_error_hint($response),
+    },
+  ]];
 }
 
 function finik_event(PDO $db, string $id, string $event, ?int $status = null): void {
