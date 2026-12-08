@@ -171,6 +171,10 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <img src="/account-model-x.jpg" width="768" height="1024" alt="">
   </div>
 </div>
+<section id="freedomPayService" class="card" hidden>
+  <h2>Тестовая услуга</h2>
+  <a href="/freedompay-payment.php">Оплатить 1 сом через Freedom Pay</a>
+</section>
 <section id="accountNews" class="card account-news" aria-labelledby="accountNewsTitle">
   <h2 id="accountNewsTitle" tabindex="-1">Новости</h2>
   <div class="news-list"></div>
@@ -493,6 +497,7 @@ const accountMenu=$('accountMenu');
 function showUser(u){
  $('accountLoading').classList.add('hidden');
  $('guest').classList.toggle('hidden',!!u);
+ $('freedomPayService').hidden=!u||platform.native||sectionMode!=='account';
  $('authenticated').classList.toggle('hidden',!u);
  accountMenu.classList.toggle('hidden',!u);
  accountMenu.open=false;

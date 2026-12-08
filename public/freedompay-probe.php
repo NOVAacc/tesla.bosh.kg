@@ -41,7 +41,7 @@ if ($method === 'POST') {
 
   unset($_SESSION['freedompay_probe_nonce']);
   $order = 'fp-probe-'.bin2hex(random_bytes(12));
-  $result = ['order' => $order, 'expires' => time() + FREEDOMPAY_PROBE_LIFETIME];
+  $result = ['order' => $order, 'expires' => time() + FREEDOMPAY_LIFETIME];
   try {
     $result += freedompay_probe_checkout($key, $order);
   } catch (Throwable $exception) {
