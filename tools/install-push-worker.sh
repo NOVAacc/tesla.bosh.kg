@@ -11,7 +11,7 @@ old_cron="$(mktemp)"
 new_cron="$(mktemp)"
 cron_error="$(mktemp)"
 trap 'rm -f -- "$old_cron" "$new_cron" "$cron_error"' EXIT
-for file in collect-station-availability sync-ios-downloads account-bootstrap notifications fcm-push news-storage push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache smart-search dispatch-smart-search finik-storage finik-inbox dispatch-finik-webhooks; do
+for file in collect-station-availability sync-ios-downloads account-bootstrap notifications fcm-push news-storage push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache redpay smart-search dispatch-smart-search finik-storage finik-inbox dispatch-finik-webhooks; do
   install -m 600 "$source_dir/$file.php" "$stage/$file.php"
   "$php" -l "$stage/$file.php" >/dev/null
 done
@@ -39,12 +39,12 @@ printf '* * * * * %s %s/current/dispatch-finik-webhooks.php >> %s/finik-webhooks
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-analytics.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
-networks=(spark charge24 weway evion tazatok)
+networks=(spark charge24 weway evion tazatok redpay)
 for offset in "${!networks[@]}"; do
   printf '%s-59/5 * * * * %s %s/current/collect-station-availability.php %s >> %s/station-availability.log 2>&1 %s\n' \
-    "$offset" "$php" "$worker_dir" "${networks[$offset]}" "$worker_dir" "$marker" >>"$new_cron"
+    "$((offset % 5))" "$php" "$worker_dir" "${networks[$offset]}" "$worker_dir" "$marker" >>"$new_cron"
 done
-for network in spark charge24 weway evion tazatok; do
+for network in spark charge24 weway evion tazatok redpay; do
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
     "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
 done

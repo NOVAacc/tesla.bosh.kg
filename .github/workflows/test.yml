@@ -23,6 +23,7 @@ jobs:
           php -l public/root-ios-analytics.php
           php -l tools/collect-station-availability.php
           php tests/station-availability-test.php
+          php tests/redpay-test.php
           bash -n tools/install-push-worker.sh
           php -l tools/sync-ios-downloads.php
           php tests/ios-downloads-test.php

@@ -127,12 +127,14 @@
 .connector-picker-option:hover,.connector-picker-option[aria-pressed=true]{background:#eef4f8}
 .connector-picker-check{display:inline-flex;width:17px;height:17px;border-radius:5px;border:1px solid #afbac8;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
 .connector-picker-option[aria-pressed=true] .connector-picker-check{background:#1e293b;border-color:#1e293b}
-:root{--network-spark:#209769;--network-charge24:#b8860b;--network-weway:#d32f2f;--network-evion:#146b45;--network-tazatok:#007dd3}
+:root{--network-spark:#209769;--network-charge24:#b8860b;--network-weway:#d32f2f;--network-evion:#146b45;--network-tazatok:#007dd3;--network-redpay:#DC2626}
 #spark{--network-color:var(--network-spark)}
 #charge24{--network-color:var(--network-charge24)}
 #weway{--network-color:var(--network-weway)}
 #evion{--network-color:var(--network-evion)}
 #tazatok{--network-color:var(--network-tazatok)}
+#redpay{--network-color:var(--network-redpay)}
+.filter-networks #redpay[hidden]{display:none}
 @media(min-width:851px){#availability{order:1}.connector-picker{order:2}#current,#power,#station,#portstatus,#extras{order:3}}
 @media(max-width:850px){.connector-picker{display:none!important}}
 @media(max-width:850px){
@@ -149,7 +151,8 @@
  #filterSheet .filter-heading{display:block;margin:0 0 10px;font-size:15px;font-weight:700}
  #filterSheet .filter-networks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:4px;background:transparent;border:0}
  #filterSheet .filter-networks .chip{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:6px 4px;border:1px solid #e4e4e2;background:#fff;color:#595959;border-radius:12px;font-size:13px;font-weight:600}
- #filterSheet .filter-networks .chip:nth-last-child(-n+2){grid-column:span 3}
+ #filterSheet .filter-networks:has(#redpay[hidden]) .chip:nth-last-child(2),
+ #filterSheet .filter-networks:has(#redpay[hidden]) .chip:nth-last-child(3){grid-column:span 3}
  #filterSheet .filter-networks .chip::before{content:"";flex:0 0 8px;height:8px;border:1px solid var(--network-color);border-radius:50%}
  #filterSheet .filter-networks .chip[aria-pressed=true]{border-color:var(--network-color);background:color-mix(in srgb,var(--network-color) 12%,white);color:#181818}
  #filterSheet .filter-networks .chip[aria-pressed=true]::before{background:var(--network-color)}
@@ -350,11 +353,11 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
-<div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button></div>
+<div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button><button class="chip" id="redpay" type="button" aria-pressed="true" hidden>RedPay</button></div>
 </div><div class="divider"></div><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу">
 <div class="filter-group">
 <h3 class="filter-heading" id="connectorHeading">Разъёмы</h3><a class="connector-preference-note" id="connectorPreferenceNote" href="/account.html" hidden></a><span class="filter-save-error" id="filterSaveError" role="status" hidden></span>
@@ -465,7 +468,7 @@ if(cartoKey){
  positronTiles.on('tileerror',()=>{if(++failures>=3&&map.hasLayer(positronTiles)){map.removeLayer(positronTiles);osmTiles.addTo(map);baseTiles=osmTiles;}});
  baseTiles=positronTiles;
 }
-baseTiles.addTo(map);const layer=L.layerGroup().addTo(map);let stations=[],meta={};const filter={spark:true,charge24:true,weway:true,evion:true,tazatok:true};const selectedConnectorTypes=new Set();let vehicleConnectorTypes=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const statuses={AVAILABLE:'Свободен',OCCUPIED:'Занят',FAULTED:'Неисправен',RESERVED:'Зарезервирован',UNAVAILABLE:'Недоступен',FINISHING:'Завершение',PREPARING:'Подключение',UNKNOWN:'Неизвестно'};
+baseTiles.addTo(map);const layer=L.layerGroup().addTo(map);let stations=[],meta={};const filter={spark:true,charge24:true,weway:true,evion:true,tazatok:true,redpay:true};const selectedConnectorTypes=new Set();let vehicleConnectorTypes=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const statuses={AVAILABLE:'Свободен',OCCUPIED:'Занят',FAULTED:'Неисправен',RESERVED:'Зарезервирован',UNAVAILABLE:'Недоступен',FINISHING:'Завершение',PREPARING:'Подключение',UNKNOWN:'Неизвестно'};
 const accessoryIcon='M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0V8Zm5 8v5';
 
 function createBusinessLayer({id,name,icon,category,marker,track}){
@@ -607,6 +610,7 @@ function canon(value){
 }
 const busyStatuses=new Set(['OCCUPIED','PREPARING','FINISHING','RESERVED']);
 function connectorStatus({device,connector}){
+ if(device.operator==='RedPay'&&(meta.redpay?.error||Date.now()-Date.parse(meta.redpay?.updatedAt)>90000))return 'UNKNOWN';
  if(!active(device))return 'UNAVAILABLE';
  const reported=canon(connector.status);
  const ocpp=canon(connector.ocppStatus);
@@ -678,7 +682,7 @@ function chargingPercentage(connector,status=canon(connector.status)){
 function active(d){return d.active!==false&&!d.blocked}
 function isFree(port){return connectorStatus(port)==='AVAILABLE'}
 function searchText(s){return [s.name,s.address,...(s.devices||[]).map(d=>d.name)].join(' ').toLocaleLowerCase()}
-function matches(s){if($('favoritesOnly').checked&&!favoriteStations.has(s.id))return false;if(s.operator==='SPARK KG'&&!filter.spark||s.operator==='Charge24'&&!filter.charge24||s.operator==='WeWay'&&!filter.weway||s.operator==='EVION'&&!filter.evion||s.operator==='TazaTok'&&!filter.tazatok)return false;const q=$('search').value.trim().toLocaleLowerCase();if(q&&!searchText(s).includes(q))return false;const p=flatten(s),relevant=relevantPorts(s),free=relevant.filter(isFree).length,occupied=relevant.filter(x=>busyStatuses.has(connectorStatus(x))).length;const a=$('availability').value;if(a==='free'&&!free||a==='occupied'&&!occupied||a==='allfree'&&(!relevant.length||free!==relevant.length)||a==='nofree'&&free>0)return false;const devices=s.devices||[s];const st=$('station').value;if(st==='active'&&!devices.some(active)||st==='inactive'&&!devices.some(d=>!active(d)))return false;const cur=$('current').value;if(cur!=='all'&&!devices.some(d=>cur==='unknown'?!current(d):current(d)===cur))return false;const pow=$('power').value;if(pow!=='all'&&!devices.some(d=>pow==='unknown'?power(d)===null:power(d)!==null&&power(d)>=Number(pow)))return false;const connectors=vehicleConnectorTypes??selectedConnectorTypes;if((vehicleConnectorTypes!==null||connectors.size)&&![...connectors].some(conn=>(conn!=='unknown'&&(s.supportedConnectorTypes||[]).includes(conn))||p.some(x=>conn==='unknown'?!type(x.connector)&&!(x.device.supportedConnectorTypes||[]).length:type(x.connector)===conn)))return false;const ps=$('portstatus').value;if(ps!=='all'&&!relevant.some(x=>connectorStatus(x)===ps))return false;const ex=$('extras').value;if(ex==='pending'&&!p.some(x=>x.connector.pending)||ex==='finished'&&!p.some(x=>x.connector.chargingFinished)||ex==='percentage'&&!relevant.some(x=>chargingPercentage(x.connector,connectorStatus(x))!==null))return false;return true}
+function matches(s){if($('favoritesOnly').checked&&!favoriteStations.has(s.id))return false;if(s.operator==='SPARK KG'&&!filter.spark||s.operator==='Charge24'&&!filter.charge24||s.operator==='WeWay'&&!filter.weway||s.operator==='EVION'&&!filter.evion||s.operator==='TazaTok'&&!filter.tazatok||s.operator==='RedPay'&&!filter.redpay)return false;const q=$('search').value.trim().toLocaleLowerCase();if(q&&!searchText(s).includes(q))return false;const p=flatten(s),relevant=relevantPorts(s),free=relevant.filter(isFree).length,occupied=relevant.filter(x=>busyStatuses.has(connectorStatus(x))).length;const a=$('availability').value;if(a==='free'&&!free||a==='occupied'&&!occupied||a==='allfree'&&(!relevant.length||free!==relevant.length)||a==='nofree'&&free>0)return false;const devices=s.devices||[s];const st=$('station').value;if(st==='active'&&!devices.some(active)||st==='inactive'&&!devices.some(d=>!active(d)))return false;const cur=$('current').value;if(cur!=='all'&&!devices.some(d=>cur==='unknown'?!current(d):current(d)===cur))return false;const pow=$('power').value;if(pow!=='all'&&!devices.some(d=>pow==='unknown'?power(d)===null:power(d)!==null&&power(d)>=Number(pow)))return false;const connectors=vehicleConnectorTypes??selectedConnectorTypes;if((vehicleConnectorTypes!==null||connectors.size)&&![...connectors].some(conn=>(conn!=='unknown'&&(s.supportedConnectorTypes||[]).includes(conn))||p.some(x=>conn==='unknown'?!type(x.connector)&&!(x.device.supportedConnectorTypes||[]).length:type(x.connector)===conn)))return false;const ps=$('portstatus').value;if(ps!=='all'&&!relevant.some(x=>connectorStatus(x)===ps))return false;const ex=$('extras').value;if(ex==='pending'&&!p.some(x=>x.connector.pending)||ex==='finished'&&!p.some(x=>x.connector.chargingFinished)||ex==='percentage'&&!relevant.some(x=>chargingPercentage(x.connector,connectorStatus(x))!==null))return false;return true}
 const connectorPins={
  'GB/T':[[10,11],[22,11],[16,16],[10,21],[22,21]],
  CCS2:[[12,9],[20,9],[16,14],[11,25],[21,25]],
@@ -750,14 +754,14 @@ function refreshTypes(){
  const control=$('connector');
  const baseTypes=['GB/T','CCS2','NACS','Type 2','Type 1','CHAdeMO'];
  const types=new Set(baseTypes);
- for(const s of stations)if(s.operator==='SPARK KG'?filter.spark:s.operator==='WeWay'?filter.weway:s.operator==='EVION'?filter.evion:s.operator==='TazaTok'?filter.tazatok:filter.charge24)
+ for(const s of stations)if(s.operator==='SPARK KG'?filter.spark:s.operator==='WeWay'?filter.weway:s.operator==='EVION'?filter.evion:s.operator==='TazaTok'?filter.tazatok:s.operator==='RedPay'?filter.redpay:filter.charge24)
   for(const x of flatten(s))if(type(x.connector))types.add(type(x.connector));
  control.replaceChildren(new Option('Все разъёмы','all'));
  for(const t of [...baseTypes,...[...types].filter(t=>!baseTypes.includes(t)).sort((a,b)=>a.localeCompare(b,'ru'))])control.add(new Option(t,t));
  control.add(new Option('Тип не определён','unknown'));
  renderConnectorCards();
 }
-function marker(s,availability){const color=s.operator==='SPARK KG'?'var(--network-spark)':s.operator==='Charge24'?'var(--network-charge24)':s.operator==='WeWay'?'var(--network-weway)':s.operator==='EVION'?'var(--network-evion)':s.operator==='TazaTok'?'var(--network-tazatok)':'#8794a5';const name=s.operator==='SPARK KG'?'S':s.operator==='WeWay'?'W':s.operator==='EVION'?'E':s.operator==='TazaTok'?'T':'24';return L.divIcon({html:`<div class="marker" style="background:${color}">${name}${availabilityIcon(availability.kind)}</div>`,className:'',iconSize:[31,31],iconAnchor:[15,15]})}
+function marker(s,availability){const color=s.operator==='SPARK KG'?'var(--network-spark)':s.operator==='Charge24'?'var(--network-charge24)':s.operator==='WeWay'?'var(--network-weway)':s.operator==='EVION'?'var(--network-evion)':s.operator==='TazaTok'?'var(--network-tazatok)':s.operator==='RedPay'?'var(--network-redpay)':'#8794a5';const name=s.operator==='SPARK KG'?'S':s.operator==='WeWay'?'W':s.operator==='EVION'?'E':s.operator==='TazaTok'?'T':s.operator==='RedPay'?'R':'24';return L.divIcon({html:`<div class="marker" style="background:${color}">${name}${availabilityIcon(availability.kind)}</div>`,className:'',iconSize:[31,31],iconAnchor:[15,15]})}
 function tariffText(t){
   if(typeof t==='string')return esc(t);
   if(!t||!Number.isFinite(Number(t.amount)))return '';
@@ -1197,7 +1201,7 @@ function renderStationList(){
    line.append(status,distance);
    const connectors=document.createElement('small');connectors.className='nearby-card-connectors';connectors.textContent=types.join(' · ');
    card.append(title,address,line,connectors);
-   const providerKey={'SPARK KG':'spark','Charge24':'charge24','WeWay':'weway','EVION':'evion','TazaTok':'tazatok'}[site.operator];
+   const providerKey={'SPARK KG':'spark','Charge24':'charge24','WeWay':'weway','EVION':'evion','TazaTok':'tazatok','RedPay':'redpay'}[site.operator];
    const provider=meta[providerKey];
    const fresh=provider?.source==='live'&&!provider.error&&provider.updatedAt&&Date.now()-Date.parse(provider.updatedAt)<360000;
    if(!fresh){status.className='nearby-card-status unknown';status.textContent='Нет актуальных данных'}
@@ -1237,7 +1241,7 @@ function setListMode(enabled){
 
 const visibleMarkers=new Map();
 let smartSearch, notificationStationId;
-function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}`}
+function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, RedPay: ${meta.redpay?.count||0}`}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
@@ -1264,12 +1268,13 @@ async function refresh(){
  }
  old.classList.remove('provider-status');
  old.textContent=firstLoad?'Загрузка станций…':'Обновление данных…';
- try{const r=await platform.fetchData('/api/stations?view=map',platform.native?{signal:AbortSignal.timeout(45000)}:undefined);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&(matches(s)||smartSearch?.hasResult(openId)||notificationStationId===openId));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
+ try{const r=await platform.fetchData('/api/stations?view=map',platform.native?{signal:AbortSignal.timeout(45000)}:undefined);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};$('redpay').hidden=!meta.redpay||meta.redpay.source==='disabled';stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&(matches(s)||smartSearch?.hasResult(openId)||notificationStationId===openId));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
   providerStatus('SPARK',meta.spark),
   providerStatus('Charge24',meta.charge24),
   providerStatus('WeWay',meta.weway),
   providerStatus('EVION',meta.evion),
   providerStatus('TazaTok',meta.tazatok),
+  ...(meta.redpay?.source==='disabled'||!meta.redpay?[]:[providerStatus('RedPay',meta.redpay)]),
 ].join(' · ')+' <span class="refresh-note">· Кэш 5 мин</span>';
   old.classList.add('provider-status');
   stationsLoaded=true;

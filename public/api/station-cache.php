@@ -23,11 +23,17 @@ function sparkSiteId(array $station): string
     return $address !== '' ? "spark:site:$address" : $station['id'];
 }
 
+function stationSiteId(array $station): string
+{
+    if (str_starts_with($station['id'], 'spark:')) return sparkSiteId($station);
+    return $station['siteId'] ?? $station['id'];
+}
+
 function cachedStationAddress(string $id): ?string
 {
     static $addresses = [];
     $network = strstr($id, ':', true);
-    $key = ['spark'=>'spark-v4', 'charge24'=>'charge24', 'weway'=>'weway', 'evion'=>'evion', 'tazatok'=>'tazatok'][$network] ?? null;
+    $key = ['spark'=>'spark-v4', 'charge24'=>'charge24', 'weway'=>'weway', 'evion'=>'evion', 'tazatok'=>'tazatok', 'redpay'=>'redpay'][$network] ?? null;
     if ($key === null) return null;
     if (!isset($addresses[$key])) {
         $addresses[$key] = [];
@@ -36,7 +42,7 @@ function cachedStationAddress(string $id): ?string
             $address = trim($station['address'] ?? '');
             if ($address === '') continue;
             $addresses[$key][$station['id']] = $address;
-            if ($network === 'spark') $addresses[$key][sparkSiteId($station)] ??= $address;
+            $addresses[$key][stationSiteId($station)] ??= $address;
         }
     }
     return $addresses[$key][$id] ?? (str_starts_with($id, 'spark:site:') ? substr($id, 11) : null);

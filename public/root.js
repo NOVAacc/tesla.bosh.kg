@@ -4,6 +4,7 @@ const operators = [
   ['weway', 'WeWay'],
   ['evion', 'EVION'],
   ['tazatok', 'TazaTok'],
+  ['redpay', 'RedPay'],
 ];
 const workingPorts = new Set(['AVAILABLE', 'FREE', 'OCCUPIED', 'CHARGING', 'PREPARING', 'FINISHING', 'RESERVED', 'SUSPENDEDEV', 'SUSPENDEDEVSE']);
 const failedPorts = new Set(['FAULTED', 'UNAVAILABLE', 'OFFLINE', 'DISABLED', 'OUT_OF_SERVICE', 'INOPERATIVE']);
@@ -119,7 +120,7 @@ async function loadNetworks() {
         tariffs: [...summary.tariffs].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ru',{numeric:true})),
         priced:summary.priced,
         stale: Boolean(meta?.[key]?.source === 'snapshot' || meta?.[key]?.error),
-        unavailable: Boolean(meta?.[key]?.source === 'none' || (!meta?.[key] && !entries.length))
+        unavailable: Boolean(['none','disabled'].includes(meta?.[key]?.source) || (!meta?.[key] && !entries.length))
       };
     }
     const snapshot = {savedAt:Date.now(),networks};

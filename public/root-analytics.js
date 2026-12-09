@@ -1,6 +1,6 @@
 const fmt=value=>Number(value||0).toLocaleString('ru-RU');
 const names={map_open:'Открытия карты',station_open:'Просмотры карточек зарядок',filter_apply:'Работа с фильтрами',favorite_add:'Добавления в избранное',favorite_remove:'Удаления из избранного',list_open:'Открытия списка зарядок',faq_open:'Просмотры FAQ',services_open:'Просмотры EV-сервисов',route_open:'Открытия маршрутов'};
-const filterNames={spark:'SPARK KG',charge24:'Charge24',weway:'WeWay',evion:'EVION',tazatok:'TazaTok',reset:'Сброс фильтров',applyFilters:'Подтверждение фильтров',connector:'Тип разъёма',favoritesOnly:'Только избранные',availability:'Доступность',current:'Тип тока (AC / DC)',power:'Мощность',station:'Состояние станции',portstatus:'Статус разъёма',extras:'Дополнительные параметры'};
+const filterNames={spark:'SPARK KG',charge24:'Charge24',weway:'WeWay',evion:'EVION',tazatok:'TazaTok',redpay:'RedPay',reset:'Сброс фильтров',applyFilters:'Подтверждение фильтров',connector:'Тип разъёма',favoritesOnly:'Только избранные',availability:'Доступность',current:'Тип тока (AC / DC)',power:'Мощность',station:'Состояние станции',portstatus:'Статус разъёма',extras:'Дополнительные параметры'};
 const container=document.getElementById('analyticsContent'),message=document.getElementById('analyticsStatus'),period=document.getElementById('analyticsDays'),refresh=document.getElementById('analyticsRefresh');
 let revision=0;
 function node(tag,content='',cls){const el=document.createElement(tag);if(cls)el.className=cls;el.textContent=content;return el}

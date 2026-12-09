@@ -14,10 +14,11 @@ function smart_settings(PDO $db): array
 
 function smart_catalog(): array
 {
-    $labels = ['spark'=>'SPARK', 'charge24'=>'Charge24', 'weway'=>'Weway', 'evion'=>'Evion', 'tazatok'=>'TazaTok'];
+    $labels = ['spark'=>'SPARK', 'charge24'=>'Charge24', 'weway'=>'Weway', 'evion'=>'Evion', 'tazatok'=>'TazaTok', 'redpay'=>'RedPay'];
     $operators = [];
     $types = ['GB/T (DC)', 'GB/T (AC)', 'CCS2', 'NACS', 'Type 2', 'CHAdeMO', 'GB/T', 'Type 1'];
     foreach (EV_ALERT_CACHE_KEYS as $network=>$key) {
+        if ($network === 'redpay' && (!redpay_enabled() || redpay_token() === '')) continue;
         $snapshot = readCache(cachePath($key));
         $operators[$network] = $labels[$network] ?? $snapshot['stations'][0]['operator'] ?? $network;
         foreach ($snapshot['stations'] ?? [] as $station) {
@@ -51,9 +52,13 @@ function smart_candidates(array $networks, int $maxAge): array
 function smart_snapshot_candidates(string $network, ?array $snapshot, int $maxAge, int $now): array
 {
     $candidates = [];
+    if ($network === 'redpay') {
+        if (!redpay_enabled() || redpay_token() === '') return [];
+        $maxAge = min($maxAge, REDPAY_MAX_AGE);
+    }
     $observed = ev_alert_observed_at($snapshot);
     if ($observed < $now - $maxAge || $observed > $now + 5) return [];
-    $stations = $network === 'spark' ? groupSites($snapshot['stations']) : $snapshot['stations'];
+    $stations = in_array($network, ['spark', 'redpay'], true) ? groupSites($snapshot['stations']) : $snapshot['stations'];
     foreach ($stations as $station) {
         if (!is_numeric($station['lat'] ?? null) || !is_numeric($station['lng'] ?? null)
             || abs((float) $station['lat']) > 90 || abs((float) $station['lng']) > 180) continue;
@@ -177,7 +182,7 @@ function smart_api(string $method): never
             if (isset(EV_ALERT_CACHE_KEYS[$network])) {
                 $snapshot = loadStationProvider($network,55);
                 $match = smart_find(smart_snapshot_candidates($network,$snapshot,90,time()),$criteria,null,null,$result['stationId']);
-                $sites = $network === 'spark' ? groupSites($snapshot['stations']) : $snapshot['stations'];
+                $sites = in_array($network, ['spark', 'redpay'], true) ? groupSites($snapshot['stations']) : $snapshot['stations'];
                 foreach ($sites as $site) {
                     if ($site['id'] === $result['stationId']) {
                         $station = $site;
