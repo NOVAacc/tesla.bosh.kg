@@ -35,6 +35,13 @@ $body = json_decode('{"status":"SUCCESS","fields":{"paymentId":"example","amount
 $expected = "post\n/api/finik-webhook.php\nhost:bosh.example&x-api-timestamp:123\n"
   .'{"amount":1,"fields":{"paymentId":"example","amount":1},"status":"SUCCESS"}';
 check(finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body) === $expected, 'canonical request and nested field order');
+$mixedHeaders = $headers + ['X-API-TOKEN' => 'fixture', 'x-api-alpha' => 'first'];
+$mixedBody = clone $body;
+$mixedBody->StatusCode = 200;
+$expectedMixed = "post\n/api/finik-webhook.php\nhost:bosh.example&x-api-token:fixture&x-api-alpha:first&x-api-timestamp:123\n"
+  .'{"amount":1,"fields":{"paymentId":"example","amount":1},"status":"SUCCESS","StatusCode":200}';
+check(finik_signature_input(FINIK_WEBHOOK_PATH, $mixedHeaders, $mixedBody) === $expectedMixed, 'SDK ordering with mixed header and body casing');
+
 $query = 'z=hello+world&acl&next=%2Fstart&a=%25C3%25A9';
 $expectedQuery = str_replace("\n{", "\na=%C3%A9&acl=&next=/start&z=hello%20world\n{", $expected);
 check(finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body, 'POST', $query) === $expectedQuery, 'Finik query encoding and line placement');
@@ -53,6 +60,9 @@ try {
   check(finik_verified_webhook($config, $headers, json_encode($body), $publicKey, 'POST', FINIK_WEBHOOK_PATH, $query) instanceof stdClass, 'signed webhook with query');
   check(finik_verified_webhook($config, $headers, json_encode($body), $publicKey, 'POST', FINIK_WEBHOOK_PATH, $query.'&new=1') === null, 'tampered query fails signature');
   $headers['signature'] = base64_encode($signature);
+  check(openssl_sign($expectedMixed, $mixedSignature, $key, OPENSSL_ALGO_SHA256), 'mixed-case signed fixture');
+  $mixedHeaders['Signature'] = base64_encode($mixedSignature);
+  check(finik_verified_webhook($config, $mixedHeaders, json_encode($mixedBody), $publicKey) instanceof stdClass, 'verify webhook with original header casing');
   $body->amount = 2;
   check(finik_verified_webhook($config, $headers, json_encode($body), file_get_contents($publicKeyFile)) === null, 'tampered amount');
   $headers['Host'] = 'other.example';
