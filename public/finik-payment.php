@@ -16,11 +16,13 @@ $payment = null;
 $checkoutUrl = null;
 $error = '';
 $isAdmin = false;
+$action = $_POST['finik_action'] ?? '';
+$isPurchase = $action === 'buy_pilot_service';
 try {
   ev_session();
   $user = ev_user();
   $isAdmin = ev_root_access($user);
-  if (!$user || ($method === 'POST' && !$isAdmin)) {
+  if (!$user || ($method === 'POST' && !$isAdmin && !$isPurchase)) {
     http_response_code($user ? 403 : 401);
     $error = $user ? 'Доступ закрыт.' : 'Войдите в аккаунт Bosh Charge и снова откройте ссылку на счёт.';
   } elseif ($method !== 'GET' && $method !== 'POST') {
@@ -29,15 +31,34 @@ try {
     $error = 'Этот способ запроса недоступен.';
   } elseif ($method === 'POST') {
     ev_csrf($_POST);
-    $id = $_POST['id'] ?? null;
+    $id = $isPurchase ? finik_uuid() : ($_POST['id'] ?? null);
     $config = finik_config();
-    if (!$config || !finik_uuid_valid($id)) {
+    if ($action === 'assign_pilot_service') {
+      $email = $_POST['owner_email'] ?? '';
+      $email = is_string($email) ? trim($email) : '';
+      $db = ev_db();
+      $lookup = $db->prepare('SELECT id FROM users WHERE email=?');
+      $lookup->execute([$email]);
+      $owner = $lookup->fetchColumn();
+      if (!$owner) {
+        http_response_code(404);
+        $error = 'Пользователь с таким email не найден.';
+      } else {
+        $db->prepare('INSERT INTO finik_pilot_service_users (owner_id) VALUES (?) ON DUPLICATE KEY UPDATE owner_id=owner_id')
+          ->execute([$owner]);
+        header('Location: /root?page=finances&tab=finik&pilot_assigned=1', true, 303);
+        exit;
+      }
+    } elseif ($isPurchase && !finik_pilot_service_allowed(ev_db(), (int)$user['id'])) {
+      http_response_code(403);
+      $error = 'Услуга недоступна для этого аккаунта.';
+    } elseif (!$config || !finik_uuid_valid($id)) {
       http_response_code($config ? 400 : 503);
       $error = $config ? 'Некорректный номер платежа.' : 'Тестовый режим Finik выключен.';
     } else {
       $db = ev_db();
       $owner = (int)$user['id'];
-      $email = $_POST['owner_email'] ?? '';
+      $email = $isPurchase ? '' : ($_POST['owner_email'] ?? '');
       if (!is_string($email) || ($email !== '' && !filter_var(trim($email), FILTER_VALIDATE_EMAIL))) {
         http_response_code(400);
         $error = 'Введите корректный email пользователя.';
@@ -53,7 +74,7 @@ try {
           $error = 'Пользователь с таким email не найден.';
         } else {
           session_write_close();
-          finik_create_test($db, $owner, $id, $config, $email !== '');
+          $id = finik_create_test($db, $owner, $id, $config, $email !== '', $isPurchase);
           header('Location: '.FINIK_CHECKOUT_PATH.'?id='.$id, true, 303);
           exit;
         }
@@ -63,7 +84,7 @@ try {
     $id = $_GET['id'] ?? null;
     $payment = finik_uuid_valid($id) ? finik_payment(ev_db(), $id) : null;
     $ownsPayment = $payment && (int)$payment['owner_id'] === (int)$user['id'];
-    if (!$payment || (!$isAdmin && (!$ownsPayment || $payment['item_ref'] !== 'finik-beta-service'))) {
+    if (!$payment || (!$isAdmin && (!$ownsPayment || !in_array($payment['item_ref'], ['finik-beta-service', FINIK_PILOT_SERVICE], true)))) {
       $payment = null;
       http_response_code(404);
       $error = 'Платёж не найден.';
@@ -96,7 +117,7 @@ try {
     <?php elseif ($payment): ?>
       <p class="amount"><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</p>
       <dl>
-        <dt>Статус</dt><dd role="status"><?= $esc(finik_display_status($payment)) ?></dd>
+        <dt>Статус</dt><dd role="status"><?= $esc($payment['item_ref'] === FINIK_PILOT_SERVICE && $payment['status'] === 'paid' ? 'Услуга подключена' : finik_display_status($payment)) ?></dd>
         <dt>Номер платежа</dt><dd><?= $esc($payment['id']) ?></dd>
       </dl>
       <?php if ($checkoutUrl): ?>

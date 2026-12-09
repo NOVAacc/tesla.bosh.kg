@@ -36,6 +36,16 @@ try {
   <?php endif; ?>
 </section>
 <section class="card">
+  <h2>Доступ к услуге «Тестовая услуга 1»</h2>
+  <?php if (($_GET['pilot_assigned'] ?? '') === '1'): ?><p role="status">Доступ к услуге открыт.</p><?php endif; ?>
+  <form method="post" action="/finik-payment.php">
+    <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">
+    <input type="hidden" name="finik_action" value="assign_pilot_service">
+    <label>Email пользователя <input type="email" name="owner_email" required></label>
+    <button type="submit">Открыть доступ</button>
+  </form>
+</section>
+<section class="card">
   <div class="section-heading"><h2>Последние платежи</h2><a href="/root?page=finances&amp;tab=finik">Обновить</a></div>
   <?php if (!$finikRows): ?><p>Записей пока нет.</p><?php else: ?>
   <div class="root-user-table-wrap"><table class="root-user-table">

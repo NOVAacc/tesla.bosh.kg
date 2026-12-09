@@ -246,24 +246,52 @@ function finik_payment(PDO $db, string $id, bool $lock = false): ?array {
   return $query->fetch() ?: null;
 }
 
-function finik_create_test(PDO $db, int $owner, string $id, array $config, bool $service = false): void {
-  $itemType = $service ? 'service' : 'test';
-  $itemRef = $service ? 'finik-beta-service' : 'finik-beta';
-  $itemName = $service ? 'Тестовая услуга' : 'Тестовая оплата';
+const FINIK_PILOT_SERVICE = 'finik-beta-service-1';
+const FINIK_PILOT_SERVICE_NAME = 'Тестовая услуга 1';
+const FINIK_PILOT_SERVICE_AMOUNT = 200;
+
+function finik_pilot_service_allowed(PDO $db, int $owner, bool $lock = false): bool {
+  $query = $db->prepare('SELECT owner_id FROM finik_pilot_service_users WHERE owner_id=?'.($lock ? ' FOR UPDATE' : ''));
+  $query->execute([$owner]);
+  return $query->fetchColumn() !== false;
+}
+
+function finik_pilot_service_payment(PDO $db, int $owner): ?array {
+  $query = $db->prepare("SELECT id,status FROM finik_payments
+    WHERE owner_id=? AND environment='beta' AND item_type='service' AND item_ref=?
+      AND (status='paid' OR expires_at > UTC_TIMESTAMP())
+    ORDER BY (status='paid') DESC, created_at DESC, id DESC LIMIT 1");
+  $query->execute([$owner, FINIK_PILOT_SERVICE]);
+  return $query->fetch() ?: null;
+}
+
+function finik_create_test(PDO $db, int $owner, string $id, array $config, bool $service = false, bool $pilot = false): string {
+  $itemType = ($service || $pilot) ? 'service' : 'test';
+  $itemRef = $pilot ? FINIK_PILOT_SERVICE : ($service ? 'finik-beta-service' : 'finik-beta');
+  $itemName = $pilot ? FINIK_PILOT_SERVICE_NAME : ($service ? 'Тестовая услуга' : 'Тестовая оплата');
+  $amount = $pilot ? FINIK_PILOT_SERVICE_AMOUNT : 100;
   $db->beginTransaction();
   try {
+    if ($pilot) {
+      if (!finik_pilot_service_allowed($db, $owner, true)) throw new RuntimeException('Finik pilot access unavailable');
+      $existing = finik_pilot_service_payment($db, $owner);
+      if ($existing) {
+        $db->commit();
+        return $existing['id'];
+      }
+    }
     // The unique payment ID claims the request before any network call.
     $sql = "INSERT INTO finik_payments
       (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
-      VALUES (?,?,'beta',?,?,?,100,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
-    $db->prepare($sql)->execute([$id, $owner, $itemType, $itemRef, $itemName, $config['account_id']]);
+      VALUES (?,?,'beta',?,?,?,?,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
+    $db->prepare($sql)->execute([$id, $owner, $itemType, $itemRef, $itemName, $amount, $config['account_id']]);
     finik_event($db, $id, 'created');
     $db->commit();
   } catch (Throwable $error) {
     $db->rollBack();
     if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
       $existing = finik_payment($db, $id);
-      if ($existing && (int)$existing['owner_id'] === $owner && $existing['item_ref'] === $itemRef) return;
+      if ($existing && (int)$existing['owner_id'] === $owner && $existing['item_ref'] === $itemRef) return $id;
     }
     throw $error;
   }
@@ -285,6 +313,7 @@ function finik_create_test(PDO $db, int $owner, string $id, array $config, bool 
     $db->rollBack();
     throw $error;
   }
+  return $id;
 }
 
 function finik_verified_webhook(
@@ -344,7 +373,7 @@ function finik_confirm(PDO $db, object $body, array $config): int {
     $account = $body->data->accountId ?? $row['account_id'];
     $currency = $body->currency ?? 'KGS';
     $supportedItem = $row['item_type'] === 'test'
-      || ($row['item_type'] === 'service' && $row['item_ref'] === 'finik-beta-service');
+      || ($row['item_type'] === 'service' && in_array($row['item_ref'], ['finik-beta-service', FINIK_PILOT_SERVICE], true));
     if ($row['environment'] !== 'beta' || !$supportedItem
         || $config['account_id'] !== $row['account_id'] || $account !== $row['account_id']
         || $currency !== $row['currency'] || finik_minor($body->amount ?? null) !== (int)$row['amount_minor']) {
