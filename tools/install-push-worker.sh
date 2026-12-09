@@ -11,7 +11,7 @@ old_cron="$(mktemp)"
 new_cron="$(mktemp)"
 cron_error="$(mktemp)"
 trap 'rm -f -- "$old_cron" "$new_cron" "$cron_error"' EXIT
-for file in collect-station-availability sync-ios-downloads account-bootstrap notifications fcm-push push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache smart-search dispatch-smart-search finik-storage finik-inbox dispatch-finik-webhooks; do
+for file in collect-station-availability sync-ios-downloads account-bootstrap notifications fcm-push news-storage push-campaigns dispatch-push connector-alerts dispatch-connector-alerts stations station-cache smart-search dispatch-smart-search finik-storage finik-inbox dispatch-finik-webhooks; do
   install -m 600 "$source_dir/$file.php" "$stage/$file.php"
   "$php" -l "$stage/$file.php" >/dev/null
 done
