@@ -246,20 +246,24 @@ function finik_payment(PDO $db, string $id, bool $lock = false): ?array {
   return $query->fetch() ?: null;
 }
 
-function finik_create_test(PDO $db, int $owner, string $id, array $config): void {
+function finik_create_test(PDO $db, int $owner, string $id, array $config, bool $service = false): void {
+  $itemType = $service ? 'service' : 'test';
+  $itemRef = $service ? 'finik-beta-service' : 'finik-beta';
+  $itemName = $service ? 'Тестовая услуга' : 'Тестовая оплата';
   $db->beginTransaction();
   try {
     // The unique payment ID claims the request before any network call.
     $sql = "INSERT INTO finik_payments
       (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
-      VALUES (?,?,'beta','test','finik-beta','Тестовая оплата',100,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
-    $db->prepare($sql)->execute([$id, $owner, $config['account_id']]);
+      VALUES (?,?,'beta',?,?,?,100,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
+    $db->prepare($sql)->execute([$id, $owner, $itemType, $itemRef, $itemName, $config['account_id']]);
     finik_event($db, $id, 'created');
     $db->commit();
   } catch (Throwable $error) {
     $db->rollBack();
     if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
-      if ((int)(finik_payment($db, $id)['owner_id'] ?? 0) === $owner) return;
+      $existing = finik_payment($db, $id);
+      if ($existing && (int)$existing['owner_id'] === $owner && $existing['item_ref'] === $itemRef) return;
     }
     throw $error;
   }
@@ -339,7 +343,9 @@ function finik_confirm(PDO $db, object $body, array $config): int {
     }
     $account = $body->data->accountId ?? $row['account_id'];
     $currency = $body->currency ?? 'KGS';
-    if ($row['environment'] !== 'beta' || $row['item_type'] !== 'test'
+    $supportedItem = $row['item_type'] === 'test'
+      || ($row['item_type'] === 'service' && $row['item_ref'] === 'finik-beta-service');
+    if ($row['environment'] !== 'beta' || !$supportedItem
         || $config['account_id'] !== $row['account_id'] || $account !== $row['account_id']
         || $currency !== $row['currency'] || finik_minor($body->amount ?? null) !== (int)$row['amount_minor']) {
       finik_event($db, $id, 'webhook_mismatch');

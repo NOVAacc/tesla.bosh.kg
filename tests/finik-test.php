@@ -126,6 +126,15 @@ if ($dsn) {
   $count = $db->prepare("SELECT COUNT(*) FROM finik_payment_events WHERE payment_id=? AND event_name='payment_confirmed'");
   $count->execute([$id]);
   check((int)$count->fetchColumn() === 1, 'exactly one confirmation event');
+  $db->prepare("UPDATE finik_payments SET owner_id=2, item_type='service', item_ref='finik-beta-service' WHERE id=?")
+    ->execute([$secondId]);
+  $body->id = 'operation-'.$secondId;
+  check(finik_confirm($db, $body, $config) === 200, 'assigned test service confirmed');
+  check(finik_confirm($db, $body, $config) === 200, 'assigned service replay acknowledged');
+  $service = finik_payment($db, $secondId);
+  check((int)$service['owner_id'] === 2 && $service['status'] === 'paid', 'assigned user has a paid service');
+  $count->execute([$secondId]);
+  check((int)$count->fetchColumn() === 1, 'assigned service has exactly one confirmation');
   echo "Finik database checks passed\n";
 }
 echo "Finik protocol checks passed\n";
