@@ -679,6 +679,7 @@ if (!empty($redpay['error']) || time() - (strtotime($redpay['updatedAt'] ?? '') 
         foreach ($station['connectors'] as &$port) {
             $port['status'] = 'UNKNOWN';
             $port['available'] = false;
+            $port['percentage'] = null;
         }
         unset($port);
         $station['availableConnectors'] = $station['occupiedConnectors'] = 0;
