@@ -71,7 +71,17 @@ function finik_config(bool $productionProbe = false): ?array {
 
 function finik_json(object $body): string {
   $fields = get_object_vars($body);
-  ksort($fields, SORT_STRING);
+  // Finik's SDK uses localeCompare on top-level JSON keys.
+  static $collator = null;
+  if ($collator === null && class_exists(Collator::class)) $collator = new Collator('en_US');
+  uksort($fields, static function (string $left, string $right) use ($collator): int {
+    if ($collator !== null) {
+      $order = $collator->compare($left, $right);
+      if ($order !== false) return $order;
+    }
+    // The documented Finik field names are ASCII. Lowercase sorts first on a case-only tie.
+    return strcasecmp($left, $right) ?: strcmp($right, $left);
+  });
   return json_encode((object)$fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS);
 }
 
@@ -114,12 +124,11 @@ function finik_signature_input(
   string $method = 'POST',
   string $rawQuery = ''
 ): string {
-  $signed = [];
-  foreach ($headers as $name => $value) {
-    $name = strtolower($name);
-    if ($name === 'host' || str_starts_with($name, 'x-api-')) $signed[$name] = $name.':'.$value;
-  }
-  ksort($signed, SORT_STRING);
+  $host = array_change_key_case($headers, CASE_LOWER)['host'] ?? '';
+  $apiHeaders = array_filter($headers, static fn (string $name): bool => str_starts_with(strtolower($name), 'x-api-'), ARRAY_FILTER_USE_KEY);
+  ksort($apiHeaders, SORT_STRING);
+  $signed = ['host:'.$host];
+  foreach ($apiHeaders as $name => $value) $signed[] = strtolower($name).':'.$value;
   $parts = [strtolower($method), $path, implode('&', $signed)];
   $query = finik_canonical_query($rawQuery);
   if ($query !== '') $parts[] = $query;
@@ -283,9 +292,9 @@ function finik_verified_webhook(
   string $path = FINIK_WEBHOOK_PATH,
   string $rawQuery = ''
 ): ?object {
-  $headers = array_change_key_case($headers, CASE_LOWER);
-  if (($headers['host'] ?? '') !== parse_url($config['origin'], PHP_URL_HOST)) return null;
-  $signature = base64_decode($headers['signature'] ?? '', true);
+  $lookup = array_change_key_case($headers, CASE_LOWER);
+  if (($lookup['host'] ?? '') !== parse_url($config['origin'], PHP_URL_HOST)) return null;
+  $signature = base64_decode($lookup['signature'] ?? '', true);
   $body = json_decode($raw, false, 32);
   if (!$signature || !$body instanceof stdClass) return null;
   $key = openssl_pkey_get_public($publicKey);
@@ -293,7 +302,7 @@ function finik_verified_webhook(
   $canonical = finik_signature_input($path, $headers, $body, $method, $rawQuery);
   if (openssl_verify($canonical, $signature, $key, OPENSSL_ALGO_SHA256) === 1) return $body;
   if (strlen($signature) === 256) {
-    $timestamp = $headers['x-api-timestamp'] ?? '';
+    $timestamp = $lookup['x-api-timestamp'] ?? '';
     $paymentId = $body->fields->paymentId ?? null;
     error_log(sprintf(
       'Finik beta signature mismatch method=%s path=%s timestamp=%s paymentId=%s canonical_sha256=%s body_sha256=%s',
