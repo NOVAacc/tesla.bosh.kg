@@ -90,10 +90,6 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   main { padding-top: 22px; }
   .card { border-radius: 26px; }
 }
-.account-tabs { grid-column: 1 / -1; min-width: 0; }
-.account-tab-list { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 999px; background: #dedede; }
-.account-tab-list button { flex: 1; min-width: 0; padding-inline: 4px; background: transparent; color: #505050; font-size: 13px; }
-.account-tab-list [aria-selected="true"] { background: #fff; color: #171717; box-shadow: 0 2px 6px #0001; }
 .connector-setting { display: flex; gap: 10px; align-items: center; min-height: 44px; font-size: 15px; cursor: pointer; }
 .connector-setting input { flex: none; width: 19px; height: 19px; min-height: 0; margin: 0; accent-color: #171717; }
 #vehicleDelete { color: #a32240; }
@@ -115,12 +111,12 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 .wrap-guide summary{font-weight:650;color:#171717}
 .wrap-guide li{font-size:14px;line-height:1.5;margin-block:5px}
 .wrap-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-@media(max-width:520px){.wrap-toolbar{grid-template-columns:1fr}.wrap-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wrap-item{padding:8px}.account-tab-list button{font-size:12px}}
+@media(max-width:520px){.wrap-toolbar{grid-template-columns:1fr}.wrap-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wrap-item{padding:8px}}
 #deleteAccountDialog{width:min(440px,calc(100% - 28px));border:1px solid #ddd;border-radius:20px;padding:20px}
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=11"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=2" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=12"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=3" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -179,21 +175,24 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <p id="accountLoading" role="status">Загрузка кабинета…</p>
 <div id="guest" class="grid hidden">
 <section class="card"><h2>Войти</h2><p>Выберите способ входа. Новый аккаунт создаётся автоматически при первом входе.</p><p>Перед входом ознакомьтесь с <a href="/terms/">условиями использования</a> и <a href="/privacy/">политикой конфиденциальности</a>.</p><a id="googleSignIn" class="google-link" href="/api/google-start.php"><img class="google-brand-icon" src="https://developers.google.com/static/identity/images/g-logo.png" width="20" height="20" alt=""><span>Продолжить с Google</span></a> <a id="appleSignIn" class="google-link" href="/api/apple-start.php" aria-label="Продолжить с Apple" hidden><img class="apple-brand-button" src="https://appleid.cdn-apple.com/appleid/button?height=44&amp;width=280&amp;color=black&amp;border=false&amp;type=continue&amp;border_radius=8&amp;scale=3&amp;locale=ru_RU" width="280" height="44" alt="Продолжить с Apple"></a><details><summary>Вход по паролю для существующих пользователей</summary><form id="login"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><div class="buttons"><button type="submit">Войти</button></div><div id="loginMsg" class="message" role="status" aria-live="polite"></div></form></details></section>
+<button class="secondary account-guest-news" type="button" data-open-account-news aria-haspopup="dialog" aria-controls="accountNews">Новости</button>
 </div>
-<section id="accountNews" class="card account-news" aria-labelledby="accountNewsTitle">
-  <div class="section-heading">
+<dialog id="accountNews" class="account-news" aria-labelledby="accountNewsTitle">
+  <form method="dialog" class="news-sheet-heading">
+    <button class="secondary news-close" type="submit" aria-label="Закрыть новости" autofocus>‹</button>
     <h2 id="accountNewsTitle" tabindex="-1">Новости Bosh Charge</h2>
-    <button class="secondary news-all" type="button" aria-expanded="false" hidden>Все новости</button>
+  </form>
+  <div class="news-sheet-content">
+    <div class="news-list"></div>
+    <p class="news-status" role="status">Загружаем новости…</p>
+    <button class="secondary news-retry" type="button" hidden>Повторить</button>
+    <nav class="news-pages" aria-label="Страницы новостей" hidden>
+      <button class="secondary" type="button" data-step="-1">Назад</button>
+      <span class="news-counter" aria-live="polite"></span>
+      <button class="secondary" type="button" data-step="1">Дальше</button>
+    </nav>
   </div>
-  <div class="news-list"></div>
-  <p class="news-status" role="status">Загружаем новости…</p>
-  <button class="secondary news-retry" type="button" hidden>Повторить</button>
-  <nav class="news-pages" aria-label="Страницы новостей" hidden>
-    <button class="secondary" type="button" data-step="-1">Назад</button>
-    <span class="news-counter" aria-live="polite"></span>
-    <button class="secondary" type="button" data-step="1">Дальше</button>
-  </nav>
-</section>
+</dialog>
 <div id="authenticated" class="grid hidden">
 <section class="card" id="finikPilotService" hidden>
   <details id="finikPilotDetails">
@@ -221,9 +220,9 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" stroke-linejoin="round"/></svg>
       <span>Избранное</span><span aria-hidden="true">›</span>
     </a>
-    <button type="button" class="account-shortcut" id="accountConnectors">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="12" cy="15" r="1"/></svg>
-      <span>Мои разъёмы</span><span aria-hidden="true">›</span>
+    <button type="button" class="account-shortcut" data-open-account-news aria-haspopup="dialog" aria-controls="accountNews">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Новости</span><span aria-hidden="true">›</span>
     </button>
   </div>
 </section>
@@ -275,19 +274,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div>
 </section>
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
-<div class="account-tabs">
-<h2 class="account-settings-heading">Настройки</h2>
-<div class="account-settings-actions card">
-  <button type="button" class="secondary" id="accountPersonalData">Личные данные <span aria-hidden="true">›</span></button>
-  <button type="button" class="secondary" id="accountNotifications" hidden>Уведомления <span aria-hidden="true">›</span></button>
-</div>
-<div class="account-tab-list" role="tablist" aria-label="Разделы кабинета">
- <button type="button" role="tab" id="companyTab" aria-controls="companyPanel" aria-selected="true">Компании</button>
- <button type="button" role="tab" id="settingsTab" aria-controls="settingsPanel" aria-selected="false" tabindex="-1">Настройки</button>
- <button type="button" role="tab" id="wrapsTab" hidden aria-controls="wrapsPanel" aria-selected="false" tabindex="-1">Скины</button>
- <button type="button" role="tab" id="walletTab" aria-controls="walletPanel" aria-selected="false" tabindex="-1">Кошелёк</button>
-</div>
-<section class="card" role="tabpanel" tabindex="0" id="companyPanel" aria-labelledby="companyTab">
+<section class="card hidden" id="companyPanel" aria-labelledby="businessFormTitle">
  <h2 id="businessFormTitle">Добавить компанию на карту</h2>
  <p>После проверки EV-автосервисы появляются в слое «Сервисы», а продавцы зарядных аксессуаров — в слое «Зарядные аксессуары».</p>
  <form id="businessForm">
@@ -314,14 +301,14 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <h3>Мои заявки</h3>
  <div id="businessApplications" aria-live="polite"></div>
 </section>
-<section class="card hidden" role="tabpanel" tabindex="0" id="settingsPanel" aria-labelledby="settingsTab">
- <label class="connector-setting"><input type="checkbox" id="useVehicleConnectors" aria-describedby="vehicleConnectorHint" disabled>Только разъёмы моих автомобилей</label>
- <p id="vehicleConnectorHint">Карта будет показывать станции с разъёмами, указанными хотя бы у одного из ваших автомобилей.</p>
+<section class="card hidden" id="settingsPanel" aria-labelledby="settingsTitle">
+ <h2 id="settingsTitle">Настройки</h2>
+ <label class="connector-setting"><input type="checkbox" id="useVehicleConnectors" disabled>Только разъёмы моих автомобилей</label>
  <div class="message" id="preferencesMsg" role="status"></div>
 </section>
 
-<section class="card hidden" role="tabpanel" tabindex="0" id="wrapsPanel" aria-labelledby="wrapsTab">
- <h2>Скины Tesla</h2>
+<section class="card hidden" id="wrapsPanel" aria-labelledby="wrapsTitle">
+ <h2 id="wrapsTitle">Скины Tesla</h2>
  <p>Измените внешний вид цифровой модели автомобиля на экране Tesla. Выберите точную версию кузова — шаблоны разных поколений не взаимозаменяемы.</p>
  <div class="wrap-toolbar">
   <div><label for="wrapModel">Модель автомобиля</label><select id="wrapModel"><option value="model3">Model 3 · 2017–2023</option><option value="model3-2024-base">Model 3 · 2024+ Standard / Premium</option><option value="model3-2024-performance">Model 3 · 2024+ Performance</option><option value="modely">Model Y · до 2025</option><option value="modely-2025-base">Model Y · 2025+ Standard</option><option value="modely-2025-premium">Model Y · 2025+ Premium</option><option value="modely-2025-performance">Model Y · 2025+ Performance</option><option value="modely-l">Model Y L</option><option value="models-2021">Model S · 2021+</option><option value="models-2025-plaid">Model S · 2025+ Plaid</option><option value="modelx-2021">Model X · 2021+</option><option value="cybertruck">Cybertruck</option></select></div>
@@ -346,8 +333,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  </details>
  <p>Значок ✓ Tesla отмечает официальные дизайны. Загрузка скинов непосредственно в автомобиль по нашему API не производится.</p>
 </section>
-<section class="card hidden" role="tabpanel" tabindex="0" id="walletPanel" aria-labelledby="walletTab"><h2>Единый кошелёк</h2><div class="notice">Платежи и баланс ещё не запущены. Мы не принимаем пополнения до подключения лицензированного платёжного партнёра.</div></section>
-</div></div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
+</div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
 <script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=9" data-page="account"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
 <script>
@@ -358,20 +344,18 @@ const sectionRoute=location.pathname.replace(/\/$/,'');
 const companyPage=sectionRoute==='/company'||(platform.ios&&new URLSearchParams(location.search).get('section')==='company');
 const sectionMode=sectionRoute==='/studio'?'studio':companyPage?'company':'account';
 document.body.dataset.section=sectionMode;
-const sectionTab=sectionMode==='studio'?'wrapsTab':sectionMode==='company'?'companyTab':'settingsTab';
+const activePanel={studio:'wrapsPanel',company:'companyPanel',account:'settingsPanel'}[sectionMode];
+$(activePanel).classList.remove('hidden');
 if(sectionMode!=='account'){
  document.title=(sectionMode==='studio'?'Студия':'Моя компания')+' — Bosh Charge';
  document.querySelector('.heading').textContent=sectionMode==='studio'?'Студия':'Моя компания';
  document.querySelector('.garage').hidden=true;
  $('teslaConnectCard').hidden=true;
- document.querySelector('.account-tab-list').hidden=true;
+ document.querySelector('.account-guest-news').hidden=true;
  $('googleSignIn').href='/api/google-start.php?return='+sectionMode;
-}else{
- $('companyTab').hidden=true;$('wrapsTab').hidden=true;
 }
 if(sectionMode==='studio'){
  $('authenticated').after($('wrapsPanel'));
- $('wrapsPanel').removeAttribute('role');$('wrapsPanel').removeAttribute('aria-labelledby');
 }
 
 let csrf='';
@@ -507,28 +491,6 @@ $('wrapUploadForm').addEventListener('submit',async event=>{
 wrapFilter.addEventListener('change',renderWraps);
 wrapModel.addEventListener('change',()=>{$('wrapUploadModel').value=wrapModel.value;renderWraps();});
 wrapSearch.addEventListener('input',renderWraps);
-const allAccountTabs=[...document.querySelectorAll('.account-tab-list [role="tab"]')];
-const accountTabs=allAccountTabs.filter(tab=>sectionMode==='account'?['settingsTab','walletTab'].includes(tab.id):tab.id===sectionTab);
-function selectAccountTab(active){
- for(const tab of allAccountTabs){
-  const selected=tab===active;
-  tab.setAttribute('aria-selected',String(selected));
-  tab.tabIndex=selected?0:-1;
-  $(tab.getAttribute('aria-controls')).classList.toggle('hidden',!selected);
- }
- if(active.id==='companyTab')businessMap?.invalidateSize();
- if(active.id==='wrapsTab'){if(!wrapsRendered)renderWraps();void loadCommunityWraps();}
-}
-for(const [index,tab] of accountTabs.entries()){
- tab.addEventListener('click',()=>selectAccountTab(tab));
- tab.addEventListener('keydown',event=>{
-  const next={ArrowLeft:(index+accountTabs.length-1)%accountTabs.length,ArrowRight:(index+1)%accountTabs.length,Home:0,End:accountTabs.length-1}[event.key];
-  if(next===undefined)return;
-  event.preventDefault();
-  selectAccountTab(accountTabs[next]);
-  accountTabs[next].focus();
- });
-}
 const connectorPreference=$('useVehicleConnectors');
 let preferenceRequest=0;
 async function loadConnectorPreference(){
@@ -564,20 +526,6 @@ window.addEventListener('pageshow',event=>{
  if(sectionMode==='account'&&event.persisted&&!$('authenticated').classList.contains('hidden'))loadConnectorPreference();
 });
 const accountMenu=$('accountMenu');
-$('accountConnectors').addEventListener('click',()=>{
- selectAccountTab($('settingsTab'));
- $('settingsPanel').focus();
- $('settingsPanel').scrollIntoView({block:'center'});
-});
-$('accountPersonalData').addEventListener('click',()=>{
- accountMenu.open=true;
- $('accountAvatar').focus();
- $('accountAvatar').scrollIntoView({block:'nearest'});
-});
-$('accountNotifications').addEventListener('click',()=>$('notificationBell').click());
-new MutationObserver(()=>{
- $('accountNotifications').hidden=$('notificationBell').classList.contains('hidden');
-}).observe($('notificationBell'),{attributes:true,attributeFilter:['class']});
 function showUser(u){
  void loadFinikPilot(u);
  $('accountLoading').classList.add('hidden');
@@ -585,27 +533,22 @@ function showUser(u){
  $('authenticated').classList.toggle('hidden',!u);
  accountMenu.classList.toggle('hidden',!u);
  accountMenu.open=false;
- if(sectionMode==='account'){
-  document.body.classList.toggle('account-signed-in',!!u);
-  const news=$('accountNews');
-  if(u)document.querySelector('.garage').after(news);
-  else $('guest').after(news);
- }
+ if(sectionMode==='account')document.body.classList.toggle('account-signed-in',!!u);
  if (window.TeslaNotifications) window.TeslaNotifications.setUser(sectionMode==='account' ? u : null, api);
  else document.addEventListener('DOMContentLoaded',()=>window.TeslaNotifications?.setUser(sectionMode==='account' ? u : null, api),{once:true});
- if(u){selectAccountTab($(sectionTab));if(sectionMode==='account')loadConnectorPreference();if(sectionMode==='company')loadBusinessPanel();}
+ if(u){if(sectionMode==='account')loadConnectorPreference();if(sectionMode==='company')loadBusinessPanel();}
  else{
   resetBusinessPanel();
   preferenceRequest++;
   connectorPreference.checked=false;
   connectorPreference.disabled=true;
-  selectAccountTab($(sectionTab));
   for(const model of wrapModels)customWraps[model.id]=[];
   wrapOwnCount=0;wrapsRendered=false;wrapFilter.value='all';$('wrapUploadForm').reset();$('wrapUploadStatus').textContent='';
  }
  if(sectionMode==='studio'){
   $('wrapUpload').hidden=!u;wrapFilter.querySelector('option[value="mine"]').disabled=!u;
-  if(!u){wrapFilter.value='all';renderWraps();void loadCommunityWraps();}
+  if(!wrapsRendered)renderWraps();
+  void loadCommunityWraps();
  }
  $('displayName').textContent=u?.display_name||'Мой профиль';
  $('accountProfileName').textContent=u?.display_name?.trim()||'Мой профиль';
@@ -615,7 +558,7 @@ function showUser(u){
  $('accountInitials').textContent=name.split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]||'').join('').toUpperCase();
 }
 document.addEventListener('click',e=>{
- if(accountMenu.open&&!accountMenu.contains(e.target)&&!$('accountPersonalData').contains(e.target))accountMenu.open=false;
+ if(accountMenu.open&&!accountMenu.contains(e.target))accountMenu.open=false;
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&accountMenu.open){
@@ -906,7 +849,6 @@ async function loadBusinessPanel(){
   resetBusinessForm();
   $('businessSubmit').disabled=false;
   if(location.hash==='#companyPanel'){
-   selectAccountTab($('companyTab'));
    $('companyPanel').scrollIntoView();
   }
  }catch{

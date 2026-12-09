@@ -8,7 +8,6 @@
   const dialogStatus = dialog.querySelector('.news-dialog-status');
   const dialogCopy = dialog.querySelector('.news-dialog-copy');
   const list = feed.querySelector('.news-list');
-  const all = feed.querySelector('.news-all');
   const heading = feed.querySelector('h2');
   const status = feed.querySelector('.news-status');
   const pager = feed.querySelector('.news-pages');
@@ -27,8 +26,7 @@
   let page = 1;
   let hasMore = false;
   let pending = false;
-  let expanded = false;
-  let stories = [];
+  let loaded = false;
   const readKey = 'bosh-account-news-read';
   const readIds = new Set();
   try {
@@ -66,14 +64,6 @@
       }
     }
   };
-
-  function renderList() {
-    list.replaceChildren(...(expanded ? stories : stories.slice(0, 2)).map(renderStory));
-    all.hidden = page === 1 && stories.length <= 2 && !hasMore;
-    all.textContent = expanded ? 'Свернуть' : 'Все новости';
-    all.setAttribute('aria-expanded', String(expanded));
-    pager.hidden = !expanded || (page === 1 && !hasMore);
-  }
 
   function renderStory(item) {
     const article = document.createElement('details');
@@ -115,7 +105,7 @@
   async function load(target, fromPager = false) {
     if (pending) return;
     pending = true;
-    all.disabled = previous.disabled = next.disabled = retry.disabled = true;
+    previous.disabled = next.disabled = retry.disabled = true;
     list.setAttribute('aria-busy', 'true');
     status.textContent = 'Загружаем новости…';
     retry.hidden = true;
@@ -130,12 +120,13 @@
         if (items.length || target === 1) break;
         target--;
       } while (true);
-      stories = items;
+      loaded = true;
+      list.replaceChildren(...items.map(renderStory));
       page = target;
       hasMore = more;
       counter.textContent = 'Страница ' + page;
       status.textContent = items.length ? '' : 'Новостей пока нет.';
-      renderList();
+      pager.hidden = page === 1 && !hasMore;
       if (fromPager) heading.focus();
     } catch {
       status.textContent = 'Не удалось загрузить новости.';
@@ -146,19 +137,28 @@
       list.removeAttribute('aria-busy');
       previous.disabled = page === 1;
       next.disabled = !hasMore;
-      all.disabled = retry.disabled = false;
+      retry.disabled = false;
     }
   }
 
-  all.addEventListener('click', () => {
-    expanded = !expanded;
-    if (!expanded && page !== 1) {
-      load(1, true);
-      return;
-    }
-    renderList();
+  function openFeed() {
+    if (feed.open) return;
+    feed.showModal();
+    if (!loaded) void load(1);
+  }
+
+  for (const button of document.querySelectorAll('[data-open-account-news]')) {
+    button.addEventListener('click', openFeed);
+  }
+  feed.addEventListener('click', event => {
+    if (event.target === feed) feed.close();
   });
+  const openFromHash = () => {
+    if (location.hash === '#accountNews') openFeed();
+  };
+  window.addEventListener('hashchange', openFromHash);
+  openFromHash();
+
   previous.addEventListener('click', () => load(page - 1, true));
   next.addEventListener('click', () => load(page + 1, true));
-  load(1);
 })();
