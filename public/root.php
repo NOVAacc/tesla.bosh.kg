@@ -36,6 +36,25 @@ $page = match ($_GET['page'] ?? null) {
 };
 $subscriptionTab = $page === 'finances' && ($_GET['tab'] ?? '') === 'subscriptions';
 $subscriptionError = '';
+if ($allowed && $page === 'dashboard') {
+  require_once __DIR__.'/api/redpay.php';
+  $redpayError = '';
+  if (isset($_POST['redpay_enabled'])) {
+    ev_csrf($_POST);
+    try {
+      redpay_set_enabled($_POST['redpay_enabled'] === '1');
+      header('Location: /root', true, 303);
+      exit;
+    } catch (Throwable $error) {
+      $redpayError = 'Не удалось сохранить настройку RedPay.';
+    }
+  }
+  $redpayEnabled = redpay_enabled();
+  $redpayConfigured = redpay_token() !== '';
+  $redpayCache = readCache(cachePath('redpay'));
+  $redpayUpdated = strtotime($redpayCache['updatedAt'] ?? '') ?: 0;
+  $redpayFresh = $redpayUpdated >= time() - REDPAY_MAX_AGE && empty($redpayCache['error']);
+}
 if ($allowed && $subscriptionTab && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
   require_once __DIR__.'/api/finik-storage.php';
   ev_csrf($_POST);
@@ -678,6 +697,20 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <section aria-labelledby="networks">
       <div class="section-heading"><h2 id="networks">Зарядные сети</h2><button id="refreshNetworks" type="button">Обновить</button></div>
       <p class="note">Рабочая зарядка имеет хотя бы один порт в рабочем статусе, включая занятые порты.</p>
+      <article class="card">
+        <h3>Настройки RedPay</h3>
+        <p>Оператор <?= $redpayEnabled ? 'включён' : 'отключён' ?>.
+          API <?= !$redpayConfigured ? 'ожидает RP_TOKEN' : (!$redpayEnabled ? 'приостановлен' : ($redpayFresh ? 'доступен' : 'ожидает успешного обновления')) ?>.</p>
+        <p>Кэш <?= !$redpayUpdated ? 'пуст' : ($redpayEnabled && $redpayConfigured && $redpayFresh ? 'актуален' : 'сохранён, статусы неактуальны') ?>.
+          Последнее успешное обновление <?= $redpayUpdated ? htmlspecialchars(gmdate('Y-m-d H:i', $redpayUpdated).' UTC', ENT_QUOTES, 'UTF-8') : '—' ?>.</p>
+        <p>Локаций <?= (int) ($redpayCache['locationCount'] ?? 0) ?> · станций <?= count($redpayCache['stations'] ?? []) ?> · рукавов <?= (int) ($redpayCache['connectorCount'] ?? 0) ?></p>
+        <?php if (!empty($redpayCache['error'])): ?><p>Ошибка API · <?= htmlspecialchars($redpayCache['error'], ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+        <?php if ($redpayError): ?><p role="alert"><?= htmlspecialchars($redpayError, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
+        <form method="post" action="/root">
+          <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+          <button type="submit" name="redpay_enabled" value="<?= $redpayEnabled ? '0' : '1' ?>"><?= $redpayEnabled ? 'Отключить RedPay' : 'Включить RedPay' ?></button>
+        </form>
+      </article>
       <p id="networkStatus" role="status"></p>
       <div class="networks" id="networkCards"></div>
     </section>

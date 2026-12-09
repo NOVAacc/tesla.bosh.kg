@@ -22,7 +22,7 @@ function ev_availability_sample(array $snapshot, int $now, string $network = 'sp
         if (!str_starts_with($rawId, "$network:") || $rawId === "$network:"
             || !is_numeric($lat) || !is_numeric($lng) || $lat < 39 || $lat > 44 || $lng < 69 || $lng > 81
             || ($station['active'] ?? false) !== true || !empty($station['blocked']) || !empty($station['restricted'])) continue;
-        $id = $network === 'spark' ? sparkSiteId($station) : $rawId;
+        $id = stationSiteId($station);
         if (strlen($id) > 512) continue;
         // A shared street address can occur in multiple cities. Don't combine their histories.
         if ($network === 'spark') {

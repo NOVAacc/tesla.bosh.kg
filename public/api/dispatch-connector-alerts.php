@@ -96,16 +96,16 @@ try {
 
     $snapshot = loadStationProvider($network, 55);
     $observed = ev_alert_observed_at($snapshot);
-    if ($observed < time() - 60) return;
+    if ($observed < time() - ($network === 'redpay' ? REDPAY_MAX_AGE : 60)) return;
     $stationGroups = [];
     $names = [];
     foreach ($snapshot['stations'] as $station) {
         $id = $station['id'];
         $stationGroups[$id][] = $station;
         $names[$id] = implode(' · ', array_filter([$station['name'] ?? '', $station['address'] ?? '']));
-        if ($network === 'spark' && ($site = sparkSiteId($station)) !== $id) {
+        if (($site = stationSiteId($station)) !== $id) {
             $stationGroups[$site][] = $station;
-            $names[$site] = $station['address'];
+            $names[$site] = $station['siteName'] ?? $station['address'];
         }
     }
     $availability = [];
@@ -114,6 +114,9 @@ try {
         $id = $alert['station_id'];
         $availability[$id] ??= ev_alert_ports($stationGroups[$id] ?? [], $id);
         if (empty($availability[$id][$alert['connector_type']]['free'])) continue;
+        if ($network === 'redpay' && !redpay_release_observed(
+            $stationGroups[$id], $alert['connector_type'], (int) $alert['created_at'], $observed
+        )) continue;
         try {
             ev_queue_connector_alert($db, $alert, $names[$id], $platforms);
         } catch (Throwable $error) {

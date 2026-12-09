@@ -2,6 +2,7 @@
 declare(strict_types=1);
 ini_set('display_errors', '0');
 require_once __DIR__ . '/station-cache.php';
+require_once __DIR__ . '/redpay.php';
 
 function graphql(string $url, string $query, array $variables, array $headers = []): array
 {
@@ -466,10 +467,10 @@ function groupSites(array $stations): array
 {
     $groups = [];
     foreach ($stations as $station) {
-        $key = sparkSiteId($station);
+        $key = stationSiteId($station);
         $groups[$key] ??= [
-            'id' => $key, 'operator' => 'SPARK KG',
-            'name' => preg_replace('/\s+№\d+\b.*$/u', '', $station['name']),
+            'id' => $key, 'operator' => $station['operator'],
+            'name' => $station['siteName'] ?? preg_replace('/\s+№\d+\b.*$/u', '', $station['name']),
             'address' => $station['address'], 'lat' => $station['lat'], 'lng' => $station['lng'],
             'devices' => [], 'supportedConnectorTypes' => [], 'availableConnectors' => 0, 'totalConnectors' => 0,
         ];
@@ -479,13 +480,16 @@ function groupSites(array $stations): array
         )));
         $groups[$key]['availableConnectors'] += $station['availableConnectors'];
         $groups[$key]['totalConnectors'] += $station['totalConnectors'];
+        if (isset($station['occupiedConnectors'])) {
+            $groups[$key]['occupiedConnectors'] = ($groups[$key]['occupiedConnectors'] ?? 0) + $station['occupiedConnectors'];
+        }
     }
     return array_values($groups);
 }
 
 function isFresh(?array $data, int $ttl): bool
 {
-    return $data !== null && time() - $data['checkedAt'] < (!empty($data['error']) ? 30 : $ttl);
+    return $data !== null && time() - $data['checkedAt'] < (!empty($data['error']) ? ($data['retryDelay'] ?? 30) : $ttl);
 }
 
 function loadCached(string $key, callable $loader, ?callable $fallback = null, int $ttl = 300): array
@@ -503,6 +507,9 @@ function loadCached(string $key, callable $loader, ?callable $fallback = null, i
         }
         $lock = false;
     }
+    if ($key === 'redpay' && $lock === false) {
+        return ['stations'=>[], 'source'=>'none', 'error'=>'Кэш недоступен', 'updatedAt'=>null];
+    }
     try {
         $cached = readCache($path) ?? $cached;
         if (isFresh($cached, $ttl)) {
@@ -513,7 +520,8 @@ function loadCached(string $key, callable $loader, ?callable $fallback = null, i
         } catch (Throwable $error) {
             $stations = $cached === null && $fallback !== null ? $fallback() : [];
             $result = $cached ?? ['stations' => $stations, 'source' => $stations ? 'snapshot' : 'none', 'updatedAt' => null];
-            $result['error'] = 'Данные временно недоступны';
+            $result['error'] = $error instanceof RedPayException ? $error->getMessage() : 'Данные временно недоступны';
+            if ($error instanceof RedPayException) $result['retryDelay'] = $error->retryDelay;
         }
         $result['checkedAt'] = time();
         $temp = @tempnam(dirname($path), 'tesla-map-');
@@ -598,6 +606,13 @@ GRAPHQL;
 
 function loadStationProvider(string $network, int $ttl = 300): array
 {
+    if ($network === 'redpay') {
+        $token = redpay_token();
+        if (!redpay_enabled() || $token === '') {
+            return ['stations'=>[], 'source'=>'disabled', 'updatedAt'=>null, 'error'=>null];
+        }
+        return loadCached('redpay', static fn (): array => redpay_stations($token), null, REDPAY_MIN_INTERVAL);
+    }
     if ($network === 'spark') {
         return loadCached('spark-v4', static function (): array {
             $rows = sparkRows(false);
@@ -656,15 +671,32 @@ $weway = loadStationProvider('weway');
 $evion = loadStationProvider('evion');
 $tazatok = loadStationProvider('tazatok');
 $tazatok['count'] = count($tazatok['stations']);
+$redpay = loadStationProvider('redpay');
+$redpayStations = $redpay['stations'];
+$redpay['count'] = count($redpayStations);
+if (!empty($redpay['error']) || time() - (strtotime($redpay['updatedAt'] ?? '') ?: 0) > REDPAY_MAX_AGE) {
+    foreach ($redpayStations as &$station) {
+        foreach ($station['connectors'] as &$port) {
+            $port['status'] = 'UNKNOWN';
+            $port['available'] = false;
+        }
+        unset($port);
+        $station['availableConnectors'] = $station['occupiedConnectors'] = 0;
+    }
+    unset($station);
+}
+unset($redpay['stations'], $redpay['checkedAt'], $redpay['retryDelay']);
+if ($redpay['error']) $redpay['error'] = 'Данные временно недоступны';
 $spark['count'] = count($spark['stations']);
 $charge['count'] = count($charge['stations']);
 $weway['count'] = count($weway['stations']);
 $evion['count'] = count($evion['stations']);
 $stations = array_merge(
     ($_GET['view'] ?? null) === 'map' ? [] : $spark['stations'],
-    $charge['stations'], $weway['stations'], $evion['stations'], $tazatok['stations']
+    $charge['stations'], $weway['stations'], $evion['stations'], $tazatok['stations'],
+    ($_GET['view'] ?? null) === 'map' ? [] : $redpayStations
 );
-$sites = groupSites($spark['stations']);
+$sites = array_merge(groupSites($spark['stations']), groupSites($redpayStations));
 unset($spark['stations'], $spark['checkedAt'], $charge['stations'], $charge['checkedAt'], $weway['stations'], $weway['checkedAt'], $evion['stations'], $evion['checkedAt'], $tazatok['stations'], $tazatok['checkedAt']);
 // Old cache entries may still contain upstream diagnostics.
 foreach ([&$spark, &$charge, &$weway, &$evion, &$tazatok] as &$provider) {
@@ -677,5 +709,5 @@ if (!empty($spark['connectorTypesError'])) {
     $spark['connectorTypesError'] = 'Данные временно недоступны';
 }
 echo json_encode([
-    'stations' => $stations, 'sites' => $sites, 'meta' => ['spark' => $spark, 'charge24' => $charge, 'weway' => $weway, 'evion' => $evion, 'tazatok' => $tazatok],
+    'stations' => $stations, 'sites' => $sites, 'meta' => ['spark' => $spark, 'charge24' => $charge, 'weway' => $weway, 'evion' => $evion, 'tazatok' => $tazatok, 'redpay' => $redpay],
 ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);

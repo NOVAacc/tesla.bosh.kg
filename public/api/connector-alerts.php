@@ -15,7 +15,7 @@ function ev_connector_alert_plan(PDO $db, int $userId): array
 
 const EV_ALERT_CACHE_KEYS = [
     'spark' => 'spark-v4', 'charge24' => 'charge24', 'weway' => 'weway',
-    'evion' => 'evion', 'tazatok' => 'tazatok',
+    'evion' => 'evion', 'tazatok' => 'tazatok', 'redpay' => 'redpay',
 ];
 
 function ev_alert_connector_type(string $raw): ?string
@@ -41,7 +41,7 @@ function ev_alert_ports(array $stations, string $id): array
 {
     $ports = [];
     foreach ($stations as $station) {
-        if ($station['id'] !== $id && (!str_starts_with($id, 'spark:site:') || sparkSiteId($station) !== $id)) continue;
+        if ($station['id'] !== $id && stationSiteId($station) !== $id) continue;
         foreach ($station['connectors'] as $port) {
             $type = ev_alert_connector_type((string) ($port['type'] ?? ''));
             if ($type === null || !preg_match('/\A[^\p{Cc}]{1,120}\z/u', $type)) continue;
@@ -54,6 +54,18 @@ function ev_alert_ports(array $stations, string $id): array
         }
     }
     return $ports;
+}
+
+function redpay_release_observed(array $stations, string $type, int $since, int $observed): bool
+{
+    foreach ($stations as $station) {
+        foreach ($station['connectors'] as $port) {
+            if (($port['available'] ?? false) !== true || ev_alert_connector_type($port['type'] ?? '') !== $type) continue;
+            $changed = strtotime($port['lastStatusUpdate'] ?? '') ?: 0;
+            if ($changed >= $since && $changed <= $observed + 5) return true;
+        }
+    }
+    return false;
 }
 
 function ev_alert_observed_at(?array $snapshot): int
@@ -124,10 +136,15 @@ function ev_connector_alert_account(string $method, array $input): never
     $id = $input['stationId'] ?? null;
     $summary = $method === 'GET' && $id === null;
     if (!$summary && (!is_string($id) || strlen($id) > 1024 ||
-        !preg_match('/\A(spark|charge24|weway|evion|tazatok):[^\p{Cc}]+\z/u', $id, $parts))) {
+        !preg_match('/\A(spark|charge24|weway|evion|tazatok|redpay):[^\p{Cc}]+\z/u', $id, $parts))) {
         ev_response(400, ['error'=>'Некорректная станция.']);
     }
     $snapshot = $summary ? null : readCache(cachePath(EV_ALERT_CACHE_KEYS[$parts[1]]));
+    if (!$summary && $parts[1] === 'redpay') {
+        require_once __DIR__.'/redpay.php';
+        if (!redpay_enabled() || redpay_token() === ''
+            || ev_alert_observed_at($snapshot) < time() - REDPAY_MAX_AGE) $snapshot = null;
+    }
     $ports = ev_alert_observed_at($snapshot) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
     if ($method === 'GET') {
         $query = $db->prepare('SELECT id, station_id, connector_type, expires_at FROM connector_alerts

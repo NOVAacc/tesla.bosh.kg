@@ -12,7 +12,7 @@ ev_response(403, ['error'=>'feedback_disabled','message'=>'Комментари�
 
 function valid_feedback_station($id): bool {
   return is_string($id) && strlen($id) <= 1024
-    && preg_match('/\A(?:spark|charge24|weway|evion|tazatok):[^\p{Cc}]+\z/u', $id) === 1;
+    && preg_match('/\A(?:spark|charge24|weway|evion|tazatok|redpay):[^\p{Cc}]+\z/u', $id) === 1;
 }
 
 try {
@@ -38,7 +38,7 @@ try {
   $id = $body['stationId'] ?? null;
   $type = $body['type'] ?? null;
   $message = $body['message'] ?? null;
-  if (!is_string($id) || strlen($id) > 1024 || !preg_match('/\\A(?:spark|charge24|weway|evion|tazatok):[^\\p{Cc}]+\\z/u', $id)
+  if (!is_string($id) || strlen($id) > 1024 || !preg_match('/\\A(?:spark|charge24|weway|evion|tazatok|redpay):[^\\p{Cc}]+\\z/u', $id)
       || !is_string($type) || !in_array($type, ['broken','incorrect_info','access','other'], true)
       || !is_string($message)) {
     ev_response(422, ['error'=>'invalid_feedback']);

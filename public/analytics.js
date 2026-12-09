@@ -75,7 +75,7 @@
   document.addEventListener('click',event=>{
     const button=event.target.closest('button');
     if(!button)return;
-    if(['spark','charge24','weway','evion','tazatok','reset','applyFilters'].includes(button.id))track('filter_apply',button.id);
+    if(['spark','charge24','weway','evion','tazatok','redpay','reset','applyFilters'].includes(button.id))track('filter_apply',button.id);
     else if(button.closest('#connectorPickerOptions,#connectorCards'))track('filter_apply','connector');
   },true);
   document.addEventListener('change',event=>{
