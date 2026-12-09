@@ -32,20 +32,24 @@ try {
   $subscriptionError = $subscriptionError ?: 'Не удалось загрузить подписки.';
 }
 ?>
-<section class="card">
-  <h2>Подписки</h2>
-  <p>Здесь можно приостановить или включить доступ в пределах оплаченного срока. Даты указаны по Бишкеку.</p>
-  <form method="get" action="/root">
+<section class="card shop-list">
+  <div class="shop-section-head">
+    <div>
+      <h2>Подписки на «Радар зарядок»</h2>
+      <p>Включайте и приостанавливайте доступ в пределах оплаченного срока. Даты указаны по Бишкеку.</p>
+    </div>
+  </div>
+  <form class="shop-admin-form finance-filter" method="get" action="/root">
     <input type="hidden" name="page" value="finances">
     <input type="hidden" name="tab" value="subscriptions">
-    <label>Email пользователя <input type="email" name="email" value="<?= $subscriptionEsc($email) ?>"></label>
-    <button type="submit">Найти</button>
-    <?php if ($email !== ''): ?><a href="/root?page=finances&amp;tab=subscriptions">Сбросить</a><?php endif; ?>
+    <label>Email пользователя <input type="email" name="email" placeholder="name@example.com" value="<?= $subscriptionEsc($email) ?>"></label>
+    <button class="shop-primary" type="submit">Найти</button>
+    <?php if ($email !== ''): ?><a class="shop-secondary" href="/root?page=finances&amp;tab=subscriptions">Сбросить</a><?php endif; ?>
   </form>
   <?php if ($subscriptionError): ?>
-    <p role="alert"><?= $subscriptionEsc($subscriptionError) ?></p>
+    <p class="shop-notice shop-error" role="alert"><?= $subscriptionEsc($subscriptionError) ?></p>
   <?php elseif (($_GET['saved'] ?? '') === '1'): ?>
-    <p role="status">Список обновлён.</p>
+    <p class="shop-notice" role="status">Доступ к подписке обновлён.</p>
   <?php endif; ?>
   <?php if ($subscriptions): ?>
     <div class="root-user-table-wrap"><table class="root-user-table">
@@ -58,18 +62,18 @@ try {
             <td><?= $subscriptionEsc($subscription['item_name']) ?></td>
             <td><?= $subscriptionDate($subscription['paid_at']) ?></td>
             <td><?= $subscriptionDate($subscription['access_ends']) ?></td>
-            <td><?= $paused ? 'Приостановлен' : 'Включён' ?></td>
+            <td><span class="shop-badge<?= $paused ? '' : ' is-live' ?>"><?= $paused ? 'Приостановлен' : 'Включён' ?></span></td>
             <td><form method="post" action="/root?page=finances&amp;tab=subscriptions">
               <input type="hidden" name="csrf" value="<?= $subscriptionEsc($_SESSION['csrf']) ?>">
               <input type="hidden" name="payment_id" value="<?= $subscriptionEsc($subscription['id']) ?>">
               <input type="hidden" name="email" value="<?= $subscriptionEsc($email) ?>">
-              <button type="submit" name="paused" value="<?= $paused ? '0' : '1' ?>"><?= $paused ? 'Включить' : 'Приостановить' ?></button>
+              <button class="shop-secondary" type="submit" name="paused" value="<?= $paused ? '0' : '1' ?>"><?= $paused ? 'Включить' : 'Приостановить' ?></button>
             </form></td>
           </tr>
         <?php endforeach; ?>
       </tbody>
     </table></div>
   <?php elseif (!$subscriptionError): ?>
-    <p>Действующих подписок не найдено.</p>
+    <div class="shop-empty-state"><?= $email === '' ? 'Подписок в пределах оплаченного срока пока нет.' : 'По этому email подписок в пределах оплаченного срока не найдено.' ?></div>
   <?php endif; ?>
 </section>

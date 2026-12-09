@@ -4,8 +4,14 @@ if (!isset($allowed, $page) || !$allowed || $page !== 'finances') {
   exit;
 }
 ?>
-<nav class="root-menu" aria-label="Финансы">
-  <a href="/root?page=finances&amp;tab=finik"<?= !$subscriptionTab ? ' aria-current="page"' : '' ?>>Finik</a>
+<header class="shop-admin-head">
+  <div>
+    <h2>Финансы</h2>
+    <p>Платежи Finik и управление доступом к платным услугам.</p>
+  </div>
+  <a class="shop-secondary" href="/freedompay-probe.php">Проверка Freedom Pay KG</a>
+</header>
+<nav class="root-menu finance-tabs" aria-label="Разделы финансов">
+  <a href="/root?page=finances&amp;tab=finik"<?= !$subscriptionTab ? ' aria-current="page"' : '' ?>>Платежи Finik</a>
   <a href="/root?page=finances&amp;tab=subscriptions"<?= $subscriptionTab ? ' aria-current="page"' : '' ?>>Подписки</a>
-  <a href="/freedompay-probe.php">Freedom Pay KG</a>
 </nav>
