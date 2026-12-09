@@ -305,6 +305,10 @@
         content.append(icon, copy, dot);
         content.addEventListener('click', async () => {
           if (!await markRead(id, row, content)) return;
+          if (type === 'news' && /^[1-9]\d*$/.test(item.news_id ?? '') && window.TeslaAccountNews) {
+            dialog.close();
+            void window.TeslaAccountNews.open(item.news_id);
+          }
           if (type === 'smart' && /^\d+$/.test(item.smart_id ?? '')) location.assign('/index.html?smart=' + item.smart_id);
           if (type === 'connector') {
             const target = item.station_id ? {station:item.station_id} : {stationLabel:item.body.split(' · ').slice(1).join(' · ')};

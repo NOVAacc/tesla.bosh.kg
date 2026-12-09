@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/fcm-push.php';
+require_once __DIR__.'/news-storage.php';
 
 const EV_PUSH_PLATFORMS = ['ios'=>'iOS','web'=>'Веб','android'=>'Android'];
 
@@ -22,6 +23,11 @@ function ev_queue_push_campaign(array $form, array $available): int {
   }
   $platforms = array_values(array_unique($platforms));
   $db = ev_db();
+  $rawNewsId = $form['news_id'] ?? '';
+  $newsId = $rawNewsId === '' ? null : filter_var($rawNewsId, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
+  if ($newsId !== null && (!$newsId || !ev_news_find($db, $newsId))) {
+    throw new InvalidArgumentException('Выберите опубликованную новость.');
+  }
   $db->beginTransaction();
   try {
     $insert = $db->prepare('INSERT INTO push_campaigns (request_key,title,body,platforms) VALUES (?,?,?,?)
@@ -37,9 +43,10 @@ function ev_queue_push_campaign(array $form, array $available): int {
         if ($platform !== 'ios') $args[] = $platform;
         $db->prepare('INSERT INTO push_campaign_deliveries (campaign_id,platform,token,user_id) '.$sql)->execute($args);
       }
+      $eventKey = $newsId === null ? "campaign:$id" : "campaign:$id:news:$newsId";
       $db->prepare("INSERT INTO user_notifications (user_id,event_key,title,body)
-        SELECT DISTINCT user_id,CONCAT('campaign:',?),?,?
-        FROM push_campaign_deliveries WHERE campaign_id=?")->execute([$id,$title,$body,$id]);
+        SELECT DISTINCT user_id,?,?,?
+        FROM push_campaign_deliveries WHERE campaign_id=?")->execute([$eventKey,$title,$body,$id]);
     }
     $db->commit();
     return $id;

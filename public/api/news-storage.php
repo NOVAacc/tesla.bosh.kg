@@ -17,6 +17,12 @@ function ev_news_list(PDO $db, int $page, int $size): array {
   return ['items'=>$items, 'has_more'=>$more];
 }
 
+function ev_news_find(PDO $db, int $id): ?array {
+  $query = $db->prepare('SELECT id,category,news_date,title,body FROM ev_account_news WHERE id=?');
+  $query->execute([$id]);
+  return $query->fetch() ?: null;
+}
+
 function ev_news_fields(array $data): array {
   $category = $data['category'] ?? '';
   $date = $data['news_date'] ?? '';

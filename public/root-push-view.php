@@ -5,6 +5,12 @@ $selectedPlatforms = is_array($_POST['platforms'] ?? null) ? $_POST['platforms']
 $hasNextPage = count($pushHistory) > 30;
 $draftTitle = is_string($_POST['title'] ?? null) ? $_POST['title'] : '';
 $draftBody = is_string($_POST['body'] ?? null) ? $_POST['body'] : '';
+$newsOptions = [];
+try {
+  $newsOptions = ev_news_list(ev_db(), 1, 30)['items'];
+} catch (Throwable $error) {
+  error_log('Push campaign news options unavailable');
+}
 ?>
 <div class="shop-admin push-admin">
   <header class="shop-admin-head">
@@ -36,6 +42,16 @@ $draftBody = is_string($_POST['body'] ?? null) ? $_POST['body'] : '';
           <textarea name="body" maxlength="255" rows="4" required><?= $escape($draftBody) ?></textarea>
           <small id="pushBodyCount" class="push-count" aria-hidden="true" hidden></small>
         </label>
+        <?php if ($newsOptions): ?>
+          <label>Ссылка на новость в кабинете
+            <select name="news_id">
+              <option value="">Без ссылки</option>
+              <?php foreach ($newsOptions as $item): ?>
+                <option value="<?= (int)$item['id'] ?>" <?= ($_POST['news_id'] ?? '') === (string)$item['id'] ? 'selected' : '' ?>><?= $escape($item['title']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+        <?php endif; ?>
         <fieldset class="push-targets">
           <legend>Платформы</legend>
           <div class="push-target-grid">

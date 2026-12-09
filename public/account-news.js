@@ -3,7 +3,12 @@
   const feed = document.querySelector('body[data-section="account"] #accountNews');
   if (!feed) return;
 
+  const dialog = document.getElementById('accountNewsDialog');
+  const dialogTitle = document.getElementById('accountNewsDialogTitle');
+  const dialogStatus = dialog.querySelector('.news-dialog-status');
+  const dialogCopy = dialog.querySelector('.news-dialog-copy');
   const list = feed.querySelector('.news-list');
+  const all = feed.querySelector('.news-all');
   const heading = feed.querySelector('h2');
   const status = feed.querySelector('.news-status');
   const pager = feed.querySelector('.news-pages');
@@ -22,9 +27,56 @@
   let page = 1;
   let hasMore = false;
   let pending = false;
+  let expanded = false;
+  let stories = [];
+  const readKey = 'bosh-account-news-read';
+  const readIds = new Set();
+  try {
+    const saved = JSON.parse(localStorage.getItem(readKey));
+    if (Array.isArray(saved)) saved.forEach(id => readIds.add(String(id)));
+  } catch {}
+
+  function rememberRead(id) {
+    readIds.add(String(id));
+    try { localStorage.setItem(readKey, JSON.stringify([...readIds].slice(-300))); } catch {}
+  }
+
+  let storyRequest = 0;
+  dialog.addEventListener('close', () => { storyRequest++; });
+  window.TeslaAccountNews = {
+    async open(id) {
+      const request = ++storyRequest;
+      dialogTitle.textContent = 'Новости Bosh Charge';
+      dialogCopy.textContent = '';
+      dialogStatus.textContent = 'Загружаем новость…';
+      if (!dialog.open) dialog.showModal();
+      try {
+        const response = await window.TeslaMapPlatform.fetchData('/api/news.php?' + new URLSearchParams({id}), {credentials:'omit'});
+        if (!response.ok) throw new Error('news_unavailable');
+        const {item} = await response.json();
+        if (request !== storyRequest) return;
+        dialogTitle.textContent = item.title;
+        dialogCopy.textContent = item.body;
+        dialogStatus.textContent = dateFormat.format(new Date(item.news_date + 'T00:00:00Z'));
+        rememberRead(item.id);
+        const dot = [...list.querySelectorAll('.news-story')].find(story => story.dataset.newsId === String(item.id))?.querySelector('.news-unread');
+        if (dot) dot.hidden = true;
+      } catch {
+        if (request === storyRequest) dialogStatus.textContent = 'Не удалось открыть новость.';
+      }
+    }
+  };
+
+  function renderList() {
+    list.replaceChildren(...(expanded ? stories : stories.slice(0, 2)).map(renderStory));
+    all.hidden = page === 1 && stories.length <= 2 && !hasMore;
+    all.textContent = expanded ? 'Свернуть' : 'Все новости';
+    all.setAttribute('aria-expanded', String(expanded));
+    pager.hidden = !expanded || (page === 1 && !hasMore);
+  }
 
   function renderStory(item) {
-    const article = document.createElement('article');
+    const article = document.createElement('details');
     article.className = 'news-story';
     const icon = document.createElement('span');
     icon.className = 'news-icon';
@@ -33,7 +85,15 @@
     icon.setAttribute('aria-label', label);
     icon.title = label;
     icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shape + '</svg>';
+    const summary = document.createElement('summary');
     const copy = document.createElement('div');
+    const dot = document.createElement('span');
+    dot.className = 'news-unread';
+    dot.setAttribute('role', 'img');
+    dot.setAttribute('aria-label', 'Непрочитанная новость');
+    const id = String(item.id);
+    article.dataset.newsId = id;
+    dot.hidden = readIds.has(id);
     const date = document.createElement('time');
     date.dateTime = item.news_date;
     date.textContent = dateFormat.format(new Date(item.news_date + 'T00:00:00Z'));
@@ -41,15 +101,21 @@
     title.textContent = item.title;
     const body = document.createElement('p');
     body.textContent = item.body;
-    copy.append(date, title, body);
-    article.append(icon, copy);
+    copy.append(title, date);
+    summary.append(icon, copy, dot);
+    article.append(summary, body);
+    article.addEventListener('toggle', () => {
+      if (!article.open || readIds.has(id)) return;
+      dot.hidden = true;
+      rememberRead(id);
+    });
     return article;
   }
 
   async function load(target, fromPager = false) {
     if (pending) return;
     pending = true;
-    previous.disabled = next.disabled = retry.disabled = true;
+    all.disabled = previous.disabled = next.disabled = retry.disabled = true;
     list.setAttribute('aria-busy', 'true');
     status.textContent = 'Загружаем новости…';
     retry.hidden = true;
@@ -64,12 +130,12 @@
         if (items.length || target === 1) break;
         target--;
       } while (true);
-      list.replaceChildren(...items.map(renderStory));
+      stories = items;
       page = target;
       hasMore = more;
       counter.textContent = 'Страница ' + page;
       status.textContent = items.length ? '' : 'Новостей пока нет.';
-      pager.hidden = page === 1 && !hasMore;
+      renderList();
       if (fromPager) heading.focus();
     } catch {
       status.textContent = 'Не удалось загрузить новости.';
@@ -80,10 +146,18 @@
       list.removeAttribute('aria-busy');
       previous.disabled = page === 1;
       next.disabled = !hasMore;
-      retry.disabled = false;
+      all.disabled = retry.disabled = false;
     }
   }
 
+  all.addEventListener('click', () => {
+    expanded = !expanded;
+    if (!expanded && page !== 1) {
+      load(1, true);
+      return;
+    }
+    renderList();
+  });
   previous.addEventListener('click', () => load(page - 1, true));
   next.addEventListener('click', () => load(page + 1, true));
   load(1);
