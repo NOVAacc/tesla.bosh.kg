@@ -218,12 +218,12 @@ if ($allowed && $page === 'businesses') {
   try {
     $db = ev_db();
     $businessCount = (int)$db->query("SELECT COUNT(*) FROM businesses WHERE status='approved'")->fetchColumn();
-    $businessMapCount = (int)$db->query("SELECT COUNT(*) FROM businesses b JOIN business_categories c ON c.id=b.category_id WHERE b.status='approved' AND c.slug='ev-service' AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180")->fetchColumn();
+    $businessMapCount = (int)$db->query("SELECT COUNT(*) FROM businesses b JOIN business_categories c ON c.id=b.category_id WHERE b.status='approved' AND c.slug IN ('ev-service','charging-accessories') AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180")->fetchColumn();
     $businessPages = max(1, (int)ceil($businessCount/25));
     $requested = filter_var($_GET['p'] ?? 1, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
     $businessPage = min($requested ?: 1,$businessPages);
     $baseSql = "SELECT b.id,b.name,b.category_id,b.address,b.description,b.phone,b.whatsapp,b.latitude,b.longitude,c.name_ru AS category,
-      (c.slug='ev-service' AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180) AS on_map
+      (c.slug IN ('ev-service','charging-accessories') AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180) AS on_map
       FROM businesses b JOIN business_categories c ON c.id=b.category_id WHERE b.status='approved'";
     $list = $db->prepare($baseSql.' ORDER BY on_map DESC,b.id DESC LIMIT 25 OFFSET :offset');
     $list->bindValue(':offset',($businessPage-1)*25,PDO::PARAM_INT);
@@ -544,7 +544,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
             <option value="<?= (int)$category['id'] ?>"<?= (int)$businessEdit['category_id']===(int)$category['id']?' selected':'' ?>><?= root_business_html($category['name_ru']) ?></option>
           <?php endforeach; ?>
           </select></label>
-          <p class="note">На текущем слое карты показываются одобренные компании категории EV-сервис с корректными координатами.</p>
+          <p class="note">Одобренные компании с корректными координатами показываются в слоях «Сервисы» (EV-автосервисы) и «Зарядные аксессуары».</p>
           <label>Адрес<input name="address" required maxlength="255" value="<?= root_business_html($businessEdit['address']) ?>"></label>
           <label>Описание<textarea name="description" rows="5" maxlength="1500"><?= root_business_html($businessEdit['description']) ?></textarea></label>
           <label>Телефон<input name="phone" type="tel" maxlength="40" value="<?= root_business_html($businessEdit['phone']) ?>"></label>
