@@ -75,14 +75,56 @@ function finik_json(object $body): string {
   return json_encode((object)$fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS);
 }
 
-function finik_signature_input(string $path, array $headers, object $body): string {
+function finik_canonical_query(string $rawQuery): string {
+  if ($rawQuery === '') return '';
+  $parameters = [];
+  foreach (explode('&', $rawQuery) as $parameter) {
+    if ($parameter === '') continue;
+    [$name, $value] = array_pad(explode('=', $parameter, 2), 2, '');
+    $name = urldecode($name);
+    if (array_key_exists($name, $parameters)) {
+      throw new InvalidArgumentException('Ambiguous Finik query parameter');
+    }
+    $parameters[$name] = urldecode($value);
+  }
+  ksort($parameters, SORT_STRING);
+  $parts = [];
+  foreach ($parameters as $name => $value) {
+    $parts[] = finik_encode_uri((string)$name).'='.finik_encode_uri($value);
+  }
+  return implode('&', $parts);
+}
+
+function finik_encode_uri(string $value): string {
+  // Match encodeURI(decodeURI(value)) in Finik's authorizer.
+  $literal = ";/?:@&=+$,#";
+  $decoded = preg_replace_callback('/%([a-fA-F0-9]{2})/', static function (array $match) use ($literal): string {
+    $character = chr(hexdec($match[1]));
+    return str_contains($literal, $character) ? $match[0] : $character;
+  }, $value);
+  $reserved = [];
+  foreach (str_split($literal."!'()*") as $character) $reserved[rawurlencode($character)] = $character;
+  return strtr(rawurlencode($decoded), $reserved);
+}
+
+function finik_signature_input(
+  string $path,
+  array $headers,
+  object $body,
+  string $method = 'POST',
+  string $rawQuery = ''
+): string {
   $signed = [];
   foreach ($headers as $name => $value) {
     $name = strtolower($name);
     if ($name === 'host' || str_starts_with($name, 'x-api-')) $signed[$name] = $name.':'.$value;
   }
   ksort($signed, SORT_STRING);
-  return "post\n".$path."\n".implode('&', $signed)."\n".finik_json($body);
+  $parts = [strtolower($method), $path, implode('&', $signed)];
+  $query = finik_canonical_query($rawQuery);
+  if ($query !== '') $parts[] = $query;
+  $parts[] = finik_json($body);
+  return implode("\n", $parts);
 }
 
 function finik_checkout_url(string $url): bool {
@@ -236,7 +278,10 @@ function finik_verified_webhook(
   array $config,
   array $headers,
   string $raw,
-  string $publicKey = FINIK_BETA_WEBHOOK_PUBLIC_KEY
+  string $publicKey = FINIK_BETA_WEBHOOK_PUBLIC_KEY,
+  string $method = 'POST',
+  string $path = FINIK_WEBHOOK_PATH,
+  string $rawQuery = ''
 ): ?object {
   $headers = array_change_key_case($headers, CASE_LOWER);
   if (($headers['host'] ?? '') !== parse_url($config['origin'], PHP_URL_HOST)) return null;
@@ -245,14 +290,15 @@ function finik_verified_webhook(
   if (!$signature || !$body instanceof stdClass) return null;
   $key = openssl_pkey_get_public($publicKey);
   if (!$key) throw new RuntimeException('Invalid Finik webhook public key');
-  $canonical = finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body);
+  $canonical = finik_signature_input($path, $headers, $body, $method, $rawQuery);
   if (openssl_verify($canonical, $signature, $key, OPENSSL_ALGO_SHA256) === 1) return $body;
   if (strlen($signature) === 256) {
     $timestamp = $headers['x-api-timestamp'] ?? '';
     $paymentId = $body->fields->paymentId ?? null;
     error_log(sprintf(
-      'Finik beta signature mismatch method=POST path=%s timestamp=%s paymentId=%s canonical_sha256=%s body_sha256=%s',
-      FINIK_WEBHOOK_PATH,
+      'Finik beta signature mismatch method=%s path=%s timestamp=%s paymentId=%s canonical_sha256=%s body_sha256=%s',
+      $method,
+      $path,
       preg_match('/^[0-9]{10,14}$/D', $timestamp) === 1 ? $timestamp : '-',
       finik_uuid_valid($paymentId) ? $paymentId : '-',
       hash('sha256', $canonical),
