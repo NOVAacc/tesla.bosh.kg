@@ -244,8 +244,85 @@ a.map-layer-icon{text-decoration:none}
 .availability-icon.occupied{--availability-color:#a15a00}
 .availability-icon.faulted{--availability-color:#ba303b}
 .availability-icon.unknown{--availability-color:#546475}
-.marker>.availability-icon{position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border:2px solid #fff;box-shadow:0 1px 3px #0003}
-.marker>.availability-icon svg{width:10px;height:10px}
+.station-pin{
+ --pin-bright:#a6aeb7;
+ --pin-color:#626d78;
+ position:relative;
+ width:42px;
+ height:49px;
+ color:#151d27;
+ font-family:system-ui,sans-serif;
+}
+.station-pin.available{--pin-bright:#25e74a;--pin-color:#00a82d}
+.station-pin.limited{--pin-bright:#ffc52b;--pin-color:#d97700}
+.station-pin.occupied{--pin-bright:#ff6265;--pin-color:#d71023}
+.station-pin::before{
+ content:"";
+ position:absolute;
+ left:12px;
+ top:28px;
+ width:18px;
+ height:18px;
+ transform:rotate(45deg);
+ border:2px solid #fff;
+ border-radius:4px;
+ box-shadow:0 2px 4px #15202b55;
+}
+.station-pin-face{
+ position:absolute;
+ inset:0 0 auto;
+ display:grid;
+ place-items:center;
+ height:42px;
+ padding:4px;
+ border:2px solid #fff;
+ border-radius:50%;
+ box-shadow:0 2px 5px #15202b44,0 0 7px color-mix(in srgb,var(--pin-bright) 40%,transparent);
+}
+.station-pin::before,.station-pin-face{
+ background:linear-gradient(155deg,var(--pin-color) 10%,var(--pin-bright) 45%,var(--pin-color) 78%);
+ background-size:100% 220%;
+ animation:station-pin-shimmer 4s ease-in-out infinite alternate;
+}
+@keyframes station-pin-shimmer{
+ from{background-position:50% 0}
+ to{background-position:50% 100%}
+}
+@media(prefers-reduced-motion:reduce){
+ .station-pin::before,.station-pin-face{animation:none;background-position:50% 45%}
+}
+.station-pin-logo{
+ display:grid;
+ place-items:center;
+ width:100%;
+ height:100%;
+ padding-bottom:3px;
+ border-radius:50%;
+ background:linear-gradient(#fff,#edf1f5);
+ font-size:16px;
+ font-weight:850;
+ line-height:1;
+ letter-spacing:-.04em;
+}
+.station-pin-count{
+ position:absolute;
+ top:29px;
+ left:50%;
+ transform:translateX(-50%);
+ display:flex;
+ align-items:center;
+ gap:2px;
+ padding:1px 4px;
+ border:1px solid var(--pin-color);
+ border-radius:999px;
+ background:#fff;
+ box-shadow:0 1px 3px #15202b40;
+ font-size:10px;
+ font-weight:750;
+ line-height:12px;
+ white-space:nowrap;
+}
+.station-pin-count svg{width:10px;height:10px;flex:none}
 .station-status{display:inline-flex;align-items:center;gap:5px}
 .port .availability-icon{width:15px;height:15px;vertical-align:middle;margin-right:4px}
 .port .availability-icon svg{width:10px;height:10px}
@@ -351,7 +428,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=9"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
@@ -757,7 +834,29 @@ function refreshTypes(){
  control.add(new Option('Тип не определён','unknown'));
  renderConnectorCards();
 }
-function marker(s,availability){const color=s.operator==='SPARK KG'?'var(--network-spark)':s.operator==='Charge24'?'var(--network-charge24)':s.operator==='WeWay'?'var(--network-weway)':s.operator==='EVION'?'var(--network-evion)':s.operator==='TazaTok'?'var(--network-tazatok)':'#8794a5';const name=s.operator==='SPARK KG'?'S':s.operator==='WeWay'?'W':s.operator==='EVION'?'E':s.operator==='TazaTok'?'T':'24';return L.divIcon({html:`<div class="marker" style="background:${color}">${name}${availabilityIcon(availability.kind)}</div>`,className:'',iconSize:[31,31],iconAnchor:[15,15]})}
+const stationPinLogos=new Map([
+ ['SPARK KG','S'],
+ ['Charge24','24'],
+ ['WeWay','W'],
+ ['EVION','E'],
+ ['TazaTok','T']
+]);
+function marker(site,{kind,free,total}){
+ const pinStatus=kind==='available'&&free<total?'limited':kind;
+ const count=kind==='faulted'||kind==='unknown'?'—':`×${free}`;
+ return L.divIcon({
+  html:`<div class="station-pin ${pinStatus}" aria-hidden="true">
+   <div class="station-pin-face"><span class="station-pin-logo">${stationPinLogos.get(site.operator)??'?'}</span></div>
+   <span class="station-pin-count"><svg viewBox="0 0 12 12" focusable="false">
+    <circle cx="6" cy="6" r="5" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <path d="M4 4h.01M8 4h.01M4 8h.01M8 8h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+   </svg>${count}</span>
+  </div>`,
+  className:'',
+  iconSize:[42,49],
+  iconAnchor:[21,49]
+ });
+}
 function tariffText(t){
   if(typeof t==='string')return esc(t);
   if(!t||!Number.isFinite(Number(t.amount)))return '';
