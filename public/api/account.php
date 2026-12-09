@@ -23,6 +23,20 @@ try {
       require_once __DIR__.'/apple-auth.php';
       ev_response(200,['user'=>ev_user(),'csrf'=>$_SESSION['csrf'],'appleSignIn'=>ev_apple_config()!==null]);
     }
+    if ($action === 'finik_pilot_service') {
+      require_once __DIR__.'/finik-storage.php';
+      $owner = (int)ev_require_user()['id'];
+      $db = ev_db();
+      if (!finik_pilot_service_allowed($db, $owner)) ev_response(200, ['service'=>null]);
+      $payment = finik_pilot_service_payment($db, $owner);
+      ev_response(200, ['service'=>[
+        'name'=>FINIK_PILOT_SERVICE_NAME,
+        'amountMinor'=>FINIK_PILOT_SERVICE_AMOUNT,
+        'available'=>finik_config() !== null,
+        'active'=>($payment['status'] ?? null) === 'paid',
+        'paymentId'=>$payment['id'] ?? null,
+      ]]);
+    }
     if ($action === 'notifications') {
       $user = ev_require_user();
       if (($_GET['count'] ?? null) === 'unread') {

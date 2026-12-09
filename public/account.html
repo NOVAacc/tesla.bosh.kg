@@ -232,6 +232,16 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div>
 </section>
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
+<section class="card" id="finikPilotService" hidden>
+  <h2 id="finikPilotName"></h2>
+  <p id="finikPilotStatus" role="status"></p>
+  <a id="finikPilotResume" class="account-orders-link" hidden>Открыть счёт</a>
+  <form id="finikPilotBuy" method="post" action="/finik-payment.php" hidden>
+    <input type="hidden" name="finik_action" value="buy_pilot_service">
+    <input type="hidden" name="csrf">
+    <button type="submit">Купить</button>
+  </form>
+</section>
 <section class="card" id="accountOrders">
   <div class="section-heading"><h2>Мои заказы</h2><a class="account-orders-link" href="/orders.html" aria-label="Открыть мои заказы">Открыть <span class="account-arrow" aria-hidden="true"></span></a></div>
   <p>История покупок Bosh Charge.</p>
@@ -341,6 +351,30 @@ async function api(action,data){
  if(!response.ok)throw Object.assign(new Error(body.message||({invalid_credentials:'Неверная почта или пароль',email_not_verified:'Почта ещё не подтверждена',try_later:'Слишком много попыток. Попробуйте позже',unauthorized:'Сначала войдите',service_unavailable:'Сервис временно недоступен'}[body.error]||body.error||'Ошибка запроса')),{code:body.error});
  return body;
 }
+
+let finikPilotRequest=0;
+async function loadFinikPilot(user){
+ const request=++finikPilotRequest;
+ $('finikPilotService').hidden=true;
+ if(!user||sectionMode!=='account'||platform.native)return;
+ try{
+  const {service}=await api('finik_pilot_service');
+  if(request!==finikPilotRequest||!service)return;
+  $('finikPilotName').textContent=service.name;
+  $('finikPilotStatus').textContent=service.active?'Услуга подключена':service.available
+   ?new Intl.NumberFormat('ru-KG').format(service.amountMinor/100)+' сома · Finik Beta':'Оплата временно недоступна';
+  const resume=$('finikPilotResume');
+  resume.hidden=!service.paymentId||service.active;
+  if(service.paymentId)resume.href='/finik-payment.php?id='+encodeURIComponent(service.paymentId);
+  const form=$('finikPilotBuy');
+  form.hidden=service.active||!service.available||!!service.paymentId;
+  form.elements.namedItem('csrf').value=csrf;
+  $('finikPilotService').hidden=false;
+ }catch{}
+}
+window.addEventListener('pageshow',event=>{
+ if(event.persisted)void api('me').then(({user,csrf:token})=>{csrf=token;return loadFinikPilot(user);}).catch(()=>{});
+});
 
 const wrapModels=[{"id":"model3","label":"Model 3 · 2017–2023","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"model3-2024-base","label":"Model 3 · 2024+ Standard / Premium","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"model3-2024-performance","label":"Model 3 · 2024+ Performance","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"modely","label":"Model Y · до 2025","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"modely-2025-base","label":"Model Y · 2025+ Standard","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"modely-2025-premium","label":"Model Y · 2025+ Premium","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"modely-2025-performance","label":"Model Y · 2025+ Performance","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"modely-l","label":"Model Y L","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"models-2021","label":"Model S · 2021+","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"models-2025-plaid","label":"Model S · 2025+ Plaid","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"modelx-2021","label":"Model X · 2021+","files":["Acid_Drip.png","Ani.png","Apocalypse.png","Avocado_Green.png","Camo.png","Cosmic_Burst.png","Divide.png","Doge.png","Dot_Matrix.png","Ice_Cream.png","Leopard.png","Pixel_Art.png","Reindeer.png","Rudi.png","Sakura.png","Sketch.png","String_Lights.png","Valentine.png","Vintage_Gradient.png","Vintage_Stripes.png"]},{"id":"cybertruck","label":"Cybertruck","files":["Ani.png","Camo_Blue.png","Camo_Brown.png","Camo_Green.png","Camo_Pink.png","Camo_Sand.png","Camo_Snow.png","Camo_Stealth.png","Clay.png","Cosmic_Burst.png","Digital_Camo_Green.png","Digital_Camo_Snow.png","Digital_Camo_Stealth.png","Doge_Camo.png","Gradient_Black.png","Gradient_Burn.png","Gradient_Cotton_Candy.png","Gradient_Green.png","Gradient_Purple_Burn.png","Gradient_Sunburst.png","Graffiti_back.png","Graffiti_green.png","Graffiti_orange.png","Grandmas_Sofa.png","Houndstooth.png","Leopard.png","Mika.png","Rc_prototype.png","Retro.png","Rudi.png","Rust.png","Valentine.png","Woody.png","Xmas_Camo.png","Xmas_Lights.png","Xray.png"]}];
 // Local community wraps can be added per exact model, with a display title and PNG path.
@@ -491,6 +525,7 @@ window.addEventListener('pageshow',event=>{
 });
 const accountMenu=$('accountMenu');
 function showUser(u){
+ void loadFinikPilot(u);
  $('accountLoading').classList.add('hidden');
  $('guest').classList.toggle('hidden',!!u);
  $('authenticated').classList.toggle('hidden',!u);

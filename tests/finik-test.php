@@ -135,6 +135,22 @@ if ($dsn) {
   check((int)$service['owner_id'] === 2 && $service['status'] === 'paid', 'assigned user has a paid service');
   $count->execute([$secondId]);
   check((int)$count->fetchColumn() === 1, 'assigned service has exactly one confirmation');
+  $db->exec(file_get_contents(__DIR__.'/../database/029_finik_pilot_service.sql'));
+  check(!finik_pilot_service_allowed($db, 2), 'pilot requires an assignment');
+  $db->exec('INSERT INTO finik_pilot_service_users (owner_id) VALUES (2)');
+  check(finik_pilot_service_allowed($db, 2) && !finik_pilot_service_allowed($db, 1), 'pilot restricted to assigned account');
+  $pilotId = finik_uuid();
+  $insert->execute([$pilotId, $config['account_id']]);
+  $db->prepare("UPDATE finik_payments SET owner_id=2, item_type='service', item_ref=?, amount_minor=? WHERE id=?")
+    ->execute([FINIK_PILOT_SERVICE, FINIK_PILOT_SERVICE_AMOUNT, $pilotId]);
+  $body->id = 'operation-'.$pilotId;
+  $body->fields->paymentId = $pilotId;
+  check(finik_confirm($db, $body, $config) === 422, 'one som cannot activate the two-som service');
+  $body->amount = 2;
+  check(finik_confirm($db, $body, $config) === 200, 'two-som pilot service activated');
+  check(finik_pilot_service_payment($db, 2)['status'] === 'paid', 'pilot active for its owner');
+  check(finik_pilot_service_payment($db, 1) === null, 'pilot payment isolated by account');
+  check(finik_create_test($db, 2, finik_uuid(), $config, false, true) === $pilotId, 'active service cannot be purchased again');
   echo "Finik database checks passed\n";
 }
 echo "Finik protocol checks passed\n";
