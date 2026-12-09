@@ -55,8 +55,7 @@ if [[ "$previous" == "$worker_dir"/release.* && "$previous" != "$stage" ]]; then
   rm -rf -- "$previous"
 fi
 echo 'Push worker cron installed and verified.'
-"$php" "$worker_dir/current/dispatch-finik-webhooks.php" >> "$worker_dir/finik-webhooks.log" 2>&1 || echo 'Finik inbox will retry on schedule.'
-"$php" "$worker_dir/current/dispatch-finik-webhooks.php" --report
+"$php" "$worker_dir/current/dispatch-finik-webhooks.php" --drain-and-report || echo 'Finik inbox will retry on schedule.'
 # Best-effort immediate sample; transient operator outages will retry on cron.
 pids=()
 for network in "${networks[@]}"; do
