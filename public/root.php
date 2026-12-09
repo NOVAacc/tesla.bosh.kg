@@ -34,6 +34,29 @@ $page = match ($_GET['page'] ?? null) {
   'updates' => 'updates',
   default => 'dashboard',
 };
+$subscriptionTab = $page === 'finances' && ($_GET['tab'] ?? '') === 'subscriptions';
+$subscriptionError = '';
+if ($allowed && $subscriptionTab && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+  require_once __DIR__.'/api/finik-storage.php';
+  ev_csrf($_POST);
+  $paymentId = $_POST['payment_id'] ?? null;
+  $paused = $_POST['paused'] ?? null;
+  if (!finik_uuid_valid($paymentId) || !in_array($paused, ['0','1'], true)) {
+    http_response_code(422);
+    $subscriptionError = 'Выберите подписку и действие.';
+  } else {
+    try {
+      finik_set_subscription_paused(ev_db(), $paymentId, $paused === '1');
+      $query = ['page'=>'finances','tab'=>'subscriptions','saved'=>'1'];
+      if (is_string($_POST['email'] ?? null)) $query['email'] = substr($_POST['email'], 0, 254);
+      header('Location: /root?'.http_build_query($query), true, 303);
+      exit;
+    } catch (Throwable $error) {
+      http_response_code(503);
+      $subscriptionError = 'Не удалось сохранить статус подписки.';
+    }
+  }
+}
 if ($allowed && $page === 'news') require __DIR__.'/root-news.php';
 if ($allowed && $page === 'smart') {
   require_once __DIR__.'/api/root-smart-search.php';
@@ -396,7 +419,8 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <?php elseif ($page === 'smart'): ?>
     <?php require __DIR__.'/root-smart-view.php'; ?>
     <?php elseif ($page === 'finances'): ?>
-    <?php require __DIR__.'/root-finik-view.php'; ?>
+    <?php require __DIR__.'/root-finance-nav.php'; ?>
+    <?php require __DIR__.($subscriptionTab ? '/root-subscriptions-view.php' : '/root-finik-view.php'); ?>
     <?php elseif ($page === 'orders'): ?>
     <?php require __DIR__.'/root-orders-view.php'; ?>
     <?php elseif ($page === 'shop'): ?>

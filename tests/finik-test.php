@@ -103,6 +103,7 @@ if ($dsn) {
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
   ]);
   $db->exec(file_get_contents(__DIR__.'/../database/027_finik_payments.sql'));
+  $db->exec(file_get_contents(__DIR__.'/../database/031_subscription_access.sql'));
   $secondId = finik_uuid();
   $insert = $db->prepare("INSERT INTO finik_payments
     (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
@@ -159,6 +160,15 @@ if ($dsn) {
   check(finik_pilot_service_payment($db, 1) === null, 'pilot payment isolated by account');
   check(finik_create_test($db, 2, finik_uuid(), $config, false, true) === $pilotId, 'active service cannot be purchased again');
   check(abs((int)finik_pilot_service_payment($db, 2)['access_expires'] - time() - 30*86400) < 5, 'radar lasts 30 days from confirmation');
+  $paidAt = finik_payment($db, $pilotId)['paid_at'];
+  $accessExpires = (int)finik_pilot_service_payment($db, 2)['access_expires'];
+  finik_set_subscription_paused($db, $pilotId, true);
+  check(ev_connector_alert_plan($db, 2) === EV_CONNECTOR_ALERT_FREE_PLAN, 'paused access uses the free plan');
+  check(finik_create_test($db, 2, finik_uuid(), $config, false, true) === $pilotId, 'paused access does not issue a new invoice');
+  finik_set_subscription_paused($db, $pilotId, false);
+  check(ev_connector_alert_plan($db, 2) === EV_CONNECTOR_ALERT_RADAR_PLAN, 'resumed access restores radar');
+  check(finik_payment($db, $pilotId)['paid_at'] === $paidAt
+    && (int)finik_pilot_service_payment($db, 2)['access_expires'] === $accessExpires, 'toggle preserves both dates');
   $db->prepare("UPDATE finik_payments SET paid_at=UTC_TIMESTAMP()-INTERVAL 30 DAY WHERE id=?")->execute([$pilotId]);
   check(finik_pilot_service_payment($db, 2) === null, 'radar can be renewed after expiry');
   check(ev_connector_alert_plan($db, 2) === EV_CONNECTOR_ALERT_FREE_PLAN, 'expired radar returns to the free plan');

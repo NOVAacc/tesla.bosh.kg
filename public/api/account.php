@@ -29,13 +29,15 @@ try {
       $db = ev_db();
       $offered = finik_pilot_service_offered($db, $owner);
       $payment = finik_pilot_service_payment($db, $owner);
-      $active = ($payment['status'] ?? null) === 'paid';
-      if (!$offered && !$active) ev_response(200, ['service'=>null]);
+      $paid = ($payment['status'] ?? null) === 'paid';
+      $paused = $paid && !empty($payment['access_paused']);
+      if (!$offered && !$paid) ev_response(200, ['service'=>null]);
       ev_response(200, ['service'=>[
         'name'=>FINIK_PILOT_SERVICE_NAME,
         'amountMinor'=>FINIK_PILOT_SERVICE_AMOUNT,
         'available'=>$offered && finik_config() !== null,
-        'active'=>$active,
+        'active'=>$paid && !$paused,
+        'paused'=>$paused,
         'accessExpires'=>isset($payment['access_expires']) ? (int)$payment['access_expires'] : null,
         'paymentId'=>$payment['id'] ?? null,
       ]]);

@@ -357,11 +357,11 @@ async function loadFinikPilot(user){
   const {service}=await api('finik_pilot_service');
   if(request!==finikPilotRequest||!service)return;
   $('finikPilotName').textContent=service.name;
-  $('finikPilotStatus').textContent=service.active
+  $('finikPilotStatus').textContent=service.paused?'Доступ приостановлен':service.active
    ?'Доступ до '+new Intl.DateTimeFormat('ru-KG',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bishkek'}).format(service.accessExpires*1000)
    :service.available?'100 сомов за 30 дней · без автопродления · Finik Beta':'Оплата временно недоступна';
   const resume=$('finikPilotResume');
-  resume.hidden=!service.paymentId||service.active;
+  resume.hidden=!service.paymentId||service.active||service.paused;
   if(service.paymentId)resume.href='/finik-payment.php?id='+encodeURIComponent(service.paymentId);
   const form=$('finikPilotBuy');
   form.hidden=service.active||!service.available||!!service.paymentId;

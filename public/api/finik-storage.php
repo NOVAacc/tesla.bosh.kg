@@ -267,7 +267,7 @@ function finik_pilot_service_offered(PDO $db, int $owner, bool $lock = false): b
 }
 
 function finik_pilot_service_payment(PDO $db, int $owner): ?array {
-  $query = $db->prepare("SELECT id,status,UNIX_TIMESTAMP() + TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(),
+  $query = $db->prepare("SELECT id,status,access_paused,UNIX_TIMESTAMP() + TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(),
       paid_at + INTERVAL 30 DAY) AS access_expires FROM finik_payments
     WHERE owner_id=? AND environment='beta' AND item_type='service' AND item_ref=?
       AND ((status='paid' AND paid_at > UTC_TIMESTAMP() - INTERVAL 30 DAY)
@@ -275,6 +275,13 @@ function finik_pilot_service_payment(PDO $db, int $owner): ?array {
     ORDER BY (status='paid') DESC, paid_at DESC, created_at DESC, id DESC LIMIT 1");
   $query->execute([$owner, FINIK_PILOT_SERVICE]);
   return $query->fetch() ?: null;
+}
+
+function finik_set_subscription_paused(PDO $db, string $paymentId, bool $paused): void {
+  $query = $db->prepare("UPDATE finik_payments SET access_paused=?
+    WHERE id=? AND environment='beta' AND item_type='service' AND item_ref=? AND status='paid'
+      AND paid_at > UTC_TIMESTAMP() - INTERVAL 30 DAY");
+  $query->execute([(int)$paused, $paymentId, FINIK_PILOT_SERVICE]);
 }
 
 function finik_create_test(PDO $db, int $owner, string $id, array $config, bool $service = false, bool $pilot = false): string {
