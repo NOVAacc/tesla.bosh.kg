@@ -120,7 +120,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=10"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=1" defer></script><script src="/notifications.js?v=6" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=11"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=2" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -132,7 +132,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <span id="notificationBellCount" aria-hidden="true" hidden></span>
   </button>
   <details id="accountMenu" class="account-menu hidden">
-    <summary id="accountAvatar" class="account-avatar" aria-label="Мой профиль"><span id="accountInitials" aria-hidden="true"></span></summary>
+    <summary id="accountAvatar" class="account-avatar" aria-label="Мой профиль"><span id="accountInitials" aria-hidden="true"></span><span class="account-profile-copy"><small>Кабинет</small><strong id="accountProfileName">Мой профиль</strong></span></summary>
     <div class="account-panel">
       <h2 id="displayName">Мой профиль</h2>
       <p id="userEmail"></p>
@@ -153,6 +153,12 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   <ul id="notificationList"></ul>
   <button type="button" id="moreNotifications" class="secondary" hidden>Показать ещё</button>
 </dialog>
+<dialog id="accountNewsDialog" aria-labelledby="accountNewsDialogTitle">
+  <h2 id="accountNewsDialogTitle">Новости Bosh Charge</h2>
+  <p class="news-dialog-status" role="status"></p>
+  <p class="news-dialog-copy"></p>
+  <form method="dialog" class="buttons"><button type="submit" class="secondary">Закрыть</button></form>
+</dialog>
 <dialog id="deleteAccountDialog" aria-labelledby="deleteAccountTitle">
 <form id="deleteAccountForm">
 <h2 id="deleteAccountTitle">Удалить аккаунт Bosh Charge?</h2>
@@ -170,8 +176,15 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <img src="/account-model-x.jpg" width="768" height="1024" alt="">
   </div>
 </div>
+<p id="accountLoading" role="status">Загрузка кабинета…</p>
+<div id="guest" class="grid hidden">
+<section class="card"><h2>Войти</h2><p>Выберите способ входа. Новый аккаунт создаётся автоматически при первом входе.</p><p>Перед входом ознакомьтесь с <a href="/terms/">условиями использования</a> и <a href="/privacy/">политикой конфиденциальности</a>.</p><a id="googleSignIn" class="google-link" href="/api/google-start.php"><img class="google-brand-icon" src="https://developers.google.com/static/identity/images/g-logo.png" width="20" height="20" alt=""><span>Продолжить с Google</span></a> <a id="appleSignIn" class="google-link" href="/api/apple-start.php" aria-label="Продолжить с Apple" hidden><img class="apple-brand-button" src="https://appleid.cdn-apple.com/appleid/button?height=44&amp;width=280&amp;color=black&amp;border=false&amp;type=continue&amp;border_radius=8&amp;scale=3&amp;locale=ru_RU" width="280" height="44" alt="Продолжить с Apple"></a><details><summary>Вход по паролю для существующих пользователей</summary><form id="login"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><div class="buttons"><button type="submit">Войти</button></div><div id="loginMsg" class="message" role="status" aria-live="polite"></div></form></details></section>
+</div>
 <section id="accountNews" class="card account-news" aria-labelledby="accountNewsTitle">
-  <h2 id="accountNewsTitle" tabindex="-1">Новости</h2>
+  <div class="section-heading">
+    <h2 id="accountNewsTitle" tabindex="-1">Новости Bosh Charge</h2>
+    <button class="secondary news-all" type="button" aria-expanded="false" hidden>Все новости</button>
+  </div>
   <div class="news-list"></div>
   <p class="news-status" role="status">Загружаем новости…</p>
   <button class="secondary news-retry" type="button" hidden>Повторить</button>
@@ -181,11 +194,40 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <button class="secondary" type="button" data-step="1">Дальше</button>
   </nav>
 </section>
-<p id="accountLoading" role="status">Загрузка кабинета…</p>
-<div id="guest" class="grid hidden">
-<section class="card"><h2>Войти</h2><p>Выберите способ входа. Новый аккаунт создаётся автоматически при первом входе.</p><p>Перед входом ознакомьтесь с <a href="/terms/">условиями использования</a> и <a href="/privacy/">политикой конфиденциальности</a>.</p><a id="googleSignIn" class="google-link" href="/api/google-start.php"><img class="google-brand-icon" src="https://developers.google.com/static/identity/images/g-logo.png" width="20" height="20" alt=""><span>Продолжить с Google</span></a> <a id="appleSignIn" class="google-link" href="/api/apple-start.php" aria-label="Продолжить с Apple" hidden><img class="apple-brand-button" src="https://appleid.cdn-apple.com/appleid/button?height=44&amp;width=280&amp;color=black&amp;border=false&amp;type=continue&amp;border_radius=8&amp;scale=3&amp;locale=ru_RU" width="280" height="44" alt="Продолжить с Apple"></a><details><summary>Вход по паролю для существующих пользователей</summary><form id="login"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><div class="buttons"><button type="submit">Войти</button></div><div id="loginMsg" class="message" role="status" aria-live="polite"></div></form></details></section>
-</div>
 <div id="authenticated" class="grid hidden">
+<section class="card" id="finikPilotService" hidden>
+  <details id="finikPilotDetails">
+    <summary class="radar-summary">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="3"/><path d="m16 16 10-10"/></svg>
+      <span><strong id="finikPilotName"></strong><small id="finikPilotStatus" role="status"></small></span>
+      <span class="radar-chevron" aria-hidden="true">›</span>
+    </summary>
+    <div class="radar-details">
+      <p>Открывайте станции на карте и нажимайте «Сообщить, когда освободится». С услугой можно включить ожидание на 10 станциях одновременно, по 30 минут на каждую.</p>
+      <a id="finikPilotMap" href="/" class="account-orders-link" hidden>Выбрать станции на карте</a>
+      <a id="finikPilotResume" class="account-orders-link" hidden>Открыть счёт</a>
+      <form id="finikPilotBuy" method="post" action="/finik-payment.php" hidden>
+        <input type="hidden" name="finik_action" value="buy_pilot_service">
+        <input type="hidden" name="csrf">
+        <button type="submit">Подключить на 30 дней · 100 сомов</button>
+      </form>
+    </div>
+  </details>
+</section>
+<section class="account-shortcuts" aria-labelledby="accountShortcutsTitle">
+  <h2 id="accountShortcutsTitle">Быстрый доступ</h2>
+  <div class="account-shortcut-grid">
+    <a class="account-shortcut" href="/index.html?panel=list&amp;favorites=1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" stroke-linejoin="round"/></svg>
+      <span>Избранное</span><span aria-hidden="true">›</span>
+    </a>
+    <button type="button" class="account-shortcut" id="accountConnectors">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="12" cy="15" r="1"/></svg>
+      <span>Мои разъёмы</span><span aria-hidden="true">›</span>
+    </button>
+  </div>
+</section>
+
 <section class="tesla-dashboard" id="teslaConnectCard" aria-labelledby="teslaDashboardTitle">
 <h2 class="tesla-title" id="teslaDashboardTitle">Моя Tesla</h2>
 <div class="tesla-hero">
@@ -195,26 +237,28 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   <div class="tesla-energy">
    <div class="tesla-gauge" id="teslaGauge" style="--tesla-progress:0%"><span class="tesla-energy-label">Заряд батареи</span><span class="tesla-soc" id="teslaBattery">—</span></div>
    <img class="tesla-vehicle-art" id="teslaVehicleArt" width="1040" height="460" alt="" hidden>
-   <div class="tesla-range-card"><span class="tesla-energy-label">Запас хода</span><div class="tesla-range" id="teslaRange">— км</div><div class="tesla-energy-meta"><span id="teslaInsideTemp">В салоне —</span><span id="teslaOutsideTemp">На улице —</span><span id="teslaOdometer">Пробег —</span></div></div>
   </div>
-  <p class="tesla-freshness" id="teslaFreshness">Проверяем данные…</p>
-  <form class="tesla-connectors-form" id="teslaConnectorsForm">
-   <fieldset class="vehicle-connectors">
-    <legend>Разъёмы моей Tesla</legend>
-    <p>Укажите разъёмы автомобиля и переходников. Можно выбрать несколько.</p>
-    <div>
-     <label><input type="checkbox" name="teslaConnectors" value="CCS2">CCS2</label>
-     <label><input type="checkbox" name="teslaConnectors" value="GB/T">GB/T</label>
-     <label><input type="checkbox" name="teslaConnectors" value="NACS">NACS</label>
-     <label><input type="checkbox" name="teslaConnectors" value="Type2">Type 2</label>
-     <label><input type="checkbox" name="teslaConnectors" value="CHAdeMO">CHAdeMO</label>
+  <details class="tesla-more"><summary>Подробнее</summary>
+   <div class="tesla-range-card"><span class="tesla-energy-label">Запас хода</span><div class="tesla-range" id="teslaRange">— км</div><div class="tesla-energy-meta"><span id="teslaInsideTemp">В салоне —</span><span id="teslaOutsideTemp">На улице —</span><span id="teslaOdometer">Пробег —</span></div></div>
+   <p class="tesla-freshness" id="teslaFreshness">Проверяем данные…</p>
+   <form class="tesla-connectors-form" id="teslaConnectorsForm">
+    <fieldset class="vehicle-connectors">
+     <legend>Разъёмы моей Tesla</legend>
+     <p>Укажите разъёмы автомобиля и переходников. Можно выбрать несколько.</p>
+     <div>
+      <label><input type="checkbox" name="teslaConnectors" value="CCS2">CCS2</label>
+      <label><input type="checkbox" name="teslaConnectors" value="GB/T">GB/T</label>
+      <label><input type="checkbox" name="teslaConnectors" value="NACS">NACS</label>
+      <label><input type="checkbox" name="teslaConnectors" value="Type2">Type 2</label>
+      <label><input type="checkbox" name="teslaConnectors" value="CHAdeMO">CHAdeMO</label>
+     </div>
+    </fieldset>
+    <div class="tesla-connector-actions">
+     <button type="submit" id="teslaConnectorsSave">Сохранить разъёмы</button>
+     <span id="teslaConnectorsMsg" role="status" aria-live="polite"></span>
     </div>
-   </fieldset>
-   <div class="tesla-connector-actions">
-    <button type="submit" id="teslaConnectorsSave">Сохранить разъёмы</button>
-    <span id="teslaConnectorsMsg" role="status" aria-live="polite"></span>
-   </div>
-  </form>
+   </form>
+  </details>
  </div>
  <div class="tesla-privacy" id="teslaPrivacyNotice">
  <div class="tesla-privacy-heading"><span class="tesla-privacy-shield" aria-hidden="true">✓</span><strong>Безопасное подключение через Tesla</strong></div>
@@ -231,19 +275,12 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div>
 </section>
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
-<section class="card" id="finikPilotService" hidden>
-  <h2 id="finikPilotName"></h2>
-  <p>Открывайте станции на карте и нажимайте «Сообщить, когда освободится». С услугой можно включить ожидание на 10 станциях одновременно, по 30 минут на каждую.</p>
-  <p id="finikPilotStatus" role="status"></p>
-  <a id="finikPilotMap" href="/" class="account-orders-link" hidden>Выбрать станции на карте</a>
-  <a id="finikPilotResume" class="account-orders-link" hidden>Открыть счёт</a>
-  <form id="finikPilotBuy" method="post" action="/finik-payment.php" hidden>
-    <input type="hidden" name="finik_action" value="buy_pilot_service">
-    <input type="hidden" name="csrf">
-    <button type="submit">Подключить на 30 дней · 100 сомов</button>
-  </form>
-</section>
 <div class="account-tabs">
+<h2 class="account-settings-heading">Настройки</h2>
+<div class="account-settings-actions card">
+  <button type="button" class="secondary" id="accountPersonalData">Личные данные <span aria-hidden="true">›</span></button>
+  <button type="button" class="secondary" id="accountNotifications" hidden>Уведомления <span aria-hidden="true">›</span></button>
+</div>
 <div class="account-tab-list" role="tablist" aria-label="Разделы кабинета">
  <button type="button" role="tab" id="companyTab" aria-controls="companyPanel" aria-selected="true">Компании</button>
  <button type="button" role="tab" id="settingsTab" aria-controls="settingsPanel" aria-selected="false" tabindex="-1">Настройки</button>
@@ -351,6 +388,7 @@ let finikPilotRequest=0;
 async function loadFinikPilot(user){
  const request=++finikPilotRequest;
  $('finikPilotService').hidden=true;
+ $('finikPilotDetails').open=false;
  $('finikPilotMap').hidden=true;
  if(!user||sectionMode!=='account'||platform.native)return;
  try{
@@ -359,7 +397,7 @@ async function loadFinikPilot(user){
   $('finikPilotName').textContent=service.name;
   $('finikPilotStatus').textContent=service.paused?'Доступ приостановлен':service.active
    ?'Доступ до '+new Intl.DateTimeFormat('ru-KG',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bishkek'}).format(service.accessExpires*1000)
-   :service.available?'100 сомов за 30 дней · без автопродления · Finik Beta':'Оплата временно недоступна';
+   :service.available?'100 сомов за 30 дней':'Оплата временно недоступна';
   const resume=$('finikPilotResume');
   resume.hidden=!service.paymentId||service.active||service.paused;
   if(service.paymentId)resume.href='/finik-payment.php?id='+encodeURIComponent(service.paymentId);
@@ -368,7 +406,10 @@ async function loadFinikPilot(user){
   form.elements.namedItem('csrf').value=csrf;
   $('finikPilotService').hidden=false;
   $('finikPilotMap').hidden=!service.active;
-  if(location.hash==='#finikPilotService')$('finikPilotService').scrollIntoView();
+  if(location.hash==='#finikPilotService'){
+   $('finikPilotDetails').open=true;
+   $('finikPilotService').scrollIntoView();
+  }
  }catch{}
 }
 window.addEventListener('pageshow',event=>{
@@ -523,6 +564,20 @@ window.addEventListener('pageshow',event=>{
  if(sectionMode==='account'&&event.persisted&&!$('authenticated').classList.contains('hidden'))loadConnectorPreference();
 });
 const accountMenu=$('accountMenu');
+$('accountConnectors').addEventListener('click',()=>{
+ selectAccountTab($('settingsTab'));
+ $('settingsPanel').focus();
+ $('settingsPanel').scrollIntoView({block:'center'});
+});
+$('accountPersonalData').addEventListener('click',()=>{
+ accountMenu.open=true;
+ $('accountAvatar').focus();
+ $('accountAvatar').scrollIntoView({block:'nearest'});
+});
+$('accountNotifications').addEventListener('click',()=>$('notificationBell').click());
+new MutationObserver(()=>{
+ $('accountNotifications').hidden=$('notificationBell').classList.contains('hidden');
+}).observe($('notificationBell'),{attributes:true,attributeFilter:['class']});
 function showUser(u){
  void loadFinikPilot(u);
  $('accountLoading').classList.add('hidden');
@@ -530,6 +585,12 @@ function showUser(u){
  $('authenticated').classList.toggle('hidden',!u);
  accountMenu.classList.toggle('hidden',!u);
  accountMenu.open=false;
+ if(sectionMode==='account'){
+  document.body.classList.toggle('account-signed-in',!!u);
+  const news=$('accountNews');
+  if(u)document.querySelector('.garage').after(news);
+  else $('guest').after(news);
+ }
  if (window.TeslaNotifications) window.TeslaNotifications.setUser(sectionMode==='account' ? u : null, api);
  else document.addEventListener('DOMContentLoaded',()=>window.TeslaNotifications?.setUser(sectionMode==='account' ? u : null, api),{once:true});
  if(u){selectAccountTab($(sectionTab));if(sectionMode==='account')loadConnectorPreference();if(sectionMode==='company')loadBusinessPanel();}
@@ -547,13 +608,14 @@ function showUser(u){
   if(!u){wrapFilter.value='all';renderWraps();void loadCommunityWraps();}
  }
  $('displayName').textContent=u?.display_name||'Мой профиль';
+ $('accountProfileName').textContent=u?.display_name?.trim()||'Мой профиль';
  $('userEmail').textContent=u?.email||'';
  $('roleBadge').textContent=({user:'Пользователь',business:'Компания',admin:'Администратор'})[u?.role]||'Пользователь';
  const name=u?.display_name?.trim()||u?.email||'';
  $('accountInitials').textContent=name.split(/\s+/).slice(0,2).map(part=>Array.from(part)[0]||'').join('').toUpperCase();
 }
 document.addEventListener('click',e=>{
- if(accountMenu.open&&!accountMenu.contains(e.target))accountMenu.open=false;
+ if(accountMenu.open&&!accountMenu.contains(e.target)&&!$('accountPersonalData').contains(e.target))accountMenu.open=false;
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&accountMenu.open){

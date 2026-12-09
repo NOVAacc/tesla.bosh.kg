@@ -1289,6 +1289,7 @@ const networkFilterIds=Object.keys(filter);
 const selectFilterIds=['availability','current','power','station','portstatus','extras'];
 const preferencesUrl='/api/account.php?action=map_preferences';
 let preferencesCsrf=null, filterRevision=0, pendingFilters=null, savingFilters=false;
+let openFavorites=new URLSearchParams(location.search).get('favorites')==='1';
 function showFilterSaveError(message){
  const status=$('filterSaveError');
  status.textContent=message;
@@ -1326,6 +1327,13 @@ async function loadMapPreferences(){
   }else{
    refreshTypes();draw();
    if(saved.signedIn&&changed&&filterRevision!==revision)saveMapFilters();
+  }
+  if(openFavorites){
+   openFavorites=false;
+   if(saved.signedIn&&!changed){
+    $('favoritesOnly').checked=true;
+    draw();
+   }
   }
  }catch{
   showFilterSaveError('Не удалось загрузить сохранённые фильтры');
