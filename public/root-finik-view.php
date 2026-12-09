@@ -49,12 +49,13 @@ try {
   <div class="section-heading"><h2>Последние платежи</h2><a href="/root?page=finances&amp;tab=finik">Обновить</a></div>
   <?php if (!$finikRows): ?><p>Записей пока нет.</p><?php else: ?>
   <div class="root-user-table-wrap"><table class="root-user-table">
-    <thead><tr><th>Платёж</th><th>Пользователь</th><th>Сумма</th><th>Статус</th><th>Операция Finik</th></tr></thead>
+    <thead><tr><th>Платёж</th><th>Пользователь</th><th>Назначение платежа</th><th>Сумма</th><th>Статус</th><th>Операция Finik</th></tr></thead>
     <tbody>
     <?php foreach ($finikRows as $payment): ?>
       <tr>
         <td><a href="/finik-payment.php?id=<?= $finikEsc($payment['id']) ?>"><?= $finikEsc($payment['id']) ?></a></td>
         <td><?= $finikEsc($payment['owner_email'] ?? '—') ?></td>
+        <td><?= $finikEsc($payment['item_name']) ?></td>
         <td><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</td>
         <td><?= $finikEsc(finik_display_status($payment)) ?></td>
         <td><?= $finikEsc($payment['operation_id'] ?? '—') ?></td>
