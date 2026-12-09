@@ -106,12 +106,14 @@ function normalizeRedpay(array $data): array
                 if (!empty($port['emergency_stop'])) $status = 'FAULTED';
                 $type = strtoupper(trim((string) ($port['connector_type'] ?? '')));
                 $power = $port['power_kw'] ?? null;
+                $progress = $port['current_progress'] ?? null;
+                $percentage = in_array($status, ['CHARGING', 'OCCUPIED'], true)
+                    && is_numeric($progress) && $progress >= 0 && $progress <= 100 ? (float) $progress : null;
                 $connectors[$portId] = [
                     'id'=>$portId, 'connectorId'=>$number,
                     'type'=>in_array($type, ['GBT', 'GB/T'], true) ? 'GB/T' : ($type ?: null),
                     'status'=>$status, 'available'=>$status === 'AVAILABLE',
-                    // current_progress has no verified SOC semantics.
-                    'percentage'=>null, 'lastStatusUpdate'=>$port['last_status_update'] ?? null,
+                    'percentage'=>$percentage, 'lastStatusUpdate'=>$port['last_status_update'] ?? null,
                     'powerKw'=>is_numeric($power) && $power > 0 ? (float) $power : null,
                     'tariff'=>$tariff,
                 ];

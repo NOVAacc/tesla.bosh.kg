@@ -15,7 +15,7 @@ $statuses = ['available', 'occupied', 'charging', 'preparing', 'finishing', 'sus
 $ports = [];
 foreach ($statuses as $index=>$status) {
     $ports[] = ['connector_number'=>$index + 1, 'connector_type'=>$index % 2 ? 'GBT' : 'GB/T',
-        'status'=>$status, 'current_progress'=>52, 'power_kw'=>80, 'last_status_update'=>gmdate(DATE_ATOM, $now)];
+        'status'=>$status, 'current_progress'=>match ($status) { 'occupied' => 0, 'charging' => '52', default => 101 }, 'power_kw'=>80, 'last_status_update'=>gmdate(DATE_ATOM, $now)];
 }
 $row = ['id'=>'st:1', 'display_code'=>'RP-1', 'power_capacity'=>80, 'connectors'=>$ports,
     'tariff'=>['price_per_kwh'=>14, 'currency'=>'KGS']];
@@ -30,7 +30,13 @@ $siteId = 'redpay:site:loc%3A1';
 redpay_check($normalized['locationCount'] === 1 && $normalized['connectorCount'] === 20, 'Incorrect catalog totals');
 redpay_check($station['availableConnectors'] === 1 && $station['occupiedConnectors'] === 6, 'Incorrect port counts');
 redpay_check($station['supportedConnectorTypes'] === ['GB/T'], 'Connector aliases differ');
-redpay_check($station['connectors'][0]['percentage'] === null, 'Unverified SOC was published');
+redpay_check($station['connectors'][0]['percentage'] === null, 'An idle port exposed SOC');
+redpay_check($station['connectors'][1]['percentage'] === 0.0, 'Zero SOC was lost');
+redpay_check($station['connectors'][2]['percentage'] === 52.0, 'Charging SOC was lost');
+$row['connectors'][2]['current_progress'] = 101;
+$invalid = $input;
+$invalid['locations'][0]['stations'][0] = $row;
+redpay_check(normalizeRedpay($invalid)['stations'][0]['connectors'][2]['percentage'] === null, 'Invalid SOC was published');
 redpay_check($station['connectors'][0]['tariff']['amount'] === 14.0, 'Tariff missing');
 redpay_check(count(array_unique(array_merge(...array_map(static fn ($s) => array_column($s['connectors'], 'id'), $stations)))) === 20, 'Duplicate connector IDs');
 $sites = groupSites($stations);
