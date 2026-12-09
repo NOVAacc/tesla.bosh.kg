@@ -10,7 +10,7 @@ $finikReady = false;
 $finikError = '';
 try {
   $finikReady = finik_config() !== null;
-  $finikRows = ev_db()->query('SELECT * FROM finik_payments ORDER BY created_at DESC, id DESC LIMIT 30')->fetchAll();
+  $finikRows = ev_db()->query('SELECT p.*, u.email AS owner_email FROM finik_payments p LEFT JOIN users u ON u.id=p.owner_id ORDER BY p.created_at DESC, p.id DESC LIMIT 30')->fetchAll();
   $finikEvents = ev_db()->query('SELECT payment_id,event_name,http_status,created_at FROM finik_payment_events ORDER BY id DESC LIMIT 40')->fetchAll();
 } catch (Throwable $error) {
   $finikError = 'Проверьте приватную конфигурацию Finik и миграцию 027.';
@@ -30,6 +30,7 @@ try {
     <form method="post" action="/finik-payment.php">
       <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">
       <input type="hidden" name="id" value="<?= finik_uuid() ?>">
+      <label>Кому выставить тестовую услугу <input type="email" name="owner_email" placeholder="Email пользователя"></label>
       <button type="submit">Создать тестовый платёж</button>
     </form>
   <?php endif; ?>
@@ -38,11 +39,12 @@ try {
   <div class="section-heading"><h2>Последние платежи</h2><a href="/root?page=finances&amp;tab=finik">Обновить</a></div>
   <?php if (!$finikRows): ?><p>Записей пока нет.</p><?php else: ?>
   <div class="root-user-table-wrap"><table class="root-user-table">
-    <thead><tr><th>Платёж</th><th>Сумма</th><th>Статус</th><th>Операция Finik</th></tr></thead>
+    <thead><tr><th>Платёж</th><th>Пользователь</th><th>Сумма</th><th>Статус</th><th>Операция Finik</th></tr></thead>
     <tbody>
     <?php foreach ($finikRows as $payment): ?>
       <tr>
         <td><a href="/finik-payment.php?id=<?= $finikEsc($payment['id']) ?>"><?= $finikEsc($payment['id']) ?></a></td>
+        <td><?= $finikEsc($payment['owner_email'] ?? '—') ?></td>
         <td><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</td>
         <td><?= $finikEsc(finik_display_status($payment)) ?></td>
         <td><?= $finikEsc($payment['operation_id'] ?? '—') ?></td>
