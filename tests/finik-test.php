@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../public/api/finik-storage.php';
+require_once __DIR__.'/../public/api/finik-inbox.php';
 
 function check(bool $result, string $case): void {
   if (!$result) throw new RuntimeException('Finik test failed: '.$case);
@@ -47,6 +48,22 @@ try {
   check(finik_verified_webhook($config, $headers, json_encode($body)) === null, 'incorrect host');
 } finally {
   unlink($publicKeyFile);
+}
+
+$inbox = sys_get_temp_dir().'/finik-inbox-'.bin2hex(random_bytes(8));
+mkdir($inbox, 0700);
+try {
+  $notification = json_decode('{"id":"op-1","status":"SUCCEEDED","amount":1,"fields":{"paymentId":"example","privateField":"discard"}}');
+  finik_inbox_save($inbox, $notification);
+  finik_inbox_save($inbox, $notification);
+  $pending = glob($inbox.'/*.json');
+  check(count($pending) === 1, 'duplicate deliveries share one pending entry');
+  $queued = json_decode(file_get_contents($pending[0]));
+  check($queued->id === 'op-1' && $queued->fields->paymentId === 'example', 'queued notification preserves payment identity');
+  check(!isset($queued->fields->privateField), 'queue excludes unused webhook fields');
+} finally {
+  foreach (glob($inbox.'/*.json') ?: [] as $file) unlink($file);
+  rmdir($inbox);
 }
 
 $dsn = getenv('FINIK_TEST_DSN');
