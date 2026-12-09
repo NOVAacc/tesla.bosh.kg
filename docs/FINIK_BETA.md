@@ -13,7 +13,7 @@
 ## Настройка
 
 1. Применить миграцию `027_finik_payments.sql` штатным workflow миграций. Модуль можно развернуть до добавления ключей.
-2. Записать конфигурацию в `/home/g143326/.bosh-finik-beta.json` с правами 0600. Для другого пути задать PHP-переменную окружения `FINIK_BETA_CONFIG`. Закрытый ключ хранить с правами 0600. Положить файлы вне public_html и рабочей копии. Публичный ключ для webhook взять из раздела Beta справочника Finik.
+2. Записать конфигурацию в `/home/g143326/.bosh-finik-beta.json` с правами 0600. Для другого пути задать PHP-переменную окружения `FINIK_BETA_CONFIG`. Закрытый ключ хранить с правами 0600. Положить файлы вне public_html и рабочей копии. Webhook проверяется публичным ключом Beta из справочника Finik, включённым в модуль. Старое поле `webhook_key_path` можно удалить.
 3. Указать точный HTTPS origin сайта. Callback будет `https://tesla.bosh.kg/api/finik-webhook.php`. Запрос должен идти напрямую на этот адрес и сохранять исходные Host и x-api-* заголовки.
 
 ```json
@@ -22,8 +22,7 @@
   "origin": "https://tesla.bosh.kg",
   "account_id": "UUID СЧЁТА BETA",
   "api_key": "КЛЮЧ WEB BETA",
-  "private_key_path": "/home/g143326/.bosh-finik-beta-private.pem",
-  "webhook_key_path": "/home/g143326/.bosh-finik-beta-public.pem"
+  "private_key_path": "/home/g143326/.bosh-finik-beta-private.pem"
 }
 ```
 
