@@ -28,6 +28,7 @@ $newsFormAction = $newsPageUrl.($newsEditId === null ? '' : '&edit='.$newsEditId
     </div>
     <label>Заголовок<input name="title" maxlength="180" required value="<?= $newsEsc($newsForm['title']) ?>"></label>
     <label>Текст новости<textarea name="body" rows="7" maxlength="10000" required><?= "\n".$newsEsc($newsForm['body']) ?></textarea></label>
+    <p>В заголовке и тексте можно использовать эмодзи с клавиатуры.</p>
     <div class="faq-buttons">
       <button type="submit" name="news_action" value="save"><?= $newsEditId === null ? 'Опубликовать новость' : 'Сохранить изменения' ?></button>
       <?php if ($newsEditId !== null): ?><a href="<?= $newsEsc($newsPageUrl) ?>">Отмена</a><?php endif; ?>

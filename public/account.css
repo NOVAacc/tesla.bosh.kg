@@ -546,10 +546,7 @@ body[data-section="account"] #accountNews {
 }
 
 .account-news .news-story {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 20px);
-  padding-block: 17px;
+  padding-block: 14px;
   overflow-wrap: anywhere;
 }
 
@@ -579,13 +576,15 @@ body[data-section="account"] #accountNews {
 
 .account-news h3 {
   margin: 4px 0 0;
-  font-size: clamp(17px, 2.5vw, 21px);
+  color: var(--account-ink);
+  font-size: 16px;
   line-height: 1.25;
 }
 
 .account-news .news-story p {
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   font-size: 15px;
+  line-height: 1.55;
   white-space: pre-wrap;
 }
 
@@ -667,8 +666,7 @@ body.account-signed-in #finikPilotService {
   cursor: pointer;
   list-style: none;
 }
-.radar-summary::-webkit-details-marker, .tesla-more summary::-webkit-details-marker,
-.news-story summary::-webkit-details-marker { display: none; }
+.radar-summary::-webkit-details-marker, .tesla-more summary::-webkit-details-marker { display: none; }
 body.account-signed-in #finikPilotService :is(summary, p) { color: #fff; }
 .radar-summary svg { width: 38px; color: var(--account-accent); }
 .radar-summary strong { display: block; font-size: clamp(17px, 4vw, 23px); }
@@ -733,18 +731,18 @@ body.account-signed-in .tesla-more > summary {
 #settingsPanel .connector-setting { margin-block: 12px 0; }
 #preferencesMsg:empty { display: none; }
 
-.account-news .news-story { display: block; padding: 0; }
-.account-news .news-story summary {
+.news-story-heading {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  padding-block: 10px;
-  list-style: none;
-  cursor: pointer;
 }
-.account-news .news-story h3 { color: var(--account-ink); font-size: 16px; }
-.account-news .news-story p { margin: 0 0 14px; }
+
+.account-news :is(h3, .news-story p),
+body[data-section="account"] #accountNewsDialog :is(h2, .news-dialog-copy) {
+  font-family: Manrope, system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+
 .news-unread:not([hidden]) { width: 8px; height: 8px; border-radius: 50%; background: #568514; }
 
 @media (max-width: 620px) {

@@ -39,6 +39,15 @@
     try { localStorage.setItem(readKey, JSON.stringify([...readIds].slice(-300))); } catch {}
   }
 
+  const seenObserver = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!feed.open || entry.intersectionRatio < 0.5) continue;
+      const article = entry.target.closest('.news-story');
+      if (!readIds.has(article.dataset.newsId)) rememberRead(article.dataset.newsId);
+      seenObserver.unobserve(entry.target);
+    }
+  }, { root: feed.querySelector('.news-sheet-content'), threshold: 0.5 });
+
   let storyRequest = 0;
   dialog.addEventListener('close', () => { storyRequest++; });
   window.TeslaAccountNews = {
@@ -66,7 +75,7 @@
   };
 
   function renderStory(item) {
-    const article = document.createElement('details');
+    const article = document.createElement('article');
     article.className = 'news-story';
     const icon = document.createElement('span');
     icon.className = 'news-icon';
@@ -75,7 +84,8 @@
     icon.setAttribute('aria-label', label);
     icon.title = label;
     icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + shape + '</svg>';
-    const summary = document.createElement('summary');
+    const header = document.createElement('div');
+    header.className = 'news-story-heading';
     const copy = document.createElement('div');
     const dot = document.createElement('span');
     dot.className = 'news-unread';
@@ -92,13 +102,9 @@
     const body = document.createElement('p');
     body.textContent = item.body;
     copy.append(title, date);
-    summary.append(icon, copy, dot);
-    article.append(summary, body);
-    article.addEventListener('toggle', () => {
-      if (!article.open || readIds.has(id)) return;
-      dot.hidden = true;
-      rememberRead(id);
-    });
+    header.append(icon, copy, dot);
+    article.append(header, body);
+    if (!dot.hidden) seenObserver.observe(header);
     return article;
   }
 
@@ -121,13 +127,17 @@
         target--;
       } while (true);
       loaded = true;
+      seenObserver.disconnect();
       list.replaceChildren(...items.map(renderStory));
       page = target;
       hasMore = more;
       counter.textContent = 'Страница ' + page;
       status.textContent = items.length ? '' : 'Новостей пока нет.';
       pager.hidden = page === 1 && !hasMore;
-      if (fromPager) heading.focus();
+      if (fromPager) {
+        feed.querySelector('.news-sheet-content').scrollTop = 0;
+        heading.focus();
+      }
     } catch {
       status.textContent = 'Не удалось загрузить новости.';
       retry.hidden = false;
@@ -150,6 +160,11 @@
   for (const button of document.querySelectorAll('[data-open-account-news]')) {
     button.addEventListener('click', openFeed);
   }
+  feed.addEventListener('close', () => {
+    for (const story of list.children) {
+      if (readIds.has(story.dataset.newsId)) story.querySelector('.news-unread').hidden = true;
+    }
+  });
   feed.addEventListener('click', event => {
     if (event.target === feed) feed.close();
   });
