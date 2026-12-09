@@ -232,6 +232,7 @@ a.map-layer-icon{text-decoration:none}
 .map-layer-options .map-layer-icon[aria-pressed=true]{background:#23364d;color:#fff}
 #mapLayerOptions{display:grid;gap:4px}
 @media(max-width:850px){.map-layers{top:calc(50% - 40px)}}
+.map-layer-options:not(:has(.map-layer-feedback:not([hidden]))) .map-add-company{display:none}
 .map-layer-feedback{display:grid;place-items:center}
 .map-layer-feedback[hidden]{display:none}
 .map-layer-feedback .map-loading-spinner{margin:10px}
@@ -250,6 +251,8 @@ a.map-layer-icon{text-decoration:none}
 .port .availability-icon svg{width:10px;height:10px}
 .station-summary .availability-icon{vertical-align:middle;margin-right:5px}
 .map-service-marker{background:#3948a3}
+.map-accessory-marker{background:#006b63}
+.map-accessory-marker svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .main:has(.station-list-view.is-open,.station-panel.is-open) .map-layers,
 .main.chargers-hidden:not(:has(.station-list-view.is-open)) :is(.map-loading,.status,.mobile-map-refresh){display:none}
 .map-loading{position:absolute;z-index:780;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 32px);padding:13px 16px;border:1px solid #e3e9ef;border-radius:16px;background:#fff;color:#23364d;box-shadow:0 4px 20px #14213b26;font-size:14px;text-align:center}
@@ -373,12 +376,14 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
   <summary class="map-layer-icon" aria-label="Слои карты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
   <div class="map-layer-options">
     <div id="mapLayerOptions" role="group" aria-label="Слои карты"></div>
-    <div class="map-layer-feedback" id="mapServicesFeedback" hidden>
-      <a class="map-layer-icon" href="/company" aria-label="Добавить компанию"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
-      <span class="map-layer-status" id="mapServicesStatus" role="status"></span>
-      <span class="map-loading-spinner" id="mapServicesSpinner" aria-hidden="true" hidden></span>
-      <button class="map-layer-icon" id="mapServicesRetry" type="button" aria-label="Повторить загрузку сервисов" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8m2-13v5h-5"/></svg></button>
-    </div>
+    <a class="map-layer-icon map-add-company" href="/company" aria-label="Добавить компанию"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
+    <template id="mapBusinessFeedback">
+      <div class="map-layer-feedback" hidden>
+        <span class="map-layer-status" role="status"></span>
+        <span class="map-loading-spinner" aria-hidden="true" hidden></span>
+        <button class="map-layer-icon" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8m2-13v5h-5"/></svg></button>
+      </div>
+    </template>
   </div>
 </details>
 <div class="charging-actions" id="chargingActions">
@@ -461,60 +466,83 @@ if(cartoKey){
  baseTiles=positronTiles;
 }
 baseTiles.addTo(map);const layer=L.layerGroup().addTo(map);let stations=[],meta={};const filter={spark:true,charge24:true,weway:true,evion:true,tazatok:true};const selectedConnectorTypes=new Set();let vehicleConnectorTypes=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const statuses={AVAILABLE:'Свободен',OCCUPIED:'Занят',FAULTED:'Неисправен',RESERVED:'Зарезервирован',UNAVAILABLE:'Недоступен',FINISHING:'Завершение',PREPARING:'Подключение',UNKNOWN:'Неизвестно'};
-const serviceLayer=L.layerGroup();
-let servicesLoaded=false;
-let servicesRequest=null;
+const accessoryIcon='M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0V8Zm5 8v5';
 
-async function loadServices(){
- const status=$('mapServicesStatus');
- const spinner=$('mapServicesSpinner');
- spinner.hidden=false;
- status.textContent='Загружаем сервисы…';
- try{
-  const response=await platform.fetchData('/api/map-services.php',{credentials:'omit',signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw Error('Services unavailable');
-  const {items}=await response.json();
-  const icon=L.divIcon({html:'<span class="marker map-service-marker" aria-hidden="true">С</span>',iconSize:[31,31],popupAnchor:[0,-13]});
-  for(const item of items){
-   const details=document.createElement('div');
-   const title=document.createElement('strong');
-   title.textContent=item.name;
-   details.append(title);
-   for(const text of [item.address,item.description]){
-    if(!text)continue;
-    const line=document.createElement('div');
-    line.textContent=text;
-    details.append(line);
+function createBusinessLayer({id,name,icon,category,marker,track}){
+ const group=L.layerGroup();
+ const template=$('mapBusinessFeedback');
+ const feedback=template.content.firstElementChild.cloneNode(true);
+ const status=feedback.querySelector('[role="status"]');
+ const spinner=feedback.querySelector('.map-loading-spinner');
+ const retry=feedback.querySelector('button');
+ status.id=id+'Status';
+ retry.setAttribute('aria-label','Повторить загрузку: '+name);
+ template.before(feedback);
+
+ let loaded=false;
+ let request=null;
+ async function load(){
+  spinner.hidden=false;
+  status.textContent='Загрузка: '+name+'…';
+  try{
+   const path='/api/map-services.php'+(category?'?category='+category:'');
+   const response=await platform.fetchData(path,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw Error('Business layer unavailable');
+   const {items}=await response.json();
+   const markerIcon=L.divIcon({html:marker,iconSize:[31,31],popupAnchor:[0,-13]});
+   for(const item of items){
+    const details=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent=item.name;
+    details.append(title);
+    for(const text of [item.address,item.description]){
+     if(!text)continue;
+     const line=document.createElement('div');
+     line.textContent=text;
+     details.append(line);
+    }
+    for(const [number,whatsapp] of [[item.phone,false],[item.whatsapp,true]]){
+     if(!number)continue;
+     const digits=number.replace(/[^0-9]/g,'');
+     if(digits.length<7||digits.length>15)continue;
+     const link=document.createElement('a');
+     link.href=whatsapp?'https://wa.me/'+digits:'tel:'+(number.startsWith('+')?'+':'')+digits;
+     link.textContent=whatsapp?'WhatsApp':number;
+     const line=document.createElement('div');
+     line.append(link);
+     details.append(line);
+    }
+    L.marker([item.lat,item.lng],{icon:markerIcon,title:item.name,alt:item.name})
+     .bindPopup(details,{maxHeight:300}).addTo(group);
    }
-   for(const [number,whatsapp] of [[item.phone,false],[item.whatsapp,true]]){
-    if(!number)continue;
-    const digits=number.replace(/[^0-9]/g,'');
-    if(digits.length<7||digits.length>15)continue;
-    const link=document.createElement('a');
-    link.href=whatsapp?'https://wa.me/'+digits:'tel:'+(number.startsWith('+')?'+':'')+digits;
-    link.textContent=whatsapp?'WhatsApp':number;
-    const line=document.createElement('div');
-    line.append(link);
-    details.append(line);
-   }
-   L.marker([item.lat,item.lng],{icon,title:item.name,alt:item.name})
-    .bindPopup(details,{maxHeight:300}).addTo(serviceLayer);
+   loaded=true;
+   status.textContent=items.length?'':'В этом слое пока нет компаний.';
+  }catch{
+   group.clearLayers();
+   status.textContent='Не удалось загрузить слой.';
+   retry.hidden=false;
+  }finally{
+   spinner.hidden=true;
   }
-  servicesLoaded=true;
-  status.textContent=items.length?'':'На карте пока нет сервисов.';
- }catch{
-  serviceLayer.clearLayers();
-  status.textContent='Не удалось загрузить сервисы.';
-  $('mapServicesRetry').hidden=false;
- }finally{
-  spinner.hidden=true;
  }
-}
 
-function ensureServicesLoaded(){
- if(servicesLoaded||servicesRequest)return;
- $('mapServicesRetry').hidden=true;
- servicesRequest=loadServices().finally(()=>{servicesRequest=null});
+ function ensureLoaded(){
+  if(loaded||request)return;
+  retry.hidden=true;
+  request=load().finally(()=>{request=null});
+ }
+
+ retry.addEventListener('click',ensureLoaded);
+ return {id,name,icon,visible:false,description:status.id,setVisible(visible){
+  feedback.hidden=!visible;
+  if(visible){
+   if(track)window.evTrack?.(track);
+   group.addTo(map);
+   ensureLoaded();
+  }else{
+   map.removeLayer(group);
+  }
+ }};
 }
 
 function setChargingLayer(visible){
@@ -529,16 +557,16 @@ function setChargingLayer(visible){
 
 const mapLayers=[
  {id:'mapLayerChargers',name:'Зарядки',icon:'m13 2-9 12h7l-1 8 10-12h-7l1-8Z',visible:true,setVisible:setChargingLayer},
- {id:'mapLayerServices',name:'Сервисы',icon:'M14.7 6.3a5 5 0 0 0-6.5 6.5l-5.1 5.1a2 2 0 0 0 2.8 2.8l5.1-5.1a5 5 0 0 0 6.5-6.5l-3 3-2.8-2.8 3-3Z',visible:false,description:'mapServicesStatus',setVisible(visible){
-  $('mapServicesFeedback').hidden=!visible;
-  if(visible){
-   window.evTrack?.('services_open');
-   serviceLayer.addTo(map);
-   ensureServicesLoaded();
-  }else{
-   map.removeLayer(serviceLayer);
-  }
- }}
+ createBusinessLayer({
+  id:'mapLayerServices',name:'Сервисы',
+  icon:'M14.7 6.3a5 5 0 0 0-6.5 6.5l-5.1 5.1a2 2 0 0 0 2.8 2.8l5.1-5.1a5 5 0 0 0 6.5-6.5l-3 3-2.8-2.8 3-3Z',
+  marker:'<span class="marker map-service-marker" aria-hidden="true">С</span>',
+  track:'services_open'
+ }),
+ createBusinessLayer({
+  id:'mapLayerAccessories',name:'Зарядные аксессуары',icon:accessoryIcon,category:'charging-accessories',
+  marker:`<span class="marker map-accessory-marker" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${accessoryIcon}"/></svg></span>`
+ })
 ];
 
 function setupMapLayers(){
@@ -549,6 +577,7 @@ function setupMapLayers(){
   button.type='button';
   button.className='map-layer-icon';
   button.setAttribute('aria-label',name);
+  button.title=name;
   button.setAttribute('aria-pressed',String(visible));
   if(description)button.setAttribute('aria-describedby',description);
   button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
@@ -559,7 +588,6 @@ function setupMapLayers(){
   });
   container.append(button);
  }
- $('mapServicesRetry').addEventListener('click',ensureServicesLoaded);
 }
 
 const statusAliases=new Map([
