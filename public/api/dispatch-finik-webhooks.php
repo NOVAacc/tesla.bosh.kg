@@ -55,10 +55,8 @@ if (($argv[1] ?? '') === '--report') {
   exit;
 }
 
-$lock = fopen(FINIK_INBOX_DIR.'/.worker.lock', 'c');
-if (!$lock) exit(1);
-if (!flock($lock, LOCK_EX | LOCK_NB)) exit;
-
+// Concurrent runs may read the same file. finik_confirm locks the order row
+// and commits its event only once, so a filesystem lock is unnecessary.
 try {
   $pending = array_slice(glob(FINIK_INBOX_DIR.'/*.json') ?: [], 50);
   if (!$pending) exit;
@@ -66,25 +64,28 @@ try {
   if (!$config) exit;
   $db = ev_db();
   foreach ($pending as $file) {
-    $raw = file_get_contents($file);
+    $raw = @file_get_contents($file);
+    if ($raw === false) {
+      if (!is_file($file)) continue;
+      throw new RuntimeException('Finik notification cannot be read');
+    }
     $body = $raw === false ? null : json_decode($raw);
     if (!$body instanceof stdClass) {
       error_log('Invalid queued Finik notification: '.basename($file));
-      if (!rename($file, $file.'.failed')) exit(1);
+      if (!@rename($file, $file.'.failed') && is_file($file)) exit(1);
       continue;
     }
     $status = finik_confirm($db, $body, $config);
     if ($status === 200) {
-      if (!unlink($file)) exit(1);
+      if (!@unlink($file) && is_file($file)) exit(1);
     } else {
       $id = $body->fields->paymentId ?? null;
       error_log('Rejected queued Finik notification: HTTP '.$status.' PaymentId '.(finik_uuid_valid($id) ? $id : '-'));
-      if (!rename($file, $file.'.failed')) exit(1);
+      if (!@rename($file, $file.'.failed') && is_file($file)) exit(1);
     }
   }
 } catch (Throwable $error) {
-  error_log('Finik inbox processing interrupted; will retry on next run');
+  $category = $error instanceof PDOException ? 'database' : 'worker';
+  error_log('Finik inbox '.$category.' processing interrupted; will retry on next run');
   exit(1);
-} finally {
-  fclose($lock);
 }
