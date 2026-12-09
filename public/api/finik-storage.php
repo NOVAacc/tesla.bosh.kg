@@ -251,10 +251,19 @@ const FINIK_PILOT_SERVICE = 'charge-radar-30d';
 const FINIK_PILOT_SERVICE_NAME = 'Радар зарядок';
 const FINIK_PILOT_SERVICE_AMOUNT = 10000;
 
-function finik_pilot_service_allowed(PDO $db, int $owner, bool $lock = false): bool {
-  $query = $db->prepare('SELECT owner_id FROM finik_pilot_service_users WHERE owner_id=?'.($lock ? ' FOR UPDATE' : ''));
+function finik_pilot_service_allowed(PDO $db, int $owner): bool {
+  $query = $db->prepare('SELECT owner_id FROM finik_pilot_service_users WHERE owner_id=?');
   $query->execute([$owner]);
   return $query->fetchColumn() !== false;
+}
+
+function finik_paid_services_public(PDO $db, bool $lock = false): bool {
+  return (int)$db->query('SELECT public_visible FROM paid_service_settings WHERE id=1'.($lock ? ' FOR UPDATE' : ''))
+    ->fetchColumn() === 1;
+}
+
+function finik_pilot_service_offered(PDO $db, int $owner, bool $lock = false): bool {
+  return finik_paid_services_public($db, $lock) || finik_pilot_service_allowed($db, $owner);
 }
 
 function finik_pilot_service_payment(PDO $db, int $owner): ?array {
@@ -276,7 +285,7 @@ function finik_create_test(PDO $db, int $owner, string $id, array $config, bool 
   $db->beginTransaction();
   try {
     if ($pilot) {
-      if (!finik_pilot_service_allowed($db, $owner, true)) throw new RuntimeException('Finik pilot access unavailable');
+      if (!finik_pilot_service_offered($db, $owner, true)) throw new RuntimeException('Finik pilot access unavailable');
       $existing = finik_pilot_service_payment($db, $owner);
       if ($existing) {
         $db->commit();

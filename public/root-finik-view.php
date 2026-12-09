@@ -7,8 +7,11 @@ require_once __DIR__.'/api/finik-storage.php';
 $finikEsc = static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $finikRows = $finikEvents = [];
 $finikReady = false;
+$paidServicesPublic = $finikSelfAssigned = null;
 $finikError = '';
 try {
+  $paidServicesPublic = finik_paid_services_public(ev_db());
+  $finikSelfAssigned = finik_pilot_service_allowed(ev_db(), (int)$user['id']);
   $finikReady = finik_config() !== null;
   $finikRows = ev_db()->query('SELECT p.*, u.email AS owner_email FROM finik_payments p LEFT JOIN users u ON u.id=p.owner_id ORDER BY p.created_at DESC, p.id DESC LIMIT 30')->fetchAll();
   $finikEvents = ev_db()->query('SELECT payment_id,event_name,http_status,created_at FROM finik_payment_events ORDER BY id DESC LIMIT 40')->fetchAll();
@@ -21,6 +24,21 @@ try {
   <a href="/root?page=finances&amp;tab=finik" aria-current="page">Finik</a>
   <a href="/freedompay-probe.php">Freedom Pay KG</a>
 </nav>
+<section class="card">
+  <h2>Показ платных услуг</h2>
+  <?php if (($_GET['visibility_saved'] ?? '') === '1'): ?><p role="status">Настройка сохранена.</p><?php endif; ?>
+  <?php if ($paidServicesPublic === null): ?>
+    <p role="alert">Настройка показа недоступна.</p>
+  <?php else: ?>
+    <form method="post" action="/finik-payment.php">
+      <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">
+      <input type="hidden" name="finik_action" value="paid_service_visibility">
+      <label><input type="checkbox" role="switch" name="show_paid_services" value="1"<?= $paidServicesPublic ? ' checked' : '' ?>> Показывать платные услуги всем пользователям</label>
+      <p>При выключенном показе подключать услуги могут назначенные тестовые аккаунты. Уже оплаченный доступ действует до конца срока.</p>
+      <button type="submit">Сохранить</button>
+    </form>
+  <?php endif; ?>
+</section>
 <section class="card">
   <h2>Тестовые платежи Finik</h2>
   <p><a href="/finik-production-probe.php">Проверка боевого ELQR без оплаты</a></p>
@@ -38,6 +56,15 @@ try {
 <section class="card">
   <h2>Доступ к услуге «Радар зарядок»</h2>
   <?php if (($_GET['pilot_assigned'] ?? '') === '1'): ?><p role="status">Доступ к услуге открыт.</p><?php endif; ?>
+  <?php if ($finikSelfAssigned): ?>
+    <p>Текущему аккаунту открыт тестовый доступ.</p>
+  <?php elseif ($finikSelfAssigned === false): ?>
+    <form method="post" action="/finik-payment.php">
+      <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">
+      <input type="hidden" name="finik_action" value="assign_pilot_self">
+      <button type="submit">Открыть тестовый доступ моему аккаунту</button>
+    </form>
+  <?php endif; ?>
   <form method="post" action="/finik-payment.php">
     <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">
     <input type="hidden" name="finik_action" value="assign_pilot_service">

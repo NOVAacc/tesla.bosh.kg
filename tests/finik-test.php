@@ -136,9 +136,13 @@ if ($dsn) {
   $count->execute([$secondId]);
   check((int)$count->fetchColumn() === 1, 'assigned service has exactly one confirmation');
   $db->exec(file_get_contents(__DIR__.'/../database/029_finik_pilot_service.sql'));
-  check(!finik_pilot_service_allowed($db, 2), 'pilot requires an assignment');
+  $db->exec(file_get_contents(__DIR__.'/../database/030_paid_service_visibility.sql'));
+  check(!finik_pilot_service_offered($db, 2), 'paid services are hidden by default');
+  $db->exec('UPDATE paid_service_settings SET public_visible=1 WHERE id=1');
+  check(finik_pilot_service_offered($db, 2), 'public switch offers paid services to any account');
+  $db->exec('UPDATE paid_service_settings SET public_visible=0 WHERE id=1');
   $db->exec('INSERT INTO finik_pilot_service_users (owner_id) VALUES (2)');
-  check(finik_pilot_service_allowed($db, 2) && !finik_pilot_service_allowed($db, 1), 'pilot restricted to assigned account');
+  check(finik_pilot_service_offered($db, 2) && !finik_pilot_service_offered($db, 1), 'pilot restricted to assigned account');
   $pilotId = finik_uuid();
   $insert->execute([$pilotId, $config['account_id']]);
   $db->prepare("UPDATE finik_payments SET owner_id=2, item_type='service', item_ref=?, amount_minor=? WHERE id=?")
