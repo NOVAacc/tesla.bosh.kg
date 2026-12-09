@@ -12,6 +12,10 @@ ev_session();
 $user = ev_user();
 $allowed = ev_root_access($user);
 if (!$allowed) http_response_code($user ? 403 : 401);
+if ($allowed && in_array($_GET['page'] ?? null, ['shop', 'orders'], true)) {
+  http_response_code(404);
+  exit;
+}
 $page = match ($_GET['page'] ?? null) {
   'comments' => 'comments',
   'businesses' => 'businesses',
@@ -375,12 +379,10 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root"<?= $page === 'dashboard' ? ' aria-current="page"' : '' ?>>Дашборд</a>
       <a href="/root?page=users"<?= $page === 'users' ? ' aria-current="page"' : '' ?>>Пользователи</a>
       <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
-      <a href="/root?page=shop"<?= $page === 'shop' ? ' aria-current="page"' : '' ?>>Магазин</a>
       <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
       <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>>Умный поиск</a>
       <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>>Финансы</a>
-      <a href="/root?page=orders"<?= $page === 'orders' ? ' aria-current="page"' : '' ?>>Заказы</a>
       <a href="/root?page=wraps"<?= $page === 'wraps' ? ' aria-current="page"' : '' ?>>Скины</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
       <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>>Компании</a>

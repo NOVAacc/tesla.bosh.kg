@@ -4,7 +4,6 @@
 <link rel="stylesheet" href="/tesla-dashboard.css?v=7">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <style>
-.ios-no-commerce #accountOrders{display:none!important}
 :root {
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -244,10 +243,6 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <button type="submit">Подключить на 30 дней · 100 сомов</button>
   </form>
 </section>
-<section class="card" id="accountOrders">
-  <div class="section-heading"><h2>Мои заказы</h2><a class="account-orders-link" href="/orders.html" aria-label="Открыть мои заказы">Открыть <span class="account-arrow" aria-hidden="true"></span></a></div>
-  <p>История покупок Bosh Charge.</p>
-</section>
 <div class="account-tabs">
 <div class="account-tab-list" role="tablist" aria-label="Разделы кабинета">
  <button type="button" role="tab" id="companyTab" aria-controls="companyPanel" aria-selected="true">Компании</button>
@@ -316,13 +311,12 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </section>
 <section class="card hidden" role="tabpanel" tabindex="0" id="walletPanel" aria-labelledby="walletTab"><h2>Единый кошелёк</h2><div class="notice">Платежи и баланс ещё не запущены. Мы не принимаем пополнения до подключения лицензированного платёжного партнёра.</div></section>
 </div></div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
-<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=7" data-page="account"></script>
+<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=9" data-page="account"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const platform=window.TeslaMapPlatform;
-if(!platform.commerceEnabled)document.getElementById('accountOrders')?.remove();
 const sectionRoute=location.pathname.replace(/\/$/,'');
 const companyPage=sectionRoute==='/company'||(platform.ios&&new URLSearchParams(location.search).get('section')==='company');
 const sectionMode=sectionRoute==='/studio'?'studio':companyPage?'company':'account';
@@ -335,7 +329,6 @@ if(sectionMode!=='account'){
  $('teslaConnectCard').hidden=true;
  document.querySelector('.account-tab-list').hidden=true;
  $('googleSignIn').href='/api/google-start.php?return='+sectionMode;
- if($('accountOrders'))$('accountOrders').hidden=true;
 }else{
  $('companyTab').hidden=true;$('wrapsTab').hidden=true;
 }

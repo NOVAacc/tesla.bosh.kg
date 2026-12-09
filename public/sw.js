@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ev-map-pwa-v10';
+const CACHE_NAME = 'ev-map-pwa-v11';
 const OFFLINE = '/offline.html';
 const FAQ_API = '/api/faq.php';
-const STATIC = [OFFLINE, '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=5', '/mobile-nav.js?v=6', '/mobile-nav.js?v=7', '/mobile-nav.js?v=8',
+const STATIC = [OFFLINE, '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=5', '/mobile-nav.js?v=9',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png', '/pwa.js', '/pwa.css'];
 
 self.addEventListener('install', event => {
@@ -48,7 +48,7 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') {
     if (['/faq', '/faq/', '/faq.html'].includes(url.pathname) && !url.search) {
       event.respondWith(fetchPublic(new Request(request.url, { credentials: 'omit' }), '/faq.html'));
-    } else if (['/', '/index.html', '/account.html', '/studio', '/studio/', '/company', '/company/', '/shop', '/shop/', '/about', '/about/', '/support', '/support/'].includes(url.pathname)) {
+    } else if (['/', '/index.html', '/account.html', '/studio', '/studio/', '/company', '/company/', '/about', '/about/', '/support', '/support/'].includes(url.pathname)) {
       event.respondWith(fetch(request).catch(async () =>
         (await caches.match(OFFLINE, { cacheName: CACHE_NAME })) ?? Response.error()));
     }

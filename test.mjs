@@ -209,7 +209,7 @@ test('EVION production backend matches charging sessions without exposing person
  assert.doesNotMatch(php,/'owner' => |'account' => /);
 });
 
-test('More navigation exposes dedicated sections on every page',()=>{for(const page of ['map','account','faq','studio','company','shop','about']){const html=renderMobileNav(page);for(const route of ['/faq','/shop','/company','/about','/support/'])assert.ok(html.includes('href="'+route+'"'));assert.ok(html.includes('class="mobile-more"'));}const routes=fs.readFileSync('public/.htaccess','utf8');assert.match(routes,/\^studio/);assert.match(routes,/\^company/);assert.ok(!renderMobileNav('map').includes('href="/studio"'));});
+test('More navigation exposes dedicated sections on every page',()=>{for(const page of ['map','account','faq','studio','company','about']){const html=renderMobileNav(page);for(const route of ['/faq','/company','/about','/support/'])assert.ok(html.includes('href="'+route+'"'));assert.ok(html.includes('class="mobile-more"'));}const routes=fs.readFileSync('public/.htaccess','utf8');assert.match(routes,/\^studio/);assert.match(routes,/\^company/);assert.ok(!renderMobileNav('map').includes('href="/studio"'));});
 
 test('BOSH Drive: QR generator supports local pairing URL', async () => {
   const vm=await import('node:vm');
@@ -238,6 +238,6 @@ test('BOSH Drive: stale or blocked provider never appears available; filter and 
   })();`,context);
 });
 
- test('iOS navigation omits commerce but keeps support and other sections',()=>{for(const page of ['map','account']){const html=renderMobileNav(page,false);assert.ok(!html.includes('href="/shop"'));assert.ok(html.includes('href="/support/"'));assert.ok(renderMobileNav(page,true).includes('href="/shop"'));}});
+ test('navigation omits the paused shop and keeps support',()=>{for(const page of ['map','account']){const html=renderMobileNav(page,false);assert.ok(!html.includes('href="/shop"'));assert.ok(html.includes('href="/support/"'));assert.ok(!renderMobileNav(page,true).includes('href="/shop"'));}});
 
 test('Leaflet branding is removed while map data attribution remains',()=>{for(const file of ['public/index.html','public/account.html','public/drive/drive.js']){const source=fs.readFileSync(file,'utf8');assert.match(source,/attributionControl\.setPrefix\(false\)/);assert.match(source,/© OpenStreetMap contributors/);}});
