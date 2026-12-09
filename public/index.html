@@ -244,30 +244,8 @@ a.map-layer-icon{text-decoration:none}
 .availability-icon.occupied{--availability-color:#a15a00}
 .availability-icon.faulted{--availability-color:#ba303b}
 .availability-icon.unknown{--availability-color:#546475}
-.station-pin{
- --pin-color:#68737f;
- display:grid;
- place-items:center;
- border:1px solid #fff;
- border-radius:50%;
- color:#151d27;
- font:800 11px/1 system-ui,sans-serif;
- background:radial-gradient(circle,#fff 0 52%,var(--pin-color) 55%);
- box-shadow:0 1px 3px #15202b55;
-}
-.station-pin.available{--pin-color:#00b831}
-.station-pin.limited{--pin-color:#e98a00}
-.station-pin.occupied{--pin-color:#e51d32}
-.station-pin::after{
- content:"";
- position:absolute;
- left:7px;
- top:20px;
- width:8px;
- height:6px;
- background:var(--pin-color);
- clip-path:polygon(0 0,100% 0,50% 100%);
-}
+.marker>.availability-icon{position:absolute;right:-7px;bottom:-7px;width:18px;height:18px;border:2px solid #fff;box-shadow:0 1px 3px #0003}
+.marker>.availability-icon svg{width:10px;height:10px}
 .station-status{display:inline-flex;align-items:center;gap:5px}
 .port .availability-icon{width:15px;height:15px;vertical-align:middle;margin-right:4px}
 .port .availability-icon svg{width:10px;height:10px}
@@ -373,7 +351,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=10"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-7"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=3" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
@@ -572,10 +550,8 @@ function createBusinessLayer({id,name,icon,category,marker,track}){
 
 function setChargingLayer(visible){
  $('mapLayerChargers').setAttribute('aria-pressed',String(visible));
- if(visible){
-  layer.addTo(map);
-  layoutStationPins();
- }else{
+ if(visible)layer.addTo(map);
+ else{
   map.removeLayer(layer);
   closeStationPanel();
  }
@@ -781,29 +757,7 @@ function refreshTypes(){
  control.add(new Option('Тип не определён','unknown'));
  renderConnectorCards();
 }
-const stationPinLogos=new Map([
- ['SPARK KG','S'],
- ['Charge24','24'],
- ['WeWay','W'],
- ['EVION','E'],
- ['TazaTok','T']
-]);
-const stationPinWidth=24,stationPinHeight=28;
-const stationPinIcons=new Map();
-function marker(site,{kind,free,total}){
- const status=kind==='available'?(free<total?'limited':'available'):kind==='occupied'?'occupied':'neutral';
- const logo=stationPinLogos.get(site.operator)??'?';
- const key=status+logo;
- if(!stationPinIcons.has(key)){
-  stationPinIcons.set(key,L.divIcon({
-   html:logo,
-   className:'station-pin '+status,
-   iconSize:[stationPinWidth,stationPinWidth],
-   iconAnchor:[stationPinWidth/2,stationPinHeight]
-  }));
- }
- return stationPinIcons.get(key);
-}
+function marker(s,availability){const color=s.operator==='SPARK KG'?'var(--network-spark)':s.operator==='Charge24'?'var(--network-charge24)':s.operator==='WeWay'?'var(--network-weway)':s.operator==='EVION'?'var(--network-evion)':s.operator==='TazaTok'?'var(--network-tazatok)':'#8794a5';const name=s.operator==='SPARK KG'?'S':s.operator==='WeWay'?'W':s.operator==='EVION'?'E':s.operator==='TazaTok'?'T':'24';return L.divIcon({html:`<div class="marker" style="background:${color}">${name}${availabilityIcon(availability.kind)}</div>`,className:'',iconSize:[31,31],iconAnchor:[15,15]})}
 function tariffText(t){
   if(typeof t==='string')return esc(t);
   if(!t||!Number.isFinite(Number(t.amount)))return '';
@@ -1283,53 +1237,7 @@ function setListMode(enabled){
 
 const visibleMarkers=new Map();
 let smartSearch, notificationStationId;
-function layoutStationPins(){
- if(!map.hasLayer(layer))return;
- const gapX=stationPinWidth+3,gapY=stationPinHeight+3;
- const cells=new Map(),overlaps=[];
- const cellKey=(col,row)=>col+','+row;
- function reserve(x,y){
-  const col=Math.floor(x/gapX),row=Math.floor(y/gapY);
-  for(let dy=-1;dy<=1;dy++){
-   for(let dx=-1;dx<=1;dx++){
-    const cell=cells.get(cellKey(col+dx,row+dy));
-    if(cell&&Math.abs(cell.x-x)<gapX&&Math.abs(cell.y-y)<gapY)return false;
-   }
-  }
-  cells.set(cellKey(col,row),{x,y});
-  return true;
- }
- function position(icon,dx,dy){
-  icon.style.marginLeft=(dx-stationPinWidth/2)+'px';
-  icon.style.marginTop=(dy-stationPinHeight)+'px';
- }
- // Reserve natural positions first so displaced pins cannot cover them.
- for(const item of visibleMarkers.values()){
-  const icon=item.getElement();
-  if(!icon)continue;
-  const {x,y}=map.latLngToLayerPoint(item.getLatLng());
-  if(reserve(x,y))position(icon,0,0);
-  else overlaps.push({icon,x,y});
- }
- for(const {icon,x,y} of overlaps){
-  let placed=false;
-  for(let ring=1;!placed;ring++){
-   for(let row=-ring;row<=ring&&!placed;row++){
-    for(let col=-ring;col<=ring&&!placed;col++){
-     if(Math.max(Math.abs(col),Math.abs(row))!==ring)continue;
-     const dx=col*gapX,dy=row*gapY;
-     if(reserve(x+dx,y+dy)){
-      position(icon,dx,dy);
-      placed=true;
-     }
-    }
-   }
-  }
- }
- smartSearch?.redraw();
-}
-map.on('zoomend',layoutStationPins);
-function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);markerRef.on('click',()=>openStationPanel(s));visibleMarkers.set(s.id,markerRef)}layoutStationPins();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}`}
+function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, Charge24: ${meta.charge24?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}`}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';

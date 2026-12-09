@@ -104,7 +104,7 @@ test('Mobile stations use bottom details panel and visual charging indicators',(
  assert.match(html,/class="station-percent"/);
  assert.match(html,/class="station-battery-fill"/);
  assert.match(html,/class="station-charge-progress"/);
- assert.match(html,/markerRef\.on\('click',\(\)=>openStationPanel\(s\)\)/);
+ assert.match(html,/if\(mobileMQ\.matches\)\{markerRef\.on\('click',\(\)=>openStationPanel\(s\)\)\}/);
  assert.match(html,/if\(mobileMQ\.matches\)\{setListMode\(false\);openStationPanel\(station\)\}/);
  assert.match(html,/startSparkDetails\(site,/);
 });
