@@ -31,6 +31,14 @@ const send=(res,code,obj)=>{res.writeHead(code,{'content-type':'application/json
 http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,'http://localhost');
+  const pausedPage = url.pathname.match(/^\/(shop|orders)(?:\.html)?\/?$/i);
+  if (pausedPage) {
+    res.writeHead(302, {location: pausedPage[1].toLowerCase() === 'shop' ? '/' : '/account.html'});
+    return res.end();
+  }
+  if (/^\/api\/(?:shop|shop-lead|shop-photo|orders|order-qr)\.php(?:\/|$)/i.test(url.pathname)) {
+    return send(res,404,{error:'not_found'});
+  }
   if(url.pathname==='/api/stations'){
     const [s,c,w,e,t]=await Promise.all([loadSpark(),loadCharge(),loadWeWayStations(),loadEvionStations(),cached('tazatok',loadTazatok)]);
     return send(res,200,{stations:[...(url.searchParams.get('view')==='map'?[]:(s.value||[])),...(c.value||[]),...(w.value||[]),...(e.value||[]),...(t.value||[])],sites:groupSites(s.value||[]),meta:{spark:{count:s.value?.length||0,source:s.source,error:s.error,connectorTypesError:s.connectorTypesError||null,updatedAt:s.at?new Date(s.at).toISOString():null},charge24:{count:c.value?.length||0,source:c.source,error:c.error,updatedAt:c.at?new Date(c.at).toISOString():null},weway:{count:w.value?.length||0,source:w.source,error:w.error,updatedAt:w.at?new Date(w.at).toISOString():null},evion:{count:e.value?.length||0,source:e.source,error:e.error,updatedAt:e.at?new Date(e.at).toISOString():null},tazatok:{count:t.value?.length||0,source:t.source,error:t.error,updatedAt:t.at?new Date(t.at).toISOString():null}}});
