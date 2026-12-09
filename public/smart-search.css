@@ -49,7 +49,7 @@
 .smart-timer { font-variant-numeric: tabular-nums; margin-left: auto; }
 .smart-searching svg { animation: smart-radar 4s linear infinite; }
 @keyframes smart-radar { to { transform: rotate(360deg); } }
-.smart-highlight .station-pin-face { animation: station-pin-shimmer 4s ease-in-out infinite alternate, smart-pulse 2s ease-in-out infinite; box-shadow: 0 0 0 5px #2ec57488; }
+.station-pin.smart-highlight { animation: smart-pulse 2s ease-in-out infinite; box-shadow: 0 0 0 5px #2ec57488; }
 @keyframes smart-pulse { 50% { box-shadow: 0 0 0 12px #2ec57422; } }
 .leaflet-tooltip.smart-distance { background: #146b45; color: white; border: 0; border-radius: 12px; padding: 4px 10px; font-weight: 700; }
 #smartDialog {
@@ -219,6 +219,6 @@ html[data-theme=dark] .smart-search-display .smart-launch {
 }
 @media(prefers-reduced-motion: reduce) {
   #smartDialog[open] { animation: none; }
-  .smart-searching svg, .smart-highlight .station-pin-face, .smart-search-display .smart-launch, .smart-launch .smart-sparkle { animation: none; }
+  .smart-searching svg, .station-pin.smart-highlight, .smart-search-display .smart-launch, .smart-launch .smart-sparkle { animation: none; }
   .smart-search-display .smart-launch { transition: none; }
 }

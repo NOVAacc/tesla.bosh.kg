@@ -197,6 +197,13 @@
           .addTo(map).on('click',() => openStation(place));
         highlight.getElement()?.classList.add('smart-highlight');
       }
+      const icon = highlight.getElement();
+      const stationIcon = markers().get(result.station.id)?.getElement();
+      if (icon) {
+        const [x,y] = highlight.options.icon.options.iconAnchor;
+        icon.style.marginLeft = stationIcon?.style.marginLeft || -x + 'px';
+        icon.style.marginTop = stationIcon?.style.marginTop || -y + 'px';
+      }
     }
 
     function updateMap() {
