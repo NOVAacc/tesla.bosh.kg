@@ -30,3 +30,7 @@ function finik_inbox_save(string $directory, object $body): void {
     if (is_file($temporary)) unlink($temporary);
   }
 }
+
+function finik_inbox_pending(string $directory): array {
+  return array_slice(glob($directory.'/*.json') ?: [], 0, 50);
+}

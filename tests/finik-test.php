@@ -77,11 +77,19 @@ try {
   $notification = json_decode('{"id":"op-1","status":"SUCCEEDED","amount":1,"fields":{"paymentId":"example","privateField":"discard"}}');
   finik_inbox_save($inbox, $notification);
   finik_inbox_save($inbox, $notification);
-  $pending = glob($inbox.'/*.json');
+  $pending = finik_inbox_pending($inbox);
   check(count($pending) === 1, 'duplicate deliveries share one pending entry');
   $queued = json_decode(file_get_contents($pending[0]));
   check($queued->id === 'op-1' && $queued->fields->paymentId === 'example', 'queued notification preserves payment identity');
   check(!isset($queued->fields->privateField), 'queue excludes unused webhook fields');
+  for ($i = 2; $i <= 51; $i++) {
+    $notification->id = 'op-'.$i;
+    finik_inbox_save($inbox, $notification);
+  }
+  $allEntries = glob($inbox.'/*.json');
+  check(count($allEntries) === 51, 'inbox batch fixture');
+  check(finik_inbox_pending($inbox) === array_slice($allEntries, 0, 50), 'select the first 50 entries');
+
 } finally {
   foreach (glob($inbox.'/*.json') ?: [] as $file) unlink($file);
   rmdir($inbox);

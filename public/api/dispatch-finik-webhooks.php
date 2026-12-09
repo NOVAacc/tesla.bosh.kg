@@ -58,7 +58,7 @@ function finik_report_inbox(): void {
 // and commits its event only once, so a filesystem lock is unnecessary.
 function finik_drain_inbox(bool $diagnostic): int {
   try {
-    $pending = array_slice(glob(FINIK_INBOX_DIR.'/*.json') ?: [], 50);
+    $pending = finik_inbox_pending(FINIK_INBOX_DIR);
     if ($diagnostic) printf("Finik worker selected %d notifications\n", count($pending));
     if (!$pending) return 0;
     $config = finik_config();
