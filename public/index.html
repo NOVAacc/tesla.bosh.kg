@@ -200,6 +200,10 @@ html[data-theme=dark] #connectorAlertDialog{background:#282d35;color:#edf0f5;bor
 .mobile-map-refresh{display:grid;position:absolute;right:12px;bottom:92px;z-index:700;border:1px solid #e3e9ef;border-radius:50%;background:#fff;width:40px;height:40px;place-items:center;box-shadow:0 3px 16px #14213b2b;color:#23364d;font-size:22px;cursor:pointer}
 .main:has(.station-list-view.is-open) .mobile-map-refresh{display:none}
 .status{max-width:min(calc(100% - 80px),750px)}
+.compact-map #status.provider-status{display:none}
+.compact-map #map .leaflet-control-attribution{margin-inline:6px;background:transparent;color:#20252b;text-shadow:0 0 2px #fff,0 0 4px #fff,0 0 6px #fff}
+html.compact-map[data-theme=dark] #map .leaflet-control-attribution{color:#fff;text-shadow:0 0 2px #111,0 0 4px #111,0 0 6px #111}
+.compact-map #map .leaflet-control-attribution a{color:inherit;text-decoration:underline}
 @media(max-width:850px){
  .status{right:64px;max-width:none}
  .mobile-map-refresh{bottom:calc(var(--dock-clearance) + 92px)}
@@ -434,6 +438,10 @@ if(platform.native)document.querySelectorAll('[data-web-download]').forEach(link
 let nativeSessionReady;
 const driveMode=/^\/drive\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('mode')==='drive';
 document.documentElement.classList.toggle('drive-mode',driveMode);
+const mobileMQ=window.matchMedia('(max-width:850px)');
+function updateCompactMap(){document.documentElement.classList.toggle('compact-map',platform.native||driveMode||mobileMQ.matches)}
+updateCompactMap();
+mobileMQ.addEventListener('change',updateCompactMap);
 const themeMedia=window.matchMedia(platform.native?'(prefers-color-scheme: dark)':'(min-width:851px)');
 let savedTheme=null;try{savedTheme=localStorage.getItem('tesla-theme')}catch{}
 function updateTheme(){document.documentElement.dataset.theme=savedTheme||(themeMedia.matches?'dark':'light');document.getElementById('themeToggle').textContent=document.documentElement.dataset.theme==='dark'?'☀':'☾'}
@@ -442,11 +450,12 @@ document.getElementById('themeToggle').addEventListener('click',()=>{savedTheme=
 const map=L.map('map',{preferCanvas:true}).setView([42.865,74.59],11);
 map.attributionControl.setPrefix(false);
 map.zoomControl.setPosition(window.matchMedia('(max-width:850px)').matches?'bottomright':'topleft');
-const osmTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+const osmAttribution='<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
+const osmTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osmAttribution});
 const cartoKey=(window.TESLA_MAP_CONFIG?.cartoApiKey||'').trim();
 let baseTiles=osmTiles;
 if(cartoKey){
- const positronTiles=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?api_key='+encodeURIComponent(cartoKey),{maxZoom:19,attribution:'© OpenStreetMap contributors, © CARTO',crossOrigin:true});
+ const positronTiles=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?api_key='+encodeURIComponent(cartoKey),{maxZoom:19,attribution:osmAttribution+', © CARTO',crossOrigin:true});
  let failures=0;
  positronTiles.on('tileerror',()=>{if(++failures>=3&&map.hasLayer(positronTiles)){map.removeLayer(positronTiles);osmTiles.addTo(map);baseTiles=osmTiles;}});
  baseTiles=positronTiles;
@@ -1222,6 +1231,7 @@ async function refresh(){
   retry.hidden=true;
   message.textContent='Загружаем зарядные станции…';
  }
+ old.classList.remove('provider-status');
  old.textContent=firstLoad?'Загрузка станций…':'Обновление данных…';
  try{const r=await platform.fetchData('/api/stations?view=map',platform.native?{signal:AbortSignal.timeout(45000)}:undefined);if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();meta=d.meta||{};stations=[...(d.sites||[]),...(d.stations||[]).filter(x=>x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];refreshTypes();const openId=selectedStation?.id;const panelScroll=$('stationPanelBody').scrollTop;draw();if(openId){const site=stations.find(s=>s.id===openId&&(matches(s)||smartSearch?.hasResult(openId)||notificationStationId===openId));if(site){openStationPanel(site);$('stationPanelBody').scrollTop=panelScroll}}old.innerHTML=[
   providerStatus('SPARK',meta.spark),
@@ -1230,6 +1240,7 @@ async function refresh(){
   providerStatus('EVION',meta.evion),
   providerStatus('TazaTok',meta.tazatok),
 ].join(' · ')+' <span class="refresh-note">· Кэш 5 мин</span>';
+  old.classList.add('provider-status');
   stationsLoaded=true;
   loading.hidden=true;
  }catch(e){
@@ -1352,7 +1363,6 @@ $('reset').onclick=()=>{$('search').value='';applySavedFilters(null);saveMapFilt
 $('connectorPickerButton').onclick=()=>{const picker=$('connectorPicker'),open=!picker.classList.contains('is-open');picker.classList.toggle('is-open',open);$('connectorPickerButton').setAttribute('aria-expanded',String(open))};
 document.addEventListener('click',event=>{if(!$('connectorPicker').contains(event.target)){$('connectorPicker').classList.remove('is-open');$('connectorPickerButton').setAttribute('aria-expanded','false')}});
 $('connectorPicker').addEventListener('keydown',event=>{if(event.key==='Escape'){$('connectorPicker').classList.remove('is-open');$('connectorPickerButton').setAttribute('aria-expanded','false');$('connectorPickerButton').focus()}});
-const mobileMQ=window.matchMedia('(max-width:850px)');
 const filterEl=$('search').closest('.filters');
 const desktopFilterParent=filterEl.parentNode;
 const desktopFilterNext=filterEl.nextSibling;
