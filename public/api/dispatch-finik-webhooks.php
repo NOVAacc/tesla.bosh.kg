@@ -13,13 +13,13 @@ if (($argv[1] ?? '') === '--check') {
   exit(is_dir(FINIK_INBOX_DIR) && is_writable(FINIK_INBOX_DIR) ? 0 : 1);
 }
 
-if (($argv[1] ?? '') === '--report') {
+function finik_report_inbox(): void {
   try {
     $pending = glob(FINIK_INBOX_DIR.'/*.json') ?: [];
     $failed = glob(FINIK_INBOX_DIR.'/*.json.failed') ?: [];
     printf("Finik inbox: %d pending, %d rejected\n", count($pending), count($failed));
     $config = finik_config();
-    if (!$config) { echo "Finik worker Beta configuration unavailable.\n"; exit; }
+    if (!$config) { echo "Finik worker Beta configuration unavailable.\n"; return; }
     $db = ev_db();
     $reasons = [];
     foreach (array_slice(array_merge($pending, $failed), 0, 100) as $file) {
@@ -52,40 +52,58 @@ if (($argv[1] ?? '') === '--report') {
   } catch (Throwable $error) {
     error_log('Finik inbox report unavailable');
   }
-  exit;
 }
 
 // Concurrent runs may read the same file. finik_confirm locks the order row
 // and commits its event only once, so a filesystem lock is unnecessary.
-try {
-  $pending = array_slice(glob(FINIK_INBOX_DIR.'/*.json') ?: [], 50);
-  if (!$pending) exit;
-  $config = finik_config();
-  if (!$config) exit;
-  $db = ev_db();
-  foreach ($pending as $file) {
-    $raw = @file_get_contents($file);
-    if ($raw === false) {
-      if (!is_file($file)) continue;
-      throw new RuntimeException('Finik notification cannot be read');
+function finik_drain_inbox(bool $diagnostic): int {
+  try {
+    $pending = array_slice(glob(FINIK_INBOX_DIR.'/*.json') ?: [], 50);
+    if ($diagnostic) printf("Finik worker selected %d notifications\n", count($pending));
+    if (!$pending) return 0;
+    $config = finik_config();
+    if (!$config) {
+      if ($diagnostic) echo "Finik worker configuration disabled before processing.\n";
+      return 0;
     }
-    $body = $raw === false ? null : json_decode($raw);
-    if (!$body instanceof stdClass) {
-      error_log('Invalid queued Finik notification: '.basename($file));
-      if (!@rename($file, $file.'.failed') && is_file($file)) exit(1);
-      continue;
+    $db = ev_db();
+    $outcomes = [];
+    foreach ($pending as $file) {
+      $raw = @file_get_contents($file);
+      if ($raw === false) {
+        if (!is_file($file)) continue;
+        throw new RuntimeException('Finik notification cannot be read');
+      }
+      $body = json_decode($raw);
+      if (!$body instanceof stdClass) {
+        error_log('Invalid queued Finik notification');
+        if (!@rename($file, $file.'.failed') && is_file($file)) return 1;
+        continue;
+      }
+      $status = finik_confirm($db, $body, $config);
+      $outcomes[$status] = ($outcomes[$status] ?? 0) + 1;
+      if ($status === 200) {
+        if (!@unlink($file) && is_file($file)) return 1;
+      } else {
+        error_log('Rejected queued Finik notification: HTTP '.$status);
+        if (!@rename($file, $file.'.failed') && is_file($file)) return 1;
+      }
     }
-    $status = finik_confirm($db, $body, $config);
-    if ($status === 200) {
-      if (!@unlink($file) && is_file($file)) exit(1);
-    } else {
-      $id = $body->fields->paymentId ?? null;
-      error_log('Rejected queued Finik notification: HTTP '.$status.' PaymentId '.(finik_uuid_valid($id) ? $id : '-'));
-      if (!@rename($file, $file.'.failed') && is_file($file)) exit(1);
-    }
+    if ($diagnostic) foreach ($outcomes as $status => $count) printf("Finik worker outcome %d: %d\n", $status, $count);
+    return 0;
+  } catch (Throwable $error) {
+    $category = $error instanceof PDOException ? 'database' : 'worker';
+    $code = $error instanceof PDOException ? (string)($error->errorInfo[1] ?? 0) : '0';
+    error_log('Finik inbox '.$category.' processing interrupted; will retry on next run (code '.(preg_match('/^[0-9]+$/D', $code) ? $code : '0').')');
+    return 1;
   }
-} catch (Throwable $error) {
-  $category = $error instanceof PDOException ? 'database' : 'worker';
-  error_log('Finik inbox '.$category.' processing interrupted; will retry on next run');
-  exit(1);
 }
+
+$diagnostic = ($argv[1] ?? '') === '--drain-and-report';
+if (($argv[1] ?? '') === '--report') {
+  finik_report_inbox();
+  exit;
+}
+$result = finik_drain_inbox($diagnostic);
+if ($diagnostic) finik_report_inbox();
+exit($result);
