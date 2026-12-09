@@ -7,6 +7,7 @@ function check(bool $result, string $case): void {
   if (!$result) throw new RuntimeException('Finik test failed: '.$case);
 }
 
+check(openssl_pkey_get_public(FINIK_BETA_WEBHOOK_PUBLIC_KEY) !== false, 'published Finik Beta public key parses');
 $id = finik_uuid();
 check(finik_uuid_valid($id), 'UUID');
 check(finik_minor(1.25) === 125 && finik_minor(1.255) === null && finik_minor('1') === null, 'minor units');
@@ -41,11 +42,11 @@ try {
   file_put_contents($publicKeyFile, openssl_pkey_get_details($key)['key']);
   $config = ['origin' => 'https://'.$hostname, 'webhook_key_path' => $publicKeyFile, 'account_id' => finik_uuid()];
   $headers['signature'] = base64_encode($signature);
-  check(finik_verified_webhook($config, $headers, json_encode($body)) instanceof stdClass, 'valid signature');
+  check(finik_verified_webhook($config, $headers, json_encode($body), file_get_contents($publicKeyFile)) instanceof stdClass, 'valid signature');
   $body->amount = 2;
-  check(finik_verified_webhook($config, $headers, json_encode($body)) === null, 'tampered amount');
+  check(finik_verified_webhook($config, $headers, json_encode($body), file_get_contents($publicKeyFile)) === null, 'tampered amount');
   $headers['Host'] = 'other.example';
-  check(finik_verified_webhook($config, $headers, json_encode($body)) === null, 'incorrect host');
+  check(finik_verified_webhook($config, $headers, json_encode($body), file_get_contents($publicKeyFile)) === null, 'incorrect host');
 } finally {
   unlink($publicKeyFile);
 }

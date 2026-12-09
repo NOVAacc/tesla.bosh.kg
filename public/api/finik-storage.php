@@ -1,6 +1,19 @@
 <?php
 declare(strict_types=1);
 
+// Finik Web SDK reference: public verification key for Beta callbacks.
+const FINIK_BETA_WEBHOOK_PUBLIC_KEY = <<<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwlrlKz/8gLWd1ARWGA/8
+o3a3Qy8G+hPifyqiPosiTY6nCHovANMIJXk6DH4qAqqZeLu8pLGxudkPbv8dSyG7
+F9PZEAryMPzjoB/9P/F6g0W46K/FHDtwTM3YIVvstbEbL19m8yddv/xCT9JPPJTb
+LsSTVZq5zCqvKzpupwlGS3Q3oPyLAYe+ZUn4Bx2J1WQrBu3b08fNaR3E8pAkCK27
+JqFnP0eFfa817VCtyVKcFHb5ij/D0eUP519Qr/pgn+gsoG63W4pPHN/pKwQUUiAy
+uLSHqL5S2yu1dffyMcMVi9E/Q2HCTcez5OvOllgOtkNYHSv9pnrMRuws3u87+hNT
+ZwIDAQAB
+-----END PUBLIC KEY-----
+PEM;
+
 const FINIK_PRODUCTION_HOST = 'api.acquiring.averspay.kg';
 const FINIK_PROBE_PATH = '/finik-production-probe.php';
 const FINIK_BETA_HOST = 'beta.api.acquiring.averspay.kg';
@@ -50,8 +63,7 @@ function finik_config(bool $productionProbe = false): ?array {
   if (!is_string($origin) || preg_match('~^https://[a-z0-9]+(?:[.-][a-z0-9]+)+$~D', $origin) !== 1
       || !finik_uuid_valid($config['account_id'] ?? null)
       || !is_string($config['api_key'] ?? null) || preg_match('/^[!-~]+$/D', $config['api_key']) !== 1
-      || !is_string($config['private_key_path'] ?? null)
-      || (!$productionProbe && !is_string($config['webhook_key_path'] ?? null))) {
+      || !is_string($config['private_key_path'] ?? null)) {
     throw new RuntimeException('Invalid Finik settings');
   }
   return $config;
@@ -220,15 +232,34 @@ function finik_create_test(PDO $db, int $owner, string $id, array $config): void
   }
 }
 
-function finik_verified_webhook(array $config, array $headers, string $raw): ?object {
+function finik_verified_webhook(
+  array $config,
+  array $headers,
+  string $raw,
+  string $publicKey = FINIK_BETA_WEBHOOK_PUBLIC_KEY
+): ?object {
   $headers = array_change_key_case($headers, CASE_LOWER);
   if (($headers['host'] ?? '') !== parse_url($config['origin'], PHP_URL_HOST)) return null;
   $signature = base64_decode($headers['signature'] ?? '', true);
   $body = json_decode($raw, false, 32);
   if (!$signature || !$body instanceof stdClass) return null;
-  $key = openssl_pkey_get_public(finik_private_file($config['webhook_key_path'], false));
+  $key = openssl_pkey_get_public($publicKey);
   if (!$key) throw new RuntimeException('Invalid Finik webhook public key');
-  return openssl_verify(finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body), $signature, $key, OPENSSL_ALGO_SHA256) === 1 ? $body : null;
+  $canonical = finik_signature_input(FINIK_WEBHOOK_PATH, $headers, $body);
+  if (openssl_verify($canonical, $signature, $key, OPENSSL_ALGO_SHA256) === 1) return $body;
+  if (strlen($signature) === 256) {
+    $timestamp = $headers['x-api-timestamp'] ?? '';
+    $paymentId = $body->fields->paymentId ?? null;
+    error_log(sprintf(
+      'Finik beta signature mismatch method=POST path=%s timestamp=%s paymentId=%s canonical_sha256=%s body_sha256=%s',
+      FINIK_WEBHOOK_PATH,
+      preg_match('/^[0-9]{10,14}$/D', $timestamp) === 1 ? $timestamp : '-',
+      finik_uuid_valid($paymentId) ? $paymentId : '-',
+      hash('sha256', $canonical),
+      hash('sha256', $raw)
+    ));
+  }
+  return null;
 }
 
 function finik_minor(mixed $value): ?int {
