@@ -268,6 +268,7 @@ a.map-layer-icon{text-decoration:none}
 .drive-nav-button{display:block;width:100%;margin:10px 0;padding:12px;border-radius:12px;border:0;background:#f4ce46;color:#141414;font:700 14px system-ui;cursor:pointer}
 a.drive-nav-button.route-2gis{display:flex;align-items:center;justify-content:center;background:#157648;color:#fff;text-decoration:none}
 .station-panel-actions .route-2gis{margin-top:8px}
+.leaflet-popup-content .route-2gis{margin:10px 0 0;min-height:44px;box-sizing:border-box;text-align:center}
 .drive-dialog{width:min(440px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid #dce2e9;border-radius:20px;padding:22px;background:#fff;color:#18202b}.drive-dialog::backdrop{background:#0009}.drive-dialog canvas{display:block;margin:12px auto;max-width:100%;height:auto;image-rendering:pixelated}.drive-dialog button,.drive-dialog select{font:inherit;min-height:44px;padding:9px 13px;border:1px solid #dce2e9;border-radius:10px;background:#f6f7f9;color:#18202b;margin:5px 0}.drive-dialog select{width:100%}.drive-dialog button:disabled{opacity:.5}#pairCode{font-weight:800;font-size:28px;text-align:center;letter-spacing:4px}.drive-dialog a{display:block;margin:12px 0}.drive-dialog [hidden]{display:none!important}
 @media(min-width:851px){
  html,body{height:100%;overflow:hidden}.app{background:#f6f7f9}.toolbar{flex-shrink:0;padding:12px 20px}.top{gap:12px}.toolbar .actions{gap:9px}.chip,.control,.search{min-height:44px;font-size:14px;border-radius:12px}.filter-networks .chip{border-color:var(--network-color)}.filter-networks .chip[aria-pressed=true]{background:var(--network-color);color:white;border-color:var(--network-color)}
@@ -512,6 +513,8 @@ function createBusinessLayer({id,name,icon,category,marker,track}){
      line.append(link);
      details.append(line);
     }
+    const route=route2gisLink(item);
+    if(route)details.append(route);
     L.marker([item.lat,item.lng],{icon:markerIcon,title:item.name,alt:item.name})
      .bindPopup(details,{maxHeight:300}).addTo(group);
    }
@@ -1487,14 +1490,19 @@ window.addEventListener('pageshow',event=>{
  if(platform.native)location.reload();
  else loadMapAccount();
 });
+function route2gisLink({lat,lng}){
+ if(lat==null||lng==null||lat===''||lng===''||!validCoordinates({lat,lng}))return null;
+ const link=document.createElement('a');
+ link.className='drive-nav-button route-2gis';
+ link.href='https://2gis.kg/directions/tab/car/points/%7C'+Number(lng)+','+Number(lat);
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+ link.textContent='Проложить маршрут в 2ГИС';
+ return link;
+}
 function stationNavigationActions(s){
   const teslaButton='<button class="drive-nav-button" type="button" data-drive-nav="'+esc(s.id)+'">➤ В навигатор Tesla</button>';
-  let route='';
-  if(s.lat!=null&&s.lng!=null&&s.lat!==''&&s.lng!==''&&validCoordinates(s)){
-   const destination=Number(s.lng)+','+Number(s.lat);
-   const url='https://2gis.kg/directions/tab/car/points/%7C'+destination;
-   route='<a class="drive-nav-button route-2gis" href="'+url+'" target="_blank" rel="noopener noreferrer">Проложить маршрут в 2ГИС</a>';
-  }
+  const route=route2gisLink(s)?.outerHTML??'';
   return '<div class="station-action-stack">'+connectorAlertButton(s)+route+'<div class="station-action-row">'+teslaButton+'</div></div>';
 }
 (function(){
