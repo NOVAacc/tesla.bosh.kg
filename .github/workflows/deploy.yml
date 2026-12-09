@@ -191,7 +191,7 @@ jobs:
           cmp public/index.html "$published"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/drive/?deploy=$GITHUB_SHA" -o "$published"
           cmp public/drive/index.html "$published"
-          for asset in app-update.js support/index.html orders.html orders.js orders.css shop-orders.css shop.html shop.js root-shop.css root-shop.js account.html tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js pwa.css offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
+          for asset in app-update.js support/index.html account.html tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js pwa.css offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
             curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/$asset?deploy=$GITHUB_SHA" -o "$published"
             cmp "public/$asset" "$published"
           done
@@ -208,6 +208,14 @@ jobs:
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/support/' -o "$published"
           cmp public/support/index.html "$published"
           curl --fail --silent --show-error --max-time 20 'https://tesla.bosh.kg/api/app-update.php' | jq -e '.ios.enabled|type == "boolean"' > /dev/null
+          for page in shop shop.html orders.html; do
+            status="$(curl --silent --show-error --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code}' "https://tesla.bosh.kg/$page")"
+            [[ "$status" == 302 ]]
+          done
+          for endpoint in shop shop-lead shop-photo orders order-qr; do
+            status="$(curl --silent --show-error --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code}' "https://tesla.bosh.kg/api/$endpoint.php")"
+            [[ "$status" == 404 ]]
+          done
           wraps_status="$(curl --silent --show-error --retry 2 --max-time 20 --output "$published" --write-out '%{http_code}' 'https://tesla.bosh.kg/api/wraps.php')"
           [[ "$wraps_status" == 403 ]]
           jq -e '.error == "wraps_disabled"' "$published" > /dev/null
