@@ -63,7 +63,7 @@ try {
   check(openssl_sign($expectedMixed, $mixedSignature, $key, OPENSSL_ALGO_SHA256), 'mixed-case signed fixture');
   $mixedHeaders['Signature'] = base64_encode($mixedSignature);
   check(finik_verified_webhook($config, $mixedHeaders, json_encode($mixedBody), $publicKey) instanceof stdClass, 'verify webhook with original header casing');
-  $body->amount = 2;
+  $body->amount = 100;
   check(finik_verified_webhook($config, $headers, json_encode($body), file_get_contents($publicKeyFile)) === null, 'tampered amount');
   $headers['Host'] = 'other.example';
   check(finik_verified_webhook($config, $headers, json_encode($body), file_get_contents($publicKeyFile)) === null, 'incorrect host');
@@ -145,12 +145,15 @@ if ($dsn) {
     ->execute([FINIK_PILOT_SERVICE, FINIK_PILOT_SERVICE_AMOUNT, $pilotId]);
   $body->id = 'operation-'.$pilotId;
   $body->fields->paymentId = $pilotId;
-  check(finik_confirm($db, $body, $config) === 422, 'one som cannot activate the two-som service');
-  $body->amount = 2;
-  check(finik_confirm($db, $body, $config) === 200, 'two-som pilot service activated');
+  check(finik_confirm($db, $body, $config) === 422, 'one som cannot activate radar');
+  $body->amount = 100;
+  check(finik_confirm($db, $body, $config) === 200, '100-som radar payment confirmed');
   check(finik_pilot_service_payment($db, 2)['status'] === 'paid', 'pilot active for its owner');
   check(finik_pilot_service_payment($db, 1) === null, 'pilot payment isolated by account');
   check(finik_create_test($db, 2, finik_uuid(), $config, false, true) === $pilotId, 'active service cannot be purchased again');
+  check(abs((int)finik_pilot_service_payment($db, 2)['access_expires'] - time() - 30*86400) < 5, 'radar lasts 30 days from confirmation');
+  $db->prepare("UPDATE finik_payments SET paid_at=UTC_TIMESTAMP()-INTERVAL 30 DAY WHERE id=?")->execute([$pilotId]);
+  check(finik_pilot_service_payment($db, 2) === null, 'radar can be renewed after expiry');
   echo "Finik database checks passed\n";
 }
 echo "Finik protocol checks passed\n";

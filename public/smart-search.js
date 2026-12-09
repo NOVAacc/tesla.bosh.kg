@@ -225,9 +225,16 @@
           heading.textContent = result.available ? 'Свободная зарядка найдена' : 'Свободный разъём уже не подтверждён';
           const note = document.createElement('small');
           note.textContent = result.available ? 'Доступность может измениться по пути.' : 'Запустите поиск снова, чтобы проверить ближайшие станции.';
-          if (!gps) note.textContent += ' Разрешите доступ к геолокации, чтобы увидеть расстояние.';
+          if (!gps && !result.criteria.radarStations) note.textContent += ' Разрешите доступ к геолокации, чтобы увидеть расстояние.';
           display.replaceChildren(heading,note);
-          if (!result.available) display.append(button('Возобновить поиск',() => openForm(result.criteria)));
+          if (!result.available) {
+            if (result.criteria.radarStations) {
+              const link = document.createElement('a');
+              link.href = '/account.html#finikPilotService';
+              link.textContent = 'Открыть радар';
+              display.append(link);
+            } else display.append(button('Возобновить поиск',() => openForm(result.criteria)));
+          }
           display.append(dismiss);
         } else if (active) {
           const title = document.createElement('strong');
@@ -305,7 +312,7 @@
     async function openSaved(id) {
       const data = await api('result&id=' + encodeURIComponent(id));
       const place = data.station ?? stationById(data.result.stationId) ?? data.result.station;
-      const coords = await locate().catch(() => null);
+      const coords = data.criteria.radarStations ? null : await locate().catch(() => null);
       skipped = id;
       save(seenKey,id);
       await showResult(place,data.available,data.criteria,coords);

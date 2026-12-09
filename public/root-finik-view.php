@@ -36,7 +36,7 @@ try {
   <?php endif; ?>
 </section>
 <section class="card">
-  <h2>Доступ к услуге «Тестовая услуга 1»</h2>
+  <h2>Доступ к услуге «Радар зарядок»</h2>
   <?php if (($_GET['pilot_assigned'] ?? '') === '1'): ?><p role="status">Доступ к услуге открыт.</p><?php endif; ?>
   <form method="post" action="/finik-payment.php">
     <input type="hidden" name="csrf" value="<?= $finikEsc($_SESSION['csrf']) ?>">

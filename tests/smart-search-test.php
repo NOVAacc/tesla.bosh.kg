@@ -51,4 +51,8 @@ foreach (SMART_RADII as $radius) {
 }
 expect(!smart_find($candidates,$criteria,null,null,'spark:site:spark:closest'),'A reopened result must still have a selected connector free');
 expect(smart_find($candidates,$criteria,null,null,'spark:site:spark:farther') !== null,'Revalidate a result without requiring GPS again');
+$radar = ['operators'=>['spark','charge24'],'types'=>['CCS2'],'radarStations'=>['spark:site:spark:farther']];
+expect(smart_find($candidates,$radar,null,null)['station']['id'] === 'spark:site:spark:farther',
+    'Radar only matches selected stations and does not require geolocation');
+expect(!smart_find($candidates,$radar,null,null,'charge24:closer'), 'Radar cannot reopen an unselected station');
 echo "Smart search matching checks passed\n";

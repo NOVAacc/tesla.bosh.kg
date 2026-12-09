@@ -12,10 +12,11 @@ function smart_queue_result(PDO $db, array $search, array $match, array $platfor
     $station = $match['station'];
     $result = ['stationId'=>$station['id'],'network'=>$match['network'],
         'station'=>array_intersect_key($station,array_flip(['id','operator','name','address','lat','lng']))];
-    $distance = number_format($match['distance'],1,',',' ');
+    $radar = $match['distance'] === null;
+    $distance = $radar ? '' : ' · '.number_format($match['distance'],1,',',' ').' км по прямой';
     $power = $match['power'] > 0 ? ' · '.$match['power'].' кВт' : '';
-    $title = 'Найдена свободная зарядка!';
-    $body = $station['operator'].' · '.$distance.' км по прямой'."\n".$match['type'].$power
+    $title = $radar ? 'Радар зарядок: разъём свободен' : 'Найдена свободная зарядка!';
+    $body = $station['operator'].$distance."\n".$match['type'].$power
         ."\nПодходящий разъём свободен. Откройте станцию, чтобы построить маршрут.";
     $body = mb_substr($body,0,255);
     $db->beginTransaction();
@@ -81,13 +82,16 @@ try {
     $verifiedNetworks = [];
     foreach ($searches as $search) {
         $criteria = json_decode($search['criteria'],true);
-        $match = smart_find($candidates,$criteria,(float) $search['latitude'],(float) $search['longitude']);
+        $radar = isset($criteria['radarStations']);
+        $lat = $radar ? null : (float) $search['latitude'];
+        $lng = $radar ? null : (float) $search['longitude'];
+        $match = smart_find($candidates,$criteria,$lat,$lng);
         if (!$match) continue;
         $network = $match['network'];
         $verifiedNetworks[$network] ??= smart_candidates([$network],min(300,$ttl+30));
         $verified = smart_find($verifiedNetworks[$network],
-            $criteria,(float) $search['latitude'],(float) $search['longitude'],$match['station']['id']);
-        if (!$verified || $verified['observed'] < time()-min(300,$ttl+30) || $verified['distance'] > $criteria['radius']) continue;
+            $criteria,$lat,$lng,$match['station']['id']);
+        if (!$verified || $verified['observed'] < time()-min(300,$ttl+30) || (!$radar && $verified['distance'] > $criteria['radius'])) continue;
         try {
             smart_queue_result($db,$search,$verified,$platforms);
         } catch (Throwable $error) {

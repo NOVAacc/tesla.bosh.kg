@@ -84,7 +84,7 @@ try {
     $id = $_GET['id'] ?? null;
     $payment = finik_uuid_valid($id) ? finik_payment(ev_db(), $id) : null;
     $ownsPayment = $payment && (int)$payment['owner_id'] === (int)$user['id'];
-    if (!$payment || (!$isAdmin && (!$ownsPayment || !in_array($payment['item_ref'], ['finik-beta-service', FINIK_PILOT_SERVICE], true)))) {
+    if (!$payment || (!$isAdmin && (!$ownsPayment || !in_array($payment['item_ref'], ['finik-beta-service', FINIK_LEGACY_PILOT_SERVICE, FINIK_PILOT_SERVICE], true)))) {
       $payment = null;
       http_response_code(404);
       $error = 'Платёж не найден.';
@@ -117,7 +117,7 @@ try {
     <?php elseif ($payment): ?>
       <p class="amount"><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</p>
       <dl>
-        <dt>Статус</dt><dd role="status"><?= $esc($payment['item_ref'] === FINIK_PILOT_SERVICE && $payment['status'] === 'paid' ? 'Услуга подключена' : finik_display_status($payment)) ?></dd>
+        <dt>Статус</dt><dd role="status"><?= $esc($payment['item_ref'] === FINIK_PILOT_SERVICE && $payment['status'] === 'paid' ? 'Доступ к радару оплачен' : finik_display_status($payment)) ?></dd>
         <dt>Номер платежа</dt><dd><?= $esc($payment['id']) ?></dd>
       </dl>
       <?php if ($checkoutUrl): ?>

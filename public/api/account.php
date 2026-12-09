@@ -13,6 +13,10 @@ try {
     require_once __DIR__.'/smart-search.php';
     smart_api($_SERVER['REQUEST_METHOD']);
   }
+  if ($action === 'charge_radar') {
+    require_once __DIR__.'/charge-radar.php';
+    radar_api($_SERVER['REQUEST_METHOD']);
+  }
   if ($action === 'connector_alerts') {
     require_once __DIR__.'/connector-alerts.php';
     $method = $_SERVER['REQUEST_METHOD'];
@@ -34,6 +38,7 @@ try {
         'amountMinor'=>FINIK_PILOT_SERVICE_AMOUNT,
         'available'=>finik_config() !== null,
         'active'=>($payment['status'] ?? null) === 'paid',
+        'accessExpires'=>isset($payment['access_expires']) ? (int)$payment['access_expires'] : null,
         'paymentId'=>$payment['id'] ?? null,
       ]]);
     }

@@ -82,15 +82,17 @@ function smart_find(array $candidates, array $criteria, ?float $lat, ?float $lng
     $best = null;
     foreach ($candidates as $candidate) {
         $station = $candidate['station'];
-        if (!in_array($candidate['network'], $criteria['operators'], true)
+        if ((isset($criteria['radarStations']) && !in_array($station['id'], $criteria['radarStations'], true))
+            || !in_array($candidate['network'], $criteria['operators'], true)
             || ($target !== null && $target !== $station['id'])) continue;
         $types = array_intersect_key($candidate['free'], array_fill_keys($criteria['types'], true));
         if (!$types) continue;
         $distance = $lat === null || $lng === null ? null : smart_distance($lat, $lng, (float) $station['lat'], (float) $station['lng']);
-        if ($target === null && ($distance > $criteria['radius'] || ($best && $distance >= $best['distance']))) continue;
+        if ($target === null && !isset($criteria['radarStations']) && ($distance > $criteria['radius'] || ($best && $distance >= $best['distance']))) continue;
         $type = array_key_first($types);
         $best = ['station'=>$station, 'network'=>$candidate['network'], 'type'=>$type,
             'power'=>$types[$type], 'distance'=>$distance, 'observed'=>$candidate['observed']];
+        if (isset($criteria['radarStations'])) break;
     }
     return $best;
 }
@@ -189,7 +191,7 @@ function smart_api(string $method): never
         if ($operation === 'active') {
             $latest = null;
             if ($uid) {
-                $query = $db->prepare("SELECT id FROM smart_searches WHERE user_id=? AND status='found' AND finished_at>=? ORDER BY id DESC LIMIT 1");
+                $query = $db->prepare("SELECT id FROM smart_searches WHERE user_id=? AND status='found' AND JSON_EXTRACT(criteria,'$.radarStations') IS NULL AND finished_at>=? ORDER BY id DESC LIMIT 1");
                 $query->execute([$uid,time()-3600]);
                 $latest = $query->fetchColumn();
             }

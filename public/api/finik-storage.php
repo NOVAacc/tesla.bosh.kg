@@ -246,9 +246,10 @@ function finik_payment(PDO $db, string $id, bool $lock = false): ?array {
   return $query->fetch() ?: null;
 }
 
-const FINIK_PILOT_SERVICE = 'finik-beta-service-1';
-const FINIK_PILOT_SERVICE_NAME = 'Тестовая услуга 1';
-const FINIK_PILOT_SERVICE_AMOUNT = 200;
+const FINIK_LEGACY_PILOT_SERVICE = 'finik-beta-service-1';
+const FINIK_PILOT_SERVICE = 'charge-radar-30d';
+const FINIK_PILOT_SERVICE_NAME = 'Радар зарядок';
+const FINIK_PILOT_SERVICE_AMOUNT = 10000;
 
 function finik_pilot_service_allowed(PDO $db, int $owner, bool $lock = false): bool {
   $query = $db->prepare('SELECT owner_id FROM finik_pilot_service_users WHERE owner_id=?'.($lock ? ' FOR UPDATE' : ''));
@@ -257,10 +258,12 @@ function finik_pilot_service_allowed(PDO $db, int $owner, bool $lock = false): b
 }
 
 function finik_pilot_service_payment(PDO $db, int $owner): ?array {
-  $query = $db->prepare("SELECT id,status FROM finik_payments
+  $query = $db->prepare("SELECT id,status,UNIX_TIMESTAMP() + TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(),
+      paid_at + INTERVAL 30 DAY) AS access_expires FROM finik_payments
     WHERE owner_id=? AND environment='beta' AND item_type='service' AND item_ref=?
-      AND (status='paid' OR expires_at > UTC_TIMESTAMP())
-    ORDER BY (status='paid') DESC, created_at DESC, id DESC LIMIT 1");
+      AND ((status='paid' AND paid_at > UTC_TIMESTAMP() - INTERVAL 30 DAY)
+        OR (status<>'paid' AND expires_at > UTC_TIMESTAMP()))
+    ORDER BY (status='paid') DESC, paid_at DESC, created_at DESC, id DESC LIMIT 1");
   $query->execute([$owner, FINIK_PILOT_SERVICE]);
   return $query->fetch() ?: null;
 }
@@ -373,7 +376,7 @@ function finik_confirm(PDO $db, object $body, array $config): int {
     $account = $body->data->accountId ?? $row['account_id'];
     $currency = $body->currency ?? 'KGS';
     $supportedItem = $row['item_type'] === 'test'
-      || ($row['item_type'] === 'service' && in_array($row['item_ref'], ['finik-beta-service', FINIK_PILOT_SERVICE], true));
+      || ($row['item_type'] === 'service' && in_array($row['item_ref'], ['finik-beta-service', FINIK_LEGACY_PILOT_SERVICE, FINIK_PILOT_SERVICE], true));
     if ($row['environment'] !== 'beta' || !$supportedItem
         || $config['account_id'] !== $row['account_id'] || $account !== $row['account_id']
         || $currency !== $row['currency'] || finik_minor($body->amount ?? null) !== (int)$row['amount_minor']) {
