@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/account-bootstrap.php';
 require_once __DIR__.'/finik-storage.php';
+require_once __DIR__.'/finik-inbox.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
   header('Allow: POST');
@@ -16,8 +17,8 @@ try {
   if ($raw === false || strlen($raw) > 32768) ev_response(413, ['error' => 'request_too_large']);
   $body = finik_verified_webhook($config, getallheaders(), $raw);
   if (!$body) ev_response(401, ['error' => 'invalid_signature']);
-  $status = finik_confirm(ev_db(), $body, $config);
-  ev_response($status, ['ok' => $status === 200]);
+  finik_inbox_save(FINIK_INBOX_DIR, $body);
+  ev_response(200, ['ok' => true]);
 } catch (Throwable $error) {
   error_log('Finik beta webhook processing failed');
   ev_response(503, ['error' => 'service_unavailable']);
