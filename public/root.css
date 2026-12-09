@@ -128,3 +128,17 @@ section[aria-labelledby="publishedBusinessTitle"] .donation-form input:not([type
 .analytics-empty{margin:0;padding:22px 12px;color:#68717c;text-align:center;background:#f7f8fa;border-radius:12px;font-size:14px}
 #analyticsDays{font:inherit;padding:9px 12px;border:1px solid #d6d9de;border-radius:11px;background:#fff;color:#171717}
 @media(max-width:600px){#analyticsContent>.analytics-panel{padding:14px}#analyticsContent .analytics-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#analyticsContent .analytics-summary:not(.analytics-snapshot) .analytics-metric:last-child{grid-column:1/-1}.analytics-table{font-size:12px}.analytics-table th,.analytics-table td{padding:9px 8px}.analytics-track{width:36px}.analytics-daily-value{gap:5px}.analytics-description{font-size:12px}}
+
+.finance-admin .finance-tabs{margin-bottom:0}
+.finance-admin .shop-admin-form{margin-top:14px}
+.finance-admin .shop-admin-form button{justify-self:start;white-space:normal}
+.finance-admin .shop-admin-form:not(.finance-filter) label:not(.shop-switch){max-width:400px}
+.finance-admin .finance-filter{display:flex;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.finance-filter label{flex:0 1 320px}
+.finance-filter :is(button,a){min-height:44px}
+.finance-admin .root-user-table td{width:auto;color:inherit;white-space:normal;overflow-wrap:anywhere}
+.finance-admin .shop-badge{display:inline-block;white-space:normal}
+.finance-admin .shop-notice{margin-top:12px}
+.finance-disclosure{font-size:16px;font-weight:650}
+.finance-payment-ids[open]{min-width:150px}
+.finance-payment-ids div{margin-top:5px;font-size:12px}

@@ -405,7 +405,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <?php if ($allowed && in_array($page,['faq','smart','news'],true)): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">
   <?php endif; ?>
-  <?php if ($allowed && in_array($page,['shop','orders','push'],true)): ?>
+  <?php if ($allowed && in_array($page,['shop','orders','push','finances'],true)): ?>
   <link rel="stylesheet" href="/root-shop.css?v=<?= hash_file('sha256', __DIR__.'/root-shop.css') ?>">
   <?php endif; ?>
   <?php if ($allowed && $page === 'push'): ?>
@@ -438,8 +438,10 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <?php elseif ($page === 'smart'): ?>
     <?php require __DIR__.'/root-smart-view.php'; ?>
     <?php elseif ($page === 'finances'): ?>
-    <?php require __DIR__.'/root-finance-nav.php'; ?>
-    <?php require __DIR__.($subscriptionTab ? '/root-subscriptions-view.php' : '/root-finik-view.php'); ?>
+    <div class="shop-admin finance-admin">
+      <?php require __DIR__.'/root-finance-nav.php'; ?>
+      <?php require __DIR__.($subscriptionTab ? '/root-subscriptions-view.php' : '/root-finik-view.php'); ?>
+    </div>
     <?php elseif ($page === 'orders'): ?>
     <?php require __DIR__.'/root-orders-view.php'; ?>
     <?php elseif ($page === 'shop'): ?>
