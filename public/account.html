@@ -234,20 +234,9 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
 <section class="card" id="finikPilotService" hidden>
   <h2 id="finikPilotName"></h2>
-  <p>Следите за подходящими разъёмами одновременно на нескольких станциях (до 10). Каждый запуск — до 30 минут.</p>
+  <p>Открывайте станции на карте и нажимайте «Сообщить, когда освободится». С услугой можно включить ожидание на 10 станциях одновременно, по 30 минут на каждую.</p>
   <p id="finikPilotStatus" role="status"></p>
-  <div id="chargeRadar" hidden>
-    <p id="radarStatus" role="status"></p>
-    <form id="radarForm">
-      <fieldset id="radarTypes"><legend>Разъёмы</legend></fieldset>
-      <label for="radarFilter">Поиск станции по названию или адресу</label>
-      <input id="radarFilter" type="search">
-      <label><input id="radarFavorites" type="checkbox"> Только избранные</label>
-      <fieldset id="radarStations"><legend id="radarStationCount">Станции</legend><div id="radarStationOptions"></div></fieldset>
-      <button type="submit">Запустить радар</button>
-    </form>
-    <button id="radarCancel" type="button" class="secondary" hidden>Остановить радар</button>
-  </div>
+  <a id="finikPilotMap" href="/" class="account-orders-link" hidden>Выбрать станции на карте</a>
   <a id="finikPilotResume" class="account-orders-link" hidden>Открыть счёт</a>
   <form id="finikPilotBuy" method="post" action="/finik-payment.php" hidden>
     <input type="hidden" name="finik_action" value="buy_pilot_service">
@@ -365,133 +354,11 @@ async function api(action,data,params={}){
  return body;
 }
 
-let radarTimer, radarState;
-function resetChargeRadar(){
- clearInterval(radarTimer);
- radarState=null;
-}
-function radarRequest(op,data){
- return api('charge_radar',data,{op});
-}
-async function loadChargeRadar(request){
- const section=$('chargeRadar'), status=$('radarStatus');
- section.hidden=false;
- status.textContent='Загружаем станции…';
- $('radarForm').hidden=true;
- $('radarCancel').hidden=true;
- try{
-  const [radar,favorites]=await Promise.all([radarRequest('state'),api('station_favorites').catch(()=>({}))]);
-  if(request!==finikPilotRequest)return;
-  const picked=new URLSearchParams(location.search).get('radar_station');
-  const initial=radar.active?.criteria ?? radar.last;
-  const stations=new Map(radar.stations.map(station=>[station.id,station]));
-  const selected=new Set((initial?.radarStations ?? []).filter(id=>stations.has(id)));
-  if(picked&&stations.has(picked)&&selected.size<10)selected.add(picked);
-  const favoriteIds=new Set(favorites.stations ?? []);
-  const types=$('radarTypes');
-  for(const label of types.querySelectorAll('label'))label.remove();
-  for(const type of radar.types)types.append(radarChoice(type,type,initial?.types.includes(type)??false));
-  radarState={active:radar.active,stations,selected,favoriteIds,request,busy:false};
-  renderRadarStations();
-  renderRadarState();
-  radarTimer=setInterval(()=>{
-   if(!radarState?.active)return;
-   renderRadarState();
-   if(Math.floor(Date.now()/1000)%10===0&&!radarState.busy)void refreshRadar(radarState);
-  },1000);
- }catch(error){
-  if(request===finikPilotRequest)status.textContent=error.message;
- }
-}
-function radarChoice(value,text,checked){
- const label=document.createElement('label');
- const input=document.createElement('input');
- input.type='checkbox';
- input.value=value;
- input.checked=checked;
- label.append(input,document.createTextNode(' '+text));
- return label;
-}
-function renderRadarStations(){
- if(!radarState)return;
- const {stations,selected,favoriteIds}=radarState;
- const search=$('radarFilter').value.trim().toLowerCase().split(/\s+/);
- const favoritesOnly=$('radarFavorites').checked;
- const list=$('radarStationOptions');
- list.replaceChildren();
- $('radarStationCount').textContent='Станции · '+selected.size+'/10';
- for(const station of stations.values()){
-  const checked=selected.has(station.id);
-  const label=[station.name,station.address,station.operator].filter(Boolean).join(' · ');
-  if(!checked&&((favoritesOnly&&!favoriteIds.has(station.id))||
-    !search.every(word=>label.toLowerCase().includes(word))))continue;
-  const choice=radarChoice(station.id,label,checked);
-  choice.firstElementChild.disabled=!checked&&selected.size>=10;
-  list.append(choice);
- }
-}
-function renderRadarState(){
- if(!radarState)return;
- const {active,busy}=radarState;
- $('radarForm').hidden=Boolean(active);
- $('radarCancel').hidden=!active;
- $('radarCancel').disabled=busy;
- $('radarForm').querySelector('button').disabled=busy;
- if(!active){
-  $('radarStatus').textContent='';
-  return;
- }
- const remaining=Math.max(0,active.expires-Math.floor(Date.now()/1000));
- $('radarStatus').textContent='Радар запущен · '+active.criteria.radarStations.length+' ст. · '+
-  Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0');
-}
-async function refreshRadar(state){
- try{
-  const {active}=await radarRequest('active');
-  if(radarState!==state||state.busy)return;
-  state.active=active;
-  renderRadarState();
-  if(!active)$('radarStatus').textContent='Наблюдение завершено. Результат появится в уведомлениях, если найден свободный разъём.';
- }catch{}
-}
-$('radarFilter').addEventListener('input',renderRadarStations);
-$('radarFavorites').addEventListener('change',renderRadarStations);
-$('radarStationOptions').addEventListener('change',event=>{
- const input=event.target;
- if(input.checked)radarState.selected.add(input.value);
- else radarState.selected.delete(input.value);
- const {selected}=radarState;
- $('radarStationCount').textContent='Станции · '+selected.size+'/10';
- for(const choice of $('radarStationOptions').querySelectorAll('input'))choice.disabled=!choice.checked&&selected.size>=10;
-});
-async function changeRadar(op,data){
- const state=radarState;
- if(!state||state.busy)return;
- state.busy=true;
- renderRadarState();
- let errorMessage='';
- try{
-  const {active}=await radarRequest(op,data);
-  if(radarState===state)state.active=active;
- }catch(error){errorMessage=error.message;}
- if(radarState!==state)return;
- state.busy=false;
- renderRadarState();
- if(errorMessage)$('radarStatus').textContent=errorMessage;
-}
-$('radarForm').addEventListener('submit',event=>{
- event.preventDefault();
- void changeRadar('start',{stationIds:[...radarState.selected],
-  types:[...$('radarTypes').querySelectorAll('input:checked')].map(input=>input.value)});
-});
-$('radarCancel').addEventListener('click',()=>void changeRadar('cancel',{id:radarState.active.id}));
-
 let finikPilotRequest=0;
 async function loadFinikPilot(user){
  const request=++finikPilotRequest;
  $('finikPilotService').hidden=true;
- $('chargeRadar').hidden=true;
- resetChargeRadar();
+ $('finikPilotMap').hidden=true;
  if(!user||sectionMode!=='account'||platform.native)return;
  try{
   const {service}=await api('finik_pilot_service');
@@ -507,7 +374,7 @@ async function loadFinikPilot(user){
   form.hidden=service.active||!service.available||!!service.paymentId;
   form.elements.namedItem('csrf').value=csrf;
   $('finikPilotService').hidden=false;
-  if(service.active)void loadChargeRadar(request);
+  $('finikPilotMap').hidden=!service.active;
   if(location.hash==='#finikPilotService')$('finikPilotService').scrollIntoView();
  }catch{}
 }

@@ -587,20 +587,3 @@ body[data-section="account"] .account-news {
   font-size: 13px;
   text-align: center;
 }
-
-#radarTypes label,
-#radarStationOptions label {
-  display: flex;
-  align-items: baseline;
-  gap: .5rem;
-  margin: .35rem 0;
-  font-weight: normal;
-}
-#chargeRadar input[type="checkbox"] {
-  width: auto;
-  flex: none;
-}
-#radarStationOptions {
-  max-height: 16rem;
-  overflow: auto;
-}

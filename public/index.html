@@ -424,7 +424,6 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
 <p id="connectorAlertStatus" role="status"></p>
 <p id="connectorAlertCountdown" hidden></p>
 <div id="connectorAlertTypes"></div>
-<a id="connectorAlertRadar" hidden>Выбрать эту станцию для радара</a>
 <a id="connectorAlertAccount" href="/account.html" hidden>Открыть Кабинет</a>
 </dialog><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
@@ -880,17 +879,6 @@ document.addEventListener('click',async event=>{
  account.hidden=true;
  status.textContent='Проверяем доступность разъёмов…';
  connectorAlertDialog.showModal();
- const radarLink=$('connectorAlertRadar');
- radarLink.hidden=true;
- if(!platform.native){
-  void platform.fetchData('/api/account.php?action=finik_pilot_service',{cache:'no-store',signal:stop.signal})
-   .then(response=>response.ok?response.json():null)
-   .then(data=>{
-    if(stop.signal.aborted||!data?.service?.active)return;
-    radarLink.href='/account.html?radar_station='+encodeURIComponent(stationId)+'#finikPilotService';
-    radarLink.hidden=false;
-   }).catch(()=>{});
- }
 
  async function load(){
   const params=new URLSearchParams({stationId});
@@ -911,11 +899,14 @@ document.addEventListener('click',async event=>{
   account.textContent='Открыть уведомления в Кабинете';
   const needsPushSetup=platform.native&&!data.pushReady;
   const duration=data.durationMinutes ?? 15;
+  const maxActive=data.maxActive ?? 1;
+  const active=data.active ?? [];
   account.hidden=!needsPushSetup;
   status.textContent=needsPushSetup?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
-   `Подписка действует ${duration} мин. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.`;
+   `Ожидание действует ${duration} мин. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.`+
+   (maxActive>1?` Радар зарядок · ${active.length} из ${maxActive} станций.`:'');
   clearInterval(timer);
-  const current=data.active?.[0];
+  const current=active.find(alert=>alert.stationId===stationId) ?? (maxActive===1?active[0]:null);
   countdown.hidden=!current;
   if(current){
    const currentStation=stations.find(station=>station.id===current.stationId);
@@ -945,10 +936,11 @@ document.addEventListener('click',async event=>{
    button.type='button';
    button.className='chip';
    const needsPush=!watching&&port.canWatch&&needsPushSetup;
-   const replace=current&&!watching&&data.active.length===(data.maxActive??1)&&port.canWatch;
-   button.textContent=replace&&!needsPush?'Заменить':watching?'Отменить':port.free?'Уже свободен':needsPush?'Включить push':port.canWatch?'Уведомить':'Недоступно';
+   const replace=current&&!watching&&port.canWatch&&(current.stationId===stationId||active.length===1);
+   const full=!watching&&!replace&&port.canWatch&&active.length>=maxActive;
+   button.textContent=replace&&!needsPush?'Заменить':watching?'Отменить':port.free?'Уже свободен':needsPush?'Включить push':full?'Лимит ожиданий':port.canWatch?'Уведомить':'Недоступно';
    button.setAttribute('aria-label',button.textContent+' · '+port.type);
-   button.disabled=!watching&&!port.canWatch;
+   button.disabled=full||(!watching&&!port.canWatch);
    button.onclick=async()=>{
     if(needsPush){
      account.click();

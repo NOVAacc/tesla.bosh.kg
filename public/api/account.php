@@ -13,10 +13,6 @@ try {
     require_once __DIR__.'/smart-search.php';
     smart_api($_SERVER['REQUEST_METHOD']);
   }
-  if ($action === 'charge_radar') {
-    require_once __DIR__.'/charge-radar.php';
-    radar_api($_SERVER['REQUEST_METHOD']);
-  }
   if ($action === 'connector_alerts') {
     require_once __DIR__.'/connector-alerts.php';
     $method = $_SERVER['REQUEST_METHOD'];
