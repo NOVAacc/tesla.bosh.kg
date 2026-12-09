@@ -20,10 +20,6 @@ try {
   $finikReady = false;
 }
 ?>
-<nav class="root-menu" aria-label="Финансы">
-  <a href="/root?page=finances&amp;tab=finik" aria-current="page">Finik</a>
-  <a href="/freedompay-probe.php">Freedom Pay KG</a>
-</nav>
 <section class="card">
   <h2>Показ платных услуг</h2>
   <?php if (($_GET['visibility_saved'] ?? '') === '1'): ?><p role="status">Настройка сохранена.</p><?php endif; ?>

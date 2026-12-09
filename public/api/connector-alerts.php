@@ -9,7 +9,8 @@ function ev_connector_alert_plan(PDO $db, int $userId): array
 {
     require_once __DIR__.'/finik-storage.php';
     $payment = finik_pilot_service_payment($db, $userId);
-    return ($payment['status'] ?? null) === 'paid' ? EV_CONNECTOR_ALERT_RADAR_PLAN : EV_CONNECTOR_ALERT_FREE_PLAN;
+    return ($payment['status'] ?? null) === 'paid' && empty($payment['access_paused'])
+        ? EV_CONNECTOR_ALERT_RADAR_PLAN : EV_CONNECTOR_ALERT_FREE_PLAN;
 }
 
 const EV_ALERT_CACHE_KEYS = [
