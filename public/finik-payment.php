@@ -33,13 +33,25 @@ try {
     ev_csrf($_POST);
     $id = $isPurchase ? finik_uuid() : ($_POST['id'] ?? null);
     $config = finik_config();
-    if ($action === 'assign_pilot_service') {
-      $email = $_POST['owner_email'] ?? '';
-      $email = is_string($email) ? trim($email) : '';
+    if ($action === 'paid_service_visibility') {
+      $visibility = $_POST['show_paid_services'] ?? '0';
+      if (!in_array($visibility, ['0', '1'], true)) {
+        http_response_code(422);
+        $error = 'Выберите режим показа платных услуг.';
+      } else {
+        ev_db()->prepare('UPDATE paid_service_settings SET public_visible=? WHERE id=1')->execute([(int)$visibility]);
+        header('Location: /root?page=finances&tab=finik&visibility_saved=1', true, 303);
+        exit;
+      }
+    } elseif (in_array($action, ['assign_pilot_service', 'assign_pilot_self'], true)) {
       $db = ev_db();
-      $lookup = $db->prepare('SELECT id FROM users WHERE email=?');
-      $lookup->execute([$email]);
-      $owner = $lookup->fetchColumn();
+      $owner = (int)$user['id'];
+      if ($action === 'assign_pilot_service') {
+        $email = $_POST['owner_email'] ?? '';
+        $lookup = $db->prepare('SELECT id FROM users WHERE email=?');
+        $lookup->execute([is_string($email) ? trim($email) : '']);
+        $owner = (int)$lookup->fetchColumn();
+      }
       if (!$owner) {
         http_response_code(404);
         $error = 'Пользователь с таким email не найден.';
@@ -49,7 +61,7 @@ try {
         header('Location: /root?page=finances&tab=finik&pilot_assigned=1', true, 303);
         exit;
       }
-    } elseif ($isPurchase && !finik_pilot_service_allowed(ev_db(), (int)$user['id'])) {
+    } elseif ($isPurchase && !finik_pilot_service_offered(ev_db(), (int)$user['id'])) {
       http_response_code(403);
       $error = 'Услуга недоступна для этого аккаунта.';
     } elseif (!$config || !finik_uuid_valid($id)) {
@@ -84,11 +96,12 @@ try {
     $id = $_GET['id'] ?? null;
     $payment = finik_uuid_valid($id) ? finik_payment(ev_db(), $id) : null;
     $ownsPayment = $payment && (int)$payment['owner_id'] === (int)$user['id'];
-    if (!$payment || (!$isAdmin && (!$ownsPayment || !in_array($payment['item_ref'], ['finik-beta-service', FINIK_PILOT_SERVICE], true)))) {
+    if (!$payment || (!$isAdmin && (!$ownsPayment || !in_array($payment['item_ref'], ['finik-beta-service', FINIK_LEGACY_PILOT_SERVICE, FINIK_PILOT_SERVICE], true)))) {
       $payment = null;
       http_response_code(404);
       $error = 'Платёж не найден.';
     } elseif ($ownsPayment && $payment['status'] === 'awaiting' && strtotime($payment['expires_at'].' UTC') > time()
+        && ($payment['item_ref'] !== FINIK_PILOT_SERVICE || finik_pilot_service_offered(ev_db(), (int)$user['id']))
         && finik_checkout_url((string)$payment['checkout_url']) && finik_config() !== null) {
       $checkoutUrl = $payment['checkout_url'];
     }
@@ -117,7 +130,7 @@ try {
     <?php elseif ($payment): ?>
       <p class="amount"><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</p>
       <dl>
-        <dt>Статус</dt><dd role="status"><?= $esc($payment['item_ref'] === FINIK_PILOT_SERVICE && $payment['status'] === 'paid' ? 'Услуга подключена' : finik_display_status($payment)) ?></dd>
+        <dt>Статус</dt><dd role="status"><?= $esc($payment['item_ref'] === FINIK_PILOT_SERVICE && $payment['status'] === 'paid' ? 'Доступ к радару оплачен' : finik_display_status($payment)) ?></dd>
         <dt>Номер платежа</dt><dd><?= $esc($payment['id']) ?></dd>
       </dl>
       <?php if ($checkoutUrl): ?>

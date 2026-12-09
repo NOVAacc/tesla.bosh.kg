@@ -41,9 +41,10 @@ function smart_admin_metrics(PDO $db): array
         SUM(status='cancelled') AS cancelled,
         SUM(status='expired' OR (status='waiting' AND expires_at<=UNIX_TIMESTAMP())) AS expired,
         AVG(CASE WHEN status='found' THEN finished_at-created_at END) AS wait_seconds
-        FROM smart_searches")->fetch();
+        FROM smart_searches WHERE JSON_EXTRACT(criteria,'$.radarStations') IS NULL")->fetch();
     $sent = $db->query("SELECT COUNT(*) FROM smart_searches s
-        WHERE EXISTS (SELECT 1 FROM push_campaign_deliveries d WHERE d.campaign_id=s.campaign_id AND d.status='accepted')")->fetchColumn();
+        WHERE JSON_EXTRACT(s.criteria,'$.radarStations') IS NULL
+        AND EXISTS (SELECT 1 FROM push_campaign_deliveries d WHERE d.campaign_id=s.campaign_id AND d.status='accepted')")->fetchColumn();
     $success = (int) $counts['instant'] + (int) $counts['found'];
     $completed = (int) $counts['total'] - (int) $counts['running'];
     $metrics = [
@@ -55,7 +56,8 @@ function smart_admin_metrics(PDO $db): array
         'Поисков с отправленным push'=>(int) $sent,
     ];
     $popular = ['types'=>[], 'operators'=>[], 'radius'=>[]];
-    $rows = $db->query('SELECT CAST(criteria AS CHAR) AS criteria, COUNT(*) AS uses_count FROM smart_searches GROUP BY CAST(criteria AS CHAR)');
+    $rows = $db->query("SELECT CAST(criteria AS CHAR) AS criteria, COUNT(*) AS uses_count FROM smart_searches
+        WHERE JSON_EXTRACT(criteria,'$.radarStations') IS NULL GROUP BY CAST(criteria AS CHAR)");
     foreach ($rows as $row) {
         $criteria = json_decode($row['criteria'],true);
         foreach ($popular as $key=>&$frequencies) {

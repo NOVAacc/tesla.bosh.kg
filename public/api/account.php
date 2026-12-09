@@ -13,6 +13,10 @@ try {
     require_once __DIR__.'/smart-search.php';
     smart_api($_SERVER['REQUEST_METHOD']);
   }
+  if ($action === 'charge_radar') {
+    require_once __DIR__.'/charge-radar.php';
+    radar_api($_SERVER['REQUEST_METHOD']);
+  }
   if ($action === 'connector_alerts') {
     require_once __DIR__.'/connector-alerts.php';
     $method = $_SERVER['REQUEST_METHOD'];
@@ -27,13 +31,16 @@ try {
       require_once __DIR__.'/finik-storage.php';
       $owner = (int)ev_require_user()['id'];
       $db = ev_db();
-      if (!finik_pilot_service_allowed($db, $owner)) ev_response(200, ['service'=>null]);
+      $offered = finik_pilot_service_offered($db, $owner);
       $payment = finik_pilot_service_payment($db, $owner);
+      $active = ($payment['status'] ?? null) === 'paid';
+      if (!$offered && !$active) ev_response(200, ['service'=>null]);
       ev_response(200, ['service'=>[
         'name'=>FINIK_PILOT_SERVICE_NAME,
         'amountMinor'=>FINIK_PILOT_SERVICE_AMOUNT,
-        'available'=>finik_config() !== null,
-        'active'=>($payment['status'] ?? null) === 'paid',
+        'available'=>$offered && finik_config() !== null,
+        'active'=>$active,
+        'accessExpires'=>isset($payment['access_expires']) ? (int)$payment['access_expires'] : null,
         'paymentId'=>$payment['id'] ?? null,
       ]]);
     }
