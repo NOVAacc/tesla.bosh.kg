@@ -3,6 +3,14 @@ declare(strict_types=1);
 require_once __DIR__.'/station-cache.php';
 
 const EV_CONNECTOR_ALERT_FREE_PLAN = ['maxActive' => 1, 'durationMinutes' => 15];
+const EV_CONNECTOR_ALERT_RADAR_PLAN = ['maxActive' => 10, 'durationMinutes' => 30];
+
+function ev_connector_alert_plan(PDO $db, int $userId): array
+{
+    require_once __DIR__.'/finik-storage.php';
+    $payment = finik_pilot_service_payment($db, $userId);
+    return ($payment['status'] ?? null) === 'paid' ? EV_CONNECTOR_ALERT_RADAR_PLAN : EV_CONNECTOR_ALERT_FREE_PLAN;
+}
 
 const EV_ALERT_CACHE_KEYS = [
     'spark' => 'spark-v4', 'charge24' => 'charge24', 'weway' => 'weway',
@@ -136,8 +144,9 @@ function ev_connector_alert_account(string $method, array $input): never
         foreach ($ports as $type => $port) {
             $types[] = ['type'=>(string) $type, 'free'=>$port['free'], 'canWatch'=>$port['busy'] && !$port['free']];
         }
-        ev_response(200, ['types'=>$types, 'watching'=>$watching, 'active'=>$active, 'serverTime'=>$now, 'pushReady'=>(bool) $devices,
-            'durationMinutes'=>EV_CONNECTOR_ALERT_FREE_PLAN['durationMinutes'], 'maxActive'=>EV_CONNECTOR_ALERT_FREE_PLAN['maxActive'], 'csrf'=>$_SESSION['csrf']]);
+        $plan = ev_connector_alert_plan($db, (int) $user['id']);
+        ev_response(200, $plan + ['types'=>$types, 'watching'=>$watching, 'active'=>$active, 'serverTime'=>$now, 'pushReady'=>(bool) $devices,
+            'csrf'=>$_SESSION['csrf']]);
     }
 
     ev_csrf($input);
@@ -159,7 +168,7 @@ function ev_connector_alert_account(string $method, array $input): never
         $db->prepare('SELECT id FROM users WHERE id=? FOR UPDATE')->execute([$user['id']]);
         $now = time();
         $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND expires_at<=?')->execute([$user['id'], $now]);
-        $query = $db->prepare('SELECT id, target_key, expires_at FROM connector_alerts WHERE user_id=? FOR UPDATE');
+        $query = $db->prepare('SELECT id, target_key, station_id, expires_at FROM connector_alerts WHERE user_id=? FOR UPDATE');
         $query->execute([$user['id']]);
         $active = $query->fetchAll(PDO::FETCH_ASSOC);
         $existing = null;
@@ -177,19 +186,29 @@ function ev_connector_alert_account(string $method, array $input): never
         if ($existing) {
             $expires = (int) $existing['expires_at'];
         } else {
-            $remaining = $active;
-            if ($replaceId !== null) {
-                $remaining = array_filter($active, static fn(array $alert): bool => (string) $alert['id'] !== $replaceId);
+            $plan = ev_connector_alert_plan($db, (int) $user['id']);
+            $replacement = null;
+            $sameStation = false;
+            foreach ($active as $alert) {
+                if ((string) $alert['id'] === $replaceId
+                    && ($plan === EV_CONNECTOR_ALERT_FREE_PLAN || $alert['station_id'] === $id)) {
+                    $replacement = $alert;
+                } elseif ($alert['station_id'] === $id) {
+                    $sameStation = true;
+                }
             }
-            if (count($remaining) >= EV_CONNECTOR_ALERT_FREE_PLAN['maxActive']) {
+            if ($sameStation || count($active) - (int) ($replacement !== null) >= $plan['maxActive']) {
                 $db->rollBack();
-                ev_response(409, ['error'=>'У вас уже есть активное ожидание. Обновите окно, чтобы его заменить.']);
+                $error = $sameStation ? 'На этой станции уже включено ожидание. Обновите карточку, чтобы сменить разъём.'
+                    : ($plan === EV_CONNECTOR_ALERT_RADAR_PLAN ? 'Уже включено ожидание на 10 станциях.'
+                        : 'У вас уже есть активное ожидание. Обновите окно, чтобы его заменить.');
+                ev_response(409, ['error'=>$error]);
             }
-            if (count($remaining) !== count($active)) {
-                ev_finish_connector_activity($db, $replaceId, 'cancelled');
-                $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND id=?')->execute([$user['id'], $replaceId]);
+            if ($replacement !== null) {
+                ev_finish_connector_activity($db, (string) $replacement['id'], 'cancelled');
+                $db->prepare('DELETE FROM connector_alerts WHERE user_id=? AND id=?')->execute([$user['id'], $replacement['id']]);
             }
-            $expires = $now + 60 * EV_CONNECTOR_ALERT_FREE_PLAN['durationMinutes'];
+            $expires = $now + 60 * $plan['durationMinutes'];
             $db->prepare('INSERT INTO connector_alerts (user_id,target_key,network,station_id,connector_type,created_at,expires_at)
                 VALUES (?,?,?,?,?,?,?)')->execute([$user['id'], $key, $parts[1], $id, $type, $now, $expires]);
         }
