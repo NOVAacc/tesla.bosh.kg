@@ -192,7 +192,7 @@ jobs:
           cmp public/index.html "$published"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/drive/?deploy=$GITHUB_SHA" -o "$published"
           cmp public/drive/index.html "$published"
-          for asset in app-update.js support/index.html account.html tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js pwa.css offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
+          for asset in app-update.js support/index.html account.html account.css tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png; do
             curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/$asset?deploy=$GITHUB_SHA" -o "$published"
             cmp "public/$asset" "$published"
           done
