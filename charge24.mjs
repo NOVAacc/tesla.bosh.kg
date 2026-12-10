@@ -1,7 +1,7 @@
 export const ENDPOINT = 'https://charge24.app/graphql';
 export const QUERY = `query PullPoint($checkpoint: PointInputCheckpoint!, $limit: Int!) {
  pullPoint(checkpoint: $checkpoint, limit: $limit) {
-   documents { id name status isOpen lat lng
+   documents { id name status isOpen lat lng deleted
      locationGroup { id name address data { latitude longitude } }
      data { latitude longitude address tariffPower tariffPrice }
      connectors { connectorId status data { name percentage } }
@@ -32,7 +32,13 @@ export async function loadCharge24({fetcher=fetch,timeoutMs=14000}={}) {
 }
 export function normalizeCharge24(raw) {
  const rows=Array.isArray(raw)?raw:raw?.data?.pullPoint?.documents??raw?.documents??raw?.rows??raw?.stations??[];
- return rows.map(x=>{
+ const currentRows = new Map();
+ for (const row of rows) {
+   const id = String(row.id);
+   if (row.deleted === true) currentRows.delete(id);
+   else currentRows.set(id, row);
+ }
+ return Array.from(currentRows.values(), x=>{
    const lat=Number(x.lat??x.data?.latitude??x.locationGroup?.data?.latitude??x.coordinates?.latitude);
    const lng=Number(x.lng??x.data?.longitude??x.locationGroup?.data?.longitude??x.coordinates?.longitude);
    if (!Number.isFinite(lat)||!Number.isFinite(lng)||lat<39||lat>44||lng<69||lng>81) return null;

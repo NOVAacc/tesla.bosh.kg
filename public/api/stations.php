@@ -106,7 +106,7 @@ function chargeStations(): array
     $query = <<<'GRAPHQL'
 query PullPoint($checkpoint: PointInputCheckpoint!, $limit: Int!) {
   pullPoint(checkpoint: $checkpoint, limit: $limit) {
-    documents { id name status isOpen lat lng
+    documents { id name status isOpen lat lng deleted
       locationGroup { id name address data { latitude longitude } }
       data { latitude longitude address tariffPower tariffPrice }
       connectors { connectorId status data { name percentage } }
@@ -126,6 +126,10 @@ GRAPHQL;
             break;
         }
         foreach ($rows as $row) {
+            if (($row['deleted'] ?? false) === true) {
+                unset($stations[$row['id']]);
+                continue;
+            }
             $lat = $row['lat'] ?? $row['data']['latitude'] ?? $row['locationGroup']['data']['latitude'] ?? null;
             $lng = $row['lng'] ?? $row['data']['longitude'] ?? $row['locationGroup']['data']['longitude'] ?? null;
             if (!is_numeric($lat) || !is_numeric($lng) || $lat < 39 || $lat > 44 || $lng < 69 || $lng > 81) {
