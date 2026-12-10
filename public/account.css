@@ -611,7 +611,7 @@ body[data-section="account"] #accountNews {
 .account-profile-copy,
 .account-shortcuts { display: none; }
 
-body.account-signed-in {
+body:is(.account-pending[data-section="account"], .account-signed-in) {
   --account-bg: #edf1f3;
   --account-surface: #fff;
   --account-soft: #f3f5f6;
@@ -619,8 +619,7 @@ body.account-signed-in {
   --account-accent: #adee27;
 }
 
-body.account-signed-in :is(main, .account-header) { width: min(calc(100% - 32px), 720px); }
-body.account-signed-in .account-intro { display: none; }
+body:is(.account-pending[data-section="account"], .account-signed-in) :is(main, .account-header) { width: min(calc(100% - 32px), 720px); }
 body.account-signed-in #authenticated { grid-template-columns: minmax(0, 1fr); }
 body.account-signed-in #authenticated > * { grid-column: 1; grid-row: auto; }
 body.account-signed-in .header-end { flex: 1; justify-content: space-between; min-width: 0; }

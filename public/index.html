@@ -217,9 +217,6 @@ html.compact-map[data-theme=dark] #map .leaflet-control-attribution{color:#fff;t
  .native-map .app::after{background:#f6f7f9;-webkit-backdrop-filter:none;backdrop-filter:none}
  html.native-map[data-theme=dark] .app::after{background:#111317}
  .nearby-header{padding-top:calc(17px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
- #pwaInstall{position:absolute;left:50%;bottom:var(--dock-clearance);transform:translateX(-50%);z-index:800;margin:0;min-height:38px;background:#fff}
- .app:has(#pwaInstall:not([hidden])) .status{bottom:calc(var(--dock-clearance) + 46px)}
- .app:has(.station-panel.is-open,.mobile-sheet.is-open) #pwaInstall{display:none}
 }
 .map-layers{position:absolute;z-index:710;right:max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)));top:50%;transform:translateY(-50%);border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26}
 .map-layer-icon{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
@@ -353,9 +350,9 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><link rel="stylesheet" href="/pwa.css"></head><body>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script></head><body>
 <script type="module" src="/donation.js?v=4"></script>
-<div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><button class="chip" id="pwaInstall" type="button" hidden>Установить</button><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
+<div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
 <div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button><button class="chip" id="redpay" type="button" aria-pressed="true" hidden>RedPay</button></div>
 </div><div class="divider"></div><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу">
@@ -1659,10 +1656,4 @@ smartSearch = window.setupSmartSearch?.({
 });
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 if(platform.native)document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-</script><dialog id="pwaInstallHelp" aria-labelledby="pwaInstallTitle">
-  <h2 id="pwaInstallTitle">Установить EV Карту</h2>
-  <p><strong>iPhone и iPad:</strong> в Safari нажмите «Поделиться» → «На экран Домой».</p>
-  <p><strong>Android:</strong> откройте меню браузера и выберите «Установить приложение» или «Добавить на главный экран».</p>
-  <p><strong>Компьютер:</strong> используйте меню установки в Chrome или Edge. В Safari на Mac выберите «Файл» → «Добавить в Dock».</p>
-  <form method="dialog"><button class="chip">Закрыть</button></form>
-</dialog></body></html>
+</script></body></html>

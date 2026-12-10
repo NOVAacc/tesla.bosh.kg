@@ -256,3 +256,16 @@ test('BOSH Drive: stale or blocked provider never appears available; filter and 
  test('navigation omits the paused shop and keeps support',()=>{for(const page of ['map','account']){const html=renderMobileNav(page,false);assert.ok(!html.includes('href="/shop"'));assert.ok(html.includes('href="/support/"'));assert.ok(!renderMobileNav(page,true).includes('href="/shop"'));}});
 
 test('Leaflet branding is removed while map data attribution remains',()=>{for(const file of ['public/index.html','public/account.html','public/drive/drive.js']){const source=fs.readFileSync(file,'utf8');assert.match(source,/attributionControl\.setPrefix\(false\)/);assert.match(source,/© OpenStreetMap contributors/);}});
+
+test('Account startup renders only the loading state until the session is known', () => {
+ const html = fs.readFileSync('public/account.html', 'utf8');
+ assert.match(html, /<body data-section="account" class="account-pending">/);
+ assert.match(html, /<div id="accountIntro" class="account-intro" hidden>/);
+ assert.match(html, /<div id="guest" class="grid hidden">/);
+ assert.match(html, /<div id="authenticated" class="grid hidden">/);
+ assert.match(html, /<p id="accountLoading" role="status">/);
+ const startup = html.slice(html.indexOf('async function boot(){'), html.indexOf("$('login').addEventListener"));
+ assert.ok(startup.indexOf("await api('me'") < startup.indexOf('showUser(session.user)'));
+ assert.match(html, /\$\('accountIntro'\)\.hidden=signedIn/);
+ assert.match(startup, /\$\('accountRetry'\)\.hidden=false/);
+});
