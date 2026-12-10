@@ -116,7 +116,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=13"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script></head><body data-section="account">
+</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script></head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -164,15 +164,19 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </form>
 </dialog>
 <main>
-<div class="account-intro">
+<div id="accountIntro" class="account-intro" hidden>
   <div class="account-intro-copy">
     <h1 class="heading">Личный кабинет</h1>
   </div>
   <div class="account-intro-art" aria-hidden="true">
-    <img src="/account-model-x.jpg" width="768" height="1024" alt="">
+    <img src="/account-model-x.jpg" loading="lazy" width="768" height="1024" alt="">
   </div>
 </div>
-<p id="accountLoading" role="status">Загрузка кабинета…</p>
+<div id="accountStartup">
+  <p id="accountLoading" role="status">Загрузка кабинета…</p>
+  <button type="button" id="accountRetry" class="secondary" hidden>Повторить</button>
+  <noscript><p>Для открытия кабинета включите JavaScript.</p></noscript>
+</div>
 <div id="guest" class="grid hidden">
 <section class="card"><h2>Войти</h2><p>Выберите способ входа. Новый аккаунт создаётся автоматически при первом входе.</p><p>Перед входом ознакомьтесь с <a href="/terms/">условиями использования</a> и <a href="/privacy/">политикой конфиденциальности</a>.</p><a id="googleSignIn" class="google-link" href="/api/google-start.php"><img class="google-brand-icon" src="https://developers.google.com/static/identity/images/g-logo.png" width="20" height="20" alt=""><span>Продолжить с Google</span></a> <a id="appleSignIn" class="google-link" href="/api/apple-start.php" aria-label="Продолжить с Apple" hidden><img class="apple-brand-button" src="https://appleid.cdn-apple.com/appleid/button?height=44&amp;width=280&amp;color=black&amp;border=false&amp;type=continue&amp;border_radius=8&amp;scale=3&amp;locale=ru_RU" width="280" height="44" alt="Продолжить с Apple"></a><details><summary>Вход по паролю для существующих пользователей</summary><form id="login"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><div class="buttons"><button type="submit">Войти</button></div><div id="loginMsg" class="message" role="status" aria-live="polite"></div></form></details></section>
 <button class="secondary account-guest-news" type="button" data-open-account-news aria-haspopup="dialog" aria-controls="accountNews">Новости</button>
@@ -359,8 +363,8 @@ if(sectionMode==='studio'){
 }
 
 let csrf='';
-async function api(action,data,params={}){
- const options={credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json'}};
+async function api(action,data,params={},signal){
+ const options={credentials:'same-origin',cache:'no-store',signal,headers:{'Accept':'application/json'}};
  if(data){options.method='POST';if(action==='map_preferences')options.keepalive=true;options.headers['Content-Type']='application/json';options.body=JSON.stringify({...data,csrf});}
  const response=await platform.fetchData('/api/account.php?'+new URLSearchParams({action,...params}),options);
  const body=await response.json();
@@ -528,12 +532,15 @@ window.addEventListener('pageshow',event=>{
 const accountMenu=$('accountMenu');
 function showUser(u){
  void loadFinikPilot(u);
- $('accountLoading').classList.add('hidden');
+ const signedIn=sectionMode==='account'&&!!u;
+ document.body.classList.toggle('account-signed-in',signedIn);
+ $('accountIntro').hidden=signedIn;
+ $('accountStartup').hidden=true;
+ document.body.classList.remove('account-pending');
  $('guest').classList.toggle('hidden',!!u);
  $('authenticated').classList.toggle('hidden',!u);
  accountMenu.classList.toggle('hidden',!u);
  accountMenu.open=false;
- if(sectionMode==='account')document.body.classList.toggle('account-signed-in',!!u);
  if (window.TeslaNotifications) window.TeslaNotifications.setUser(sectionMode==='account' ? u : null, api);
  else document.addEventListener('DOMContentLoaded',()=>window.TeslaNotifications?.setUser(sectionMode==='account' ? u : null, api),{once:true});
  if(u){if(sectionMode==='account')loadConnectorPreference();if(sectionMode==='company')loadBusinessPanel();}
@@ -699,7 +706,21 @@ $('vehicleDelete').addEventListener('click',async()=>{
   syncVehicleSubmit();
  }
 });
-async function boot(){try{const r=await api('me');csrf=r.csrf;$('appleSignIn').hidden=sectionMode!=='account'||r.appleSignIn!==true;showUser(r.user);if(r.user&&sectionMode==='account')await loadVehicles();}catch(e){$('accountLoading').classList.add('hidden');$('globalMsg').textContent='Не удалось загрузить кабинет: '+e.message;}}
+async function boot(){
+ try{
+  const session=await api('me',undefined,{},AbortSignal.timeout(15000));
+  csrf=session.csrf;
+  $('appleSignIn').hidden=sectionMode!=='account'||session.appleSignIn!==true;
+  showUser(session.user);
+  if(session.user&&sectionMode==='account'){
+   await loadVehicles().catch(()=>{$('vehicleMsg').textContent='Не удалось загрузить автомобили. Обновите страницу, чтобы повторить попытку.';});
+  }
+ }catch{
+  $('accountLoading').textContent='Не удалось загрузить кабинет.';
+  $('accountRetry').hidden=false;
+ }
+}
+$('accountRetry').addEventListener('click',()=>location.reload());
 $('login').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='';try{const r=await api('login',{email:$('email').value,password:$('password').value});csrf=r.csrf;$('password').value='';showUser(r.user);if(sectionMode==='account')await loadVehicles();}catch(err){$('loginMsg').textContent=err.message;}});
 $('logout').addEventListener('click',async()=>{$('logoutMsg').textContent='';try{const r=await api('logout',{});csrf=r.csrf;if(platform.native){location.reload();return;}showUser(null);vehicleLimitReached=false;closeVehicleForm();$('vehicleMsg').textContent='';$('password').value='';document.querySelector('.google-link').focus();}catch(err){$('logoutMsg').textContent=err.message;}});
 $('vehicleForm').addEventListener('submit',async e=>{
