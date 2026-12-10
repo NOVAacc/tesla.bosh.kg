@@ -95,7 +95,6 @@ function normalizeRedpay(array $data): array
             foreach ($row['connectors'] as $port) {
                 $number = $port['connector_number'] ?? null;
                 $portId = $id.':port:'.redpay_id($number);
-                if (isset($connectors[$portId])) throw new UnexpectedValueException('Duplicate RedPay connector');
                 $status = match ($port['status'] ?? null) {
                     'available' => 'AVAILABLE',
                     'charging' => 'CHARGING',
@@ -109,7 +108,7 @@ function normalizeRedpay(array $data): array
                 $progress = $port['current_progress'] ?? null;
                 $percentage = in_array($status, ['CHARGING', 'OCCUPIED'], true)
                     && is_numeric($progress) && $progress >= 0 && $progress <= 100 ? (float) $progress : null;
-                $connectors[$portId] = [
+                $connector = [
                     'id'=>$portId, 'connectorId'=>$number,
                     'type'=>in_array($type, ['GBT', 'GB/T'], true) ? 'GB/T' : ($type ?: null),
                     'status'=>$status, 'available'=>$status === 'AVAILABLE',
@@ -117,6 +116,17 @@ function normalizeRedpay(array $data): array
                     'powerKw'=>is_numeric($power) && $power > 0 ? (float) $power : null,
                     'tariff'=>$tariff,
                 ];
+                $previous = $connectors[$portId] ?? null;
+                if ($previous !== null && $previous !== $connector) {
+                    // Conflicting records cannot confirm availability or a release.
+                    $connector['status'] = 'UNKNOWN';
+                    $connector['available'] = false;
+                    $connector['percentage'] = null;
+                    $connector['lastStatusUpdate'] = null;
+                    if ($previous['type'] !== $connector['type']) $connector['type'] = null;
+                    if ($previous['powerKw'] !== $connector['powerKw']) $connector['powerKw'] = null;
+                }
+                $connectors[$portId] = $connector;
             }
             $power = $row['power_capacity'] ?? null;
             $stations[$id] = stationWithConnectors([

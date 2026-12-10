@@ -39,6 +39,19 @@ $invalid['locations'][0]['stations'][0] = $row;
 redpay_check(normalizeRedpay($invalid)['stations'][0]['connectors'][2]['percentage'] === null, 'Invalid SOC was published');
 redpay_check($station['connectors'][0]['tariff']['amount'] === 14.0, 'Tariff missing');
 redpay_check(count(array_unique(array_merge(...array_map(static fn ($s) => array_column($s['connectors'], 'id'), $stations)))) === 20, 'Duplicate connector IDs');
+$duplicate = $input;
+$duplicate['locations'][0]['stations'][0]['connectors'][] = $ports[0];
+$deduplicated = normalizeRedpay($duplicate);
+redpay_check($deduplicated === $normalized, 'Identical duplicate altered the catalog');
+$duplicate['locations'][0]['stations'][0]['connectors'][] = array_replace($ports[0], ['status'=>'charging', 'current_progress'=>50]);
+$duplicate['locations'][0]['stations'][0]['connectors'][] = $ports[0];
+$deduplicated = normalizeRedpay($duplicate);
+$ambiguous = $deduplicated['stations'][0]['connectors'][0];
+redpay_check($deduplicated['connectorCount'] === 20, 'Conflicting duplicate changed connector count');
+redpay_check($deduplicated['stations'][1] === $stations[1], 'Duplicate affected another station');
+redpay_check($ambiguous['id'] === $station['connectors'][0]['id'] && $ambiguous['status'] === 'UNKNOWN'
+    && !$ambiguous['available'] && $ambiguous['percentage'] === null && $ambiguous['lastStatusUpdate'] === null,
+    'Conflicting duplicate exposed a live status');
 $sites = groupSites($stations);
 redpay_check(count($sites) === 1 && $sites[0]['id'] === $siteId && $sites[0]['availableConnectors'] === 2, 'Incorrect site grouping');
 redpay_check(ev_alert_ports($stations, $siteId)['GB/T'] === ['free'=>true, 'busy'=>true], 'Alert lookup failed');
