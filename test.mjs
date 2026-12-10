@@ -6,7 +6,22 @@ test('SPARK: все 388 устройства',()=>assert.equal(normalizeAll(data
 test('SPARK: площадки',()=>assert.ok(groupSites(normalizeAll(data)).length>100));
 test('Charge24: координаты, статус и процент',()=>{const n=normalizeCharge24([{id:'1',name:'Test',lat:42.8,lng:74.6,connectors:[{connectorId:1,status:'Charging',data:{name:'GBT',percentage:55}}]}]);assert.equal(n.length,1);assert.equal(n[0].connectors[0].percentage,55)});
 
-test('Charge24: первый запрос передаёт обязательный непустой checkpoint',async()=>{let input;const fetcher=async(_u,opts)=>{input=JSON.parse(opts.body);return {ok:true,json:async()=>({data:{pullPoint:{documents:[],checkpoint:null}}})}};await loadCharge24({fetcher});assert.equal(input.variables.checkpoint.id,'0');assert.equal(input.variables.checkpoint.updatedAt,0);assert.equal(typeof input.variables.checkpoint.updatedAt,'number');assert.match(input.query,/PointInputCheckpoint!/)});
+test('Charge24: удалённые устройства исключаются из каталога', () => {
+ const point = { lat: 42.8, lng: 74.6 };
+ const stations = normalizeCharge24([
+  { ...point, id: '672' },
+  { ...point, id: '672', deleted: true },
+  { ...point, id: '999', deleted: true },
+  { ...point, id: '1218', deleted: false, status: 'off' },
+  { ...point, id: '1219', isOpen: false },
+ ]);
+ assert.deepEqual(stations.map(({ id, active }) => [id, active]), [
+  ['charge24:1218', true],
+  ['charge24:1219', false],
+ ]);
+});
+
+test('Charge24: первый запрос передаёт обязательный непустой checkpoint',async()=>{let input;const fetcher=async(_u,opts)=>{input=JSON.parse(opts.body);return {ok:true,json:async()=>({data:{pullPoint:{documents:[],checkpoint:null}}})}};await loadCharge24({fetcher});assert.equal(input.variables.checkpoint.id,'0');assert.equal(input.variables.checkpoint.updatedAt,0);assert.equal(typeof input.variables.checkpoint.updatedAt,'number');assert.match(input.query,/PointInputCheckpoint!/);assert.match(input.query,/\bdeleted\b/)});
 
 
 test('Charge24: курсор следующей страницы сохраняет числовой updatedAt',async()=>{
