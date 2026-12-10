@@ -27,7 +27,19 @@
     const chosen=model||(nameMatch?validModel(nameMatch[1]):null);
     const art=el('teslaVehicleArt');
     art.hidden=!chosen;
-    if(chosen)art.src='/tesla-model'+chosen.toLowerCase()+'-threequarter.svg';
+    const credit=el('teslaArtCredit');
+    credit.hidden=true;
+    art.onload=null;
+    art.onerror=null;
+    if(chosen){
+      const fallback='/tesla-model'+chosen.toLowerCase()+'-threequarter.svg';
+      const params=new URLSearchParams({model:'m'+chosen.toLowerCase(),view:'STUD_3QTR',size:'800',bkba_opt:'1',context:'design_studio_2'});
+      if(chosen==='3')params.set('options','$MT310,$PPSW,$W38B');
+      art.referrerPolicy='no-referrer';
+      art.onload=()=>{credit.hidden=false;};
+      art.onerror=()=>{art.onload=null;art.onerror=null;credit.hidden=true;art.src=fallback;};
+      art.src='https://static-assets.tesla.com/v1/compositor/?'+params.toString();
+    }else art.removeAttribute('src');
     el('teslaVehicleName').textContent=chosen?'Tesla Model '+chosen:name;
     el('teslaVehicleState').textContent=stateLabel(car.state);
     el('teslaOnlineDot').classList.toggle('is-online',car.state==='online');
