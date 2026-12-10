@@ -239,7 +239,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <div id="teslaVehicleDetails" class="hidden">
   <div class="tesla-energy">
    <div class="tesla-gauge" id="teslaGauge" style="--tesla-progress:0%"><span class="tesla-energy-label">Заряд батареи</span><span class="tesla-soc" id="teslaBattery">—</span></div>
-   <img class="tesla-vehicle-art" id="teslaVehicleArt" width="1040" height="460" alt="" hidden>
+   <div style="min-width:0;position:relative"><img class="tesla-vehicle-art" id="teslaVehicleArt" width="1040" height="460" alt="" hidden><small id="teslaArtCredit" style="text-align:right;font-size:10px;color:#717680" hidden>© Tesla</small></div>
   </div>
   <details class="tesla-more"><summary>Подробнее</summary>
    <div class="tesla-range-card"><span class="tesla-energy-label">Запас хода</span><div class="tesla-range" id="teslaRange">— км</div><div class="tesla-energy-meta"><span id="teslaInsideTemp">В салоне —</span><span id="teslaOutsideTemp">На улице —</span><span id="teslaOdometer">Пробег —</span></div></div>
@@ -966,4 +966,4 @@ if(platform.native){
   });
  });
 }
-</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=11';document.body.append(script);}</script></body></html>
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=12';document.body.append(script);}</script></body></html>
