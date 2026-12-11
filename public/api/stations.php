@@ -715,6 +715,7 @@ if (isset($_GET['sparkCard'])) {
 
 $mapView = ($_GET['view'] ?? null) === 'map';
 $cacheOnlyMap = $mapView && stationSharedCacheDirectory() !== null;
+$catalogStarted = hrtime(true);
 $providerLoader = $cacheOnlyMap ? 'readMapStationProvider' : 'loadStationProvider';
 $spark = $providerLoader('spark');
 $charge = $providerLoader('charge24');
@@ -753,6 +754,10 @@ unset($provider);
 if (!empty($spark['connectorTypesError'])) {
     $spark['connectorTypesError'] = 'Данные временно недоступны';
 }
-echo json_encode([
+$catalog = json_encode([
     'stations' => $stations, 'sites' => $sites, 'meta' => ['spark' => $spark, 'charge24' => $charge, 'weway' => $weway, 'evion' => $evion, 'tazatok' => $tazatok, 'redpay' => $redpay],
 ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+if ($cacheOnlyMap) {
+    header('Server-Timing: station-cache;dur=' . (int) ((hrtime(true) - $catalogStarted) / 1e6));
+}
+echo $catalog;
