@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Script } from 'node:vm';
+import { Script, createContext, runInContext } from 'node:vm';
 import { createHash } from 'node:crypto';
 import { build, pages, assets, leafletAssets } from './build.mjs';
 
@@ -25,6 +25,45 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     assert.match(page, /data-ios-analytics-opt-in/);
     assert.match(page, /src="\/ios-analytics\.js"/);
     assert.match(page, /map\.attributionControl\.setPrefix\(false\)/);
+    assert.match(page, /id="mapLoadingPin"/);
+    assert.match(page, /\/api\/stations\?view=map/);
+    assert.match(page, /\.station-panel\{[^}]*bottom:0;[^}]*padding-bottom:var\(--dock-clearance\)/);
+    assert.match(page, /body:has\([^\n]+\.station-panel\.is-open[^\n]+\.leaflet-control-attribution\{visibility:hidden/);
+    assert.match(page, /enableSheetDrag\(\$\('stationPanel'\),closeStationPanel\)/);
+    assert.match(page, /enableSheetDrag\(\$\('filterSheet'\),closeSheet\)/);
+    assert.match(page, /aria-label="Свернуть фильтры"/);
+
+    const sheetNavigation = page.slice(
+      page.indexOf('function closeSheet()'),
+      page.indexOf('function syncMobileLayout()')
+    );
+    const activeFilters = new Set();
+    const sheet = {
+      classList: {
+        toggle: (name, enabled) => enabled ? activeFilters.add(name) : activeFilters.delete(name),
+        remove: name => activeFilters.delete(name),
+      },
+      setAttribute() {},
+    };
+    const mapContext = createContext({
+      $: id => id === 'filterSheet' ? sheet : { ...sheet, classList: { toggle() {}, remove() {} } },
+      activeSheet: null,
+      mobileMQ: { matches: true },
+      closeStationPanel() {},
+      resetFilterDrag() {},
+      syncDockActions() {},
+      setTimeout() {},
+      mode: 'list',
+      setListMode: showList => { mapContext.mode = showList ? 'list' : 'map'; },
+    });
+    for (const mode of ['list', 'map']) {
+      runInContext(sheetNavigation + `openSheet('${mode}'); openSheet('filters');`, mapContext);
+      assert.ok(activeFilters.has('is-open'));
+      runInContext('closeSheet();', mapContext);
+      assert.ok(!activeFilters.has('is-open'));
+      assert.equal(mapContext.activeSheet, null);
+      assert.equal(mapContext.mode, mode);
+    }
     const about = await readFile(join(output, 'about.html'), 'utf8');
     const version = about.match(/name="bosh-app-version" content="([^"]+)"/)?.[1];
     assert.ok(version);
