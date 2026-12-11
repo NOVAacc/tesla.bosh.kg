@@ -1,1 +1,93 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>О проекте — Bosh Charge</title><link rel="stylesheet" href="/mobile-nav.css?v=5"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9"><script src="/pwa.js" defer></script><style>*{box-sizing:border-box}body{margin:0;background:#f6f7f9;color:#1b2430;font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui}main{max-width:800px;margin:auto;padding:30px 18px}a{color:#0755a5}section{background:white;border:1px solid #e3e7ec;border-radius:22px;padding:22px;margin:14px 0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:20px;margin-top:0}.app-version{font-size:13px;font-weight:600;color:#64748b;margin:-6px 0 14px}</style></head><body class="with-mobile-nav"><main><a href="/">← Карта</a><h1>О проекте</h1><section><h2>Bosh Charge</h2><p id="appVersion" class="app-version">Веб-версия</p><p>Единая карта зарядных станций Кыргызстана, каталог сервисов и полезные инструменты для владельцев электромобилей.</p><p id="appDownload" hidden><a href="/app">Скачать в App Store</a></p><script>if(!window.Capacitor?.isNativePlatform?.())document.getElementById('appDownload').hidden=false;</script></section><section><h2>Поддержка</h2><p>Помощь с приложением, картой и аккаунтом.</p><a href="/support/">Связаться с поддержкой</a></section></main><script src="/mobile-nav.js?v=9" data-page="about"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="description" content="Bosh Charge — карта зарядных станций Кыргызстана. Найдите подходящую зарядку, проверьте доступность разъёмов и постройте маршрут.">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>О проекте — Bosh Charge</title>
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/mobile-nav.css?v=5">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <script src="/pwa.js" defer></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f6f7f9; color: #1b2430; font: 16px/1.55 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+    main { max-width: 960px; margin: auto; padding: 24px 16px 40px; }
+    a { color: #0755a5; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid #0755a5; outline-offset: 3px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(34px, 7vw, 58px); line-height: 1.06; letter-spacing: -.045em; }
+    h2 { font-size: clamp(22px, 4vw, 28px); line-height: 1.2; letter-spacing: -.025em; }
+    h3 { font-size: 16px; line-height: 1.35; }
+    p { color: #475569; }
+    .back-link { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 12px; font-weight: 600; }
+    .hero, .contact { border: 1px solid #dfe5ec; border-radius: 22px; padding: clamp(20px, 5vw, 42px); }
+    .hero { background: linear-gradient(135deg, #fff 45%, #edf3fa); }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; color: #1b2430; font-weight: 750; }
+    .brand img { border-radius: 10px; }
+    .intro { max-width: 56ch; margin-top: 12px; font-size: clamp(16px, 2.5vw, 19px); }
+    .app-version { margin-top: 7px; font-size: 13px; font-weight: 600; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 20px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 16px; border-radius: 12px; background: #1e293b; color: #fff; font-weight: 650; text-decoration: none; }
+    .button:hover { background: #334155; }
+    .text-action { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+    .features { margin: 28px 0; }
+    .feature-list { display: grid; gap: 10px; margin: 12px 0 0; padding: 0; list-style: none; }
+    .feature-list li { padding: 16px; border: 1px solid #dfe5ec; border-radius: 16px; background: #fff; }
+    .feature-list p, .contact p { margin-top: 6px; }
+    .contact { background: #fff; }
+    .phone { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    @media (min-width: 640px) { .feature-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 851px) { main { padding-inline: 24px; } }
+  </style>
+</head>
+<body class="with-mobile-nav">
+  <main>
+    <a class="back-link" href="/">← Карта зарядок</a>
+    <header class="hero">
+      <div class="brand"><img src="/icons/icon-192.png" width="36" height="36" alt="">Bosh Charge</div>
+      <h1>О проекте</h1>
+      <p class="intro">Bosh Charge объединяет зарядные станции разных операторов Кыргызстана на одной карте. Здесь можно найти ближайшую зарядку и проверить, подходит ли она вашему автомобилю.</p>
+      <p id="appVersion" class="app-version">Веб-версия</p>
+      <div class="actions">
+        <a class="button" href="/">Открыть карту</a>
+        <span id="appDownload" hidden><a class="text-action" href="/app">Скачать в App Store</a></span>
+      </div>
+    </header>
+
+    <section class="features" aria-labelledby="features-title">
+      <h2 id="features-title">Что можно сделать в Bosh Charge</h2>
+      <ul class="feature-list">
+        <li>
+          <h3>Подобрать зарядку</h3>
+          <p>Отфильтруйте станции по оператору и типу разъёма. В карточке станции видны статусы разъёмов и тариф, если его передаёт оператор.</p>
+        </li>
+        <li>
+          <h3>Узнать, когда разъём освободится</h3>
+          <p>Войдите в кабинет и включите уведомление в карточке нужной станции.</p>
+        </li>
+        <li>
+          <h3>Построить маршрут</h3>
+          <p>Откройте маршрут до станции в 2ГИС и найдите сервисы для электромобилей на карте.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="contact" id="contact" aria-labelledby="contact-title">
+      <h2 id="contact-title">Связаться с нами</h2>
+      <p>Поможем с картой, приложением и аккаунтом. По этому номеру также можно сообщить об ошибке в данных станции.</p>
+      <div class="actions">
+        <a class="button phone" href="tel:+996550512233">+996 550 512233</a>
+        <a class="text-action" href="/support/">Страница поддержки</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    if (!window.Capacitor?.isNativePlatform?.()) {
+      document.getElementById('appDownload').hidden = false;
+    }
+  </script>
+  <script src="/mobile-nav.js?v=9" data-page="about"></script>
+</body>
+</html>
