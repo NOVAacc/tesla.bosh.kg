@@ -386,7 +386,7 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
 <label class="filter-row"><span>Станция</span><select class="control" id="station" aria-label="Состояние устройства"><option value="all">Любые станции</option><option value="active">Только активные</option><option value="inactive">Неактивные / заблокированные</option></select></label>
 <label class="filter-row"><span>Статус порта</span><select class="control" id="portstatus" aria-label="Статус порта"><option value="all">Любой статус порта</option><option value="AVAILABLE">Свободен</option><option value="OCCUPIED">Занят / зарядка</option><option value="FAULTED">Неисправен</option><option value="UNAVAILABLE">Недоступен</option><option value="FINISHING">Завершение</option><option value="RESERVED">Зарезервирован</option><option value="PREPARING">Подключение</option><option value="UNKNOWN">Неизвестный статус</option></select></label>
 <label class="filter-row"><span>Дополнительно</span><select class="control" id="extras" aria-label="Дополнительный фильтр"><option value="all">Без доп. условий</option><option value="pending">Ожидает подключения</option><option value="finished">Зарядка завершена</option><option value="percentage">Показан % заряда</option></select></label>
-</div></div><div class="summary" id="summary">Загрузка данных…</div></div><div class="main"><div id="map"></div><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
+</div></div><div class="summary" id="summary" hidden></div></div><div class="main"><div id="map"></div><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
 <details class="map-layers" id="mapLayers">
   <summary class="map-layer-icon" aria-label="Слои карты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
   <div class="map-layer-options">
@@ -1317,6 +1317,7 @@ async function refresh(){
   ].join(' · ')+' <span class="refresh-note">· Кэш 5 мин</span>';
   status.classList.add('provider-status');
   stationsLoaded=true;
+  $('summary').hidden=false;
   loading.hidden=true;
   status.hidden=false;
  }catch(error){
