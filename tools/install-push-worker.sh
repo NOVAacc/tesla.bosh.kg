@@ -43,7 +43,13 @@ printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-an
 for network in spark charge24 weway evion tazatok redpay; do
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
     "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
+  printf '* * * * * %s %s/current/stations.php --refresh-provider %s >> %s/stations.log 2>&1 %s\n' \
+    "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
 done
+# An extra check keeps RedPay inside its 90-second status window when a minute tick
+# lands before the 60-second minimum interval. The shared cache still limits API calls.
+printf '* * * * * sleep 30; %s %s/current/stations.php --refresh-provider redpay >> %s/stations.log 2>&1 %s\n' \
+  "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 if ! cmp -s "$old_cron" "$new_cron"; then
   crontab "$new_cron"
 fi

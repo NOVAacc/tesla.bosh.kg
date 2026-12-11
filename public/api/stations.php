@@ -636,9 +636,53 @@ function loadStationProvider(string $network, int $ttl = 300): array
     return loadCached($network, static fn (): array => ['stations' => $loader()], null, $ttl);
 }
 
+function clearStationAvailability(array $stations): array
+{
+    foreach ($stations as &$station) {
+        foreach ($station['connectors'] as &$port) {
+            $port['status'] = $port['ocppStatus'] = 'UNKNOWN';
+            $port['available'] = $port['pending'] = $port['chargingFinished'] = false;
+            $port['percentage'] = null;
+        }
+        unset($port);
+        $station['availableConnectors'] = $station['occupiedConnectors'] = 0;
+    }
+    unset($station);
+    return $stations;
+}
+
+function readMapStationProvider(string $network): array
+{
+    $empty = ['stations' => [], 'source' => 'none', 'updatedAt' => null, 'error' => null];
+    if ($network === 'redpay' && (!redpay_enabled() || redpay_token() === '')) {
+        return array_replace($empty, ['source' => 'disabled']);
+    }
+    $cached = (readCache(cachePath($network === 'spark' ? 'spark-v4' : $network)) ?? []) + $empty;
+    if ($network === 'spark' && !$cached['stations']) {
+        $cached['stations'] = sparkSnapshot();
+        if ($cached['stations']) $cached['source'] = 'snapshot';
+    }
+    // Cron checks once per minute. Keep locations visible when live status expires.
+    $maxAge = $network === 'redpay' ? REDPAY_MAX_AGE : 360;
+    $observed = strtotime($cached['updatedAt'] ?? '') ?: 0;
+    if ($cached['stations'] && ($cached['error'] || time() - $observed > $maxAge)) {
+        $cached['stations'] = clearStationAvailability($cached['stations']);
+        if ($cached['source'] === 'live') $cached['source'] = 'cache';
+    }
+    return $cached;
+}
+
 // The background worker uses the same normalization as the public API.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__ && defined('EV_STATIONS_LIBRARY')) return;
-if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) return;
+if (PHP_SAPI === 'cli') {
+    if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) return;
+    if (($argv[1] ?? '') === '--refresh-provider') {
+        $network = $argv[2] ?? '';
+        if (!in_array($network, ['spark', 'charge24', 'weway', 'evion', 'tazatok', 'redpay'], true)) exit(2);
+        loadStationProvider($network);
+        exit;
+    }
+}
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -669,26 +713,20 @@ if (isset($_GET['sparkCard'])) {
     exit;
 }
 
-$spark = loadStationProvider('spark');
-$charge = loadStationProvider('charge24');
-$weway = loadStationProvider('weway');
-$evion = loadStationProvider('evion');
-$tazatok = loadStationProvider('tazatok');
+$mapView = ($_GET['view'] ?? null) === 'map';
+$cacheOnlyMap = $mapView && stationSharedCacheDirectory() !== null;
+$providerLoader = $cacheOnlyMap ? 'readMapStationProvider' : 'loadStationProvider';
+$spark = $providerLoader('spark');
+$charge = $providerLoader('charge24');
+$weway = $providerLoader('weway');
+$evion = $providerLoader('evion');
+$tazatok = $providerLoader('tazatok');
 $tazatok['count'] = count($tazatok['stations']);
-$redpay = loadStationProvider('redpay');
+$redpay = $providerLoader('redpay');
 $redpayStations = $redpay['stations'];
 $redpay['count'] = count($redpayStations);
-if (!empty($redpay['error']) || time() - (strtotime($redpay['updatedAt'] ?? '') ?: 0) > REDPAY_MAX_AGE) {
-    foreach ($redpayStations as &$station) {
-        foreach ($station['connectors'] as &$port) {
-            $port['status'] = 'UNKNOWN';
-            $port['available'] = false;
-            $port['percentage'] = null;
-        }
-        unset($port);
-        $station['availableConnectors'] = $station['occupiedConnectors'] = 0;
-    }
-    unset($station);
+if (!$cacheOnlyMap && (!empty($redpay['error']) || time() - (strtotime($redpay['updatedAt'] ?? '') ?: 0) > REDPAY_MAX_AGE)) {
+    $redpayStations = clearStationAvailability($redpayStations);
 }
 unset($redpay['stations'], $redpay['checkedAt'], $redpay['retryDelay']);
 if ($redpay['error']) $redpay['error'] = 'Данные временно недоступны';
@@ -697,14 +735,16 @@ $charge['count'] = count($charge['stations']);
 $weway['count'] = count($weway['stations']);
 $evion['count'] = count($evion['stations']);
 $stations = array_merge(
-    ($_GET['view'] ?? null) === 'map' ? [] : $spark['stations'],
+    $mapView ? [] : $spark['stations'],
     $charge['stations'], $weway['stations'], $evion['stations'], $tazatok['stations'],
-    ($_GET['view'] ?? null) === 'map' ? [] : $redpayStations
+    $mapView ? [] : $redpayStations
 );
 $sites = array_merge(groupSites($spark['stations']), groupSites($redpayStations));
+if ($mapView && !$stations && !$sites) http_response_code(503);
 unset($spark['stations'], $spark['checkedAt'], $charge['stations'], $charge['checkedAt'], $weway['stations'], $weway['checkedAt'], $evion['stations'], $evion['checkedAt'], $tazatok['stations'], $tazatok['checkedAt']);
 // Old cache entries may still contain upstream diagnostics.
 foreach ([&$spark, &$charge, &$weway, &$evion, &$tazatok] as &$provider) {
+    unset($provider['retryDelay']);
     if (!empty($provider['error'])) {
         $provider['error'] = 'Данные временно недоступны';
     }
