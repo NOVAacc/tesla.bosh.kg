@@ -355,7 +355,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
 <div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button><button class="chip" id="redpay" type="button" aria-pressed="true" hidden>RedPay</button></div>
-</div><div class="divider"></div><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу">
+</div>
 <div class="filter-group">
 <h3 class="filter-heading" id="connectorHeading">Разъёмы</h3><a class="connector-preference-note" id="connectorPreferenceNote" href="/account.html" hidden></a><span class="filter-save-error" id="filterSaveError" role="status" hidden></span>
 <select class="control" id="connector" aria-label="Разъём" hidden><option value="all">Все разъёмы</option></select><div class="connector-picker" id="connectorPicker"><button class="control connector-picker-button" id="connectorPickerButton" type="button" aria-expanded="false" aria-controls="connectorPickerOptions">Все разъёмы ▾</button><div class="connector-picker-options" id="connectorPickerOptions" role="group" aria-label="Выберите типы разъёмов"></div></div>
@@ -405,7 +405,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
   <span class="map-loading-spinner" id="mapLoadingSpinner" aria-hidden="true"></span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><div class="station-grip" aria-hidden="true"></div><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status">Получение данных…</div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
     <h2 id="smartTitle">Умный поиск</h2>
@@ -1404,11 +1404,11 @@ $('reset').onclick=()=>{$('search').value='';applySavedFilters(null);saveMapFilt
 $('connectorPickerButton').onclick=()=>{const picker=$('connectorPicker'),open=!picker.classList.contains('is-open');picker.classList.toggle('is-open',open);$('connectorPickerButton').setAttribute('aria-expanded',String(open))};
 document.addEventListener('click',event=>{if(!$('connectorPicker').contains(event.target)){$('connectorPicker').classList.remove('is-open');$('connectorPickerButton').setAttribute('aria-expanded','false')}});
 $('connectorPicker').addEventListener('keydown',event=>{if(event.key==='Escape'){$('connectorPicker').classList.remove('is-open');$('connectorPickerButton').setAttribute('aria-expanded','false');$('connectorPickerButton').focus()}});
-const filterEl=$('search').closest('.filters');
+const filterEl=document.querySelector('.toolbar .filters');
 const desktopFilterParent=filterEl.parentNode;
 const desktopFilterNext=filterEl.nextSibling;
-const desktopSearchParent=$('search').parentNode;
-const desktopSearchNext=$('search').nextSibling;
+const stationSearch=$('search');
+const mobileSearchSlot=$('mobileSearchSlot');
 let activeSheet=null;
 function updateSearchResults(){
  const wrap=$('searchResults');if(!wrap)return;
@@ -1453,12 +1453,16 @@ function syncMobileLayout(){
  closeStationPanel();
  map.zoomControl.setPosition(mobileMQ.matches?'bottomright':'topleft');
  if(mobileMQ.matches){
-   $('mobileSearchSlot').append($('search'));
+   mobileSearchSlot.append(stationSearch);
    $('mobileFilterSlot').append(filterEl);
  }else{
    closeSheet();
    desktopFilterParent.insertBefore(filterEl,desktopFilterNext);
-   desktopSearchParent.insertBefore($('search'),desktopSearchNext);
+   if(driveMode||platform.native){
+     filterEl.firstElementChild.after(stationSearch);
+   }else{
+     stationSearch.value='';
+   }
  }
  map.invalidateSize();
  if(stations.length)draw();
