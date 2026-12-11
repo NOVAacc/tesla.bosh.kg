@@ -429,7 +429,7 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
   </span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Закрыть фильтры и вернуться к карте"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть фильтры"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
     <h2 id="smartTitle">Умный поиск</h2>
@@ -1178,7 +1178,7 @@ function enableSheetDrag(panel,dismiss){
  return reset;
 }
 const resetStationDrag=enableSheetDrag($('stationPanel'),closeStationPanel);
-const resetFilterDrag=enableSheetDrag($('filterSheet'),dismissSheet);
+const resetFilterDrag=enableSheetDrag($('filterSheet'),closeSheet);
 function renderStationPanel(){
  if(!selectedStation)return;
  $('stationOperator').textContent=selectedStation.operator;
@@ -1540,10 +1540,6 @@ function closeSheet(){
  syncDockActions();
  setTimeout(()=>map.invalidateSize(),50);
 }
-function dismissSheet(){
- if(activeSheet==='filters')setListMode(false);
- closeSheet();
-}
 function openSheet(name){
  if(!mobileMQ.matches)return;
  closeStationPanel();
@@ -1578,15 +1574,15 @@ function syncMobileLayout(){
 $('closeStation').addEventListener('click',closeStationPanel);
 $('desktopList').addEventListener('click',()=>{closeStationPanel();setListMode(!listMode)});
 for(const tab of document.querySelectorAll('[data-mobile-tab]'))tab.addEventListener('click',()=>openSheet(tab.dataset.mobileTab));
-for(const btn of document.querySelectorAll('[data-close-sheet]'))btn.addEventListener('click',dismissSheet);
-$('mobileShade').addEventListener('click',dismissSheet);
-$('applyFilters').addEventListener('click',dismissSheet);
+for(const btn of document.querySelectorAll('[data-close-sheet]'))btn.addEventListener('click',closeSheet);
+$('mobileShade').addEventListener('click',closeSheet);
+$('applyFilters').addEventListener('click',closeSheet);
 $('mobileReset').addEventListener('click',()=>$('reset').click());
 $('mobileRefresh').addEventListener('click',()=>refresh());
 window.addEventListener('bosh:location-granted',()=>requestLocation());
 $('mapGps').addEventListener('click',()=>requestLocation(true));
 $('mapLoadingRetry').addEventListener('click',()=>refresh());
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open&&!connectorAlertDialog.open){if(activeSheet)dismissSheet();else closeStationPanel()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open&&!connectorAlertDialog.open){if(activeSheet)closeSheet();else closeStationPanel()}});
 map.on('click',()=>{if(mobileMQ.matches&&selectedStation)closeStationPanel()});
 map.on('click',()=>{if(!mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);
