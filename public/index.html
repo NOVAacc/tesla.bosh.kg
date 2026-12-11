@@ -31,10 +31,10 @@
 /* Mobile app shell */
 .mobile-sheet,.mobile-shade,.mobile-map-refresh,.station-panel{display:none}
 .station-panel{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
-.station-grip{display:grid;place-items:center;width:64px;height:26px;margin:0 auto;flex-shrink:0;border:0;border-radius:8px;background:transparent;cursor:grab;touch-action:none}
-.station-grip::before{content:"";width:38px;height:5px;background:#dbe1e8;border-radius:8px}
-.station-grip:active{cursor:grabbing}
-.station-grip:focus-visible{outline:2px solid #2675bd;outline-offset:-2px}
+.sheet-grip{display:grid;place-items:center;width:64px;height:26px;margin:0 auto;flex-shrink:0;border:0;border-radius:8px;background:transparent;cursor:grab;touch-action:none}
+.sheet-grip::before{content:"";width:38px;height:5px;background:#dbe1e8;border-radius:8px}
+.sheet-grip:active{cursor:grabbing}
+.sheet-grip:focus-visible{outline:2px solid #2675bd;outline-offset:-2px}
 .station-panel-header{display:flex;gap:12px;align-items:flex-start;padding:10px 18px 12px}
 .station-headings{flex:1;min-width:0}
 .station-operator{font-size:11px;font-weight:750;letter-spacing:.08em;color:#64748b;text-transform:uppercase}
@@ -83,8 +83,8 @@
  #map{height:100%;width:100%}
  .status{left:10px;right:auto;bottom:70px;max-width:calc(100% - 20px);font-size:10px;padding:7px 10px;opacity:.94;max-height:60px;overflow:hidden}
  .station-panel{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:0;max-height:min(100%,calc(min(69dvh,610px) + var(--dock-clearance)));padding-bottom:var(--dock-clearance);min-height:0;z-index:930;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -9px 40px #0e253438;transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility .25s}
- .station-panel.is-open{transform:translateY(var(--station-drag-offset,0px));visibility:visible}
- .station-panel.is-dragging{transition:none;user-select:none}
+ .station-panel.is-open{transform:translateY(var(--sheet-drag-offset,0px));visibility:visible}
+ :is(.station-panel,.mobile-sheet).is-dragging{transition:none;user-select:none}
  .main:has(.station-panel.is-open) .status{display:none}
  .station-list-view{z-index:750}
  .main:has(.station-list-view.is-open) .status,.main:has(.station-list-view.is-open) .mobile-map-refresh{display:none}
@@ -97,7 +97,7 @@
  #map .leaflet-bottom{bottom:var(--dock-clearance)}
  .mobile-shade[aria-hidden=false]{display:block;position:absolute;inset:0;z-index:950;background:#12223856}
  .mobile-sheet{display:flex;flex-direction:column;position:absolute;left:0;right:0;bottom:var(--dock-clearance);z-index:1000;background:#fff;border-radius:20px 20px 0 0;max-height:min(78dvh,730px);box-shadow:0 -15px 45px #1521372b;overflow:hidden;transform:translateY(110%);visibility:hidden;transition:transform .22s ease,visibility .22s}
- .mobile-sheet.is-open{transform:translateY(0);visibility:visible}
+ .mobile-sheet.is-open{transform:translateY(var(--sheet-drag-offset,0px));visibility:visible}
  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;flex-shrink:0}
  .sheet-head strong{font-size:18px}
  .sheet-close{border:0;border-radius:10px;background:#f1f5f9;color:#25364a;width:36px;height:36px;font-size:24px}
@@ -141,10 +141,9 @@
 @media(min-width:851px){#availability{order:1}.connector-picker{order:2}#current,#power,#station,#portstatus,#extras{order:3}}
 @media(max-width:850px){.connector-picker{display:none!important}}
 @media(max-width:850px){
- .main:has(#filterSheet.is-open) .mobile-shade::after{content:"";position:fixed;inset:auto 0 0;height:var(--dock-clearance);background:var(--filter-sheet-surface)}
  .main{--filter-sheet-surface:#f5f5f3}
  html[data-theme=dark] .main{--filter-sheet-surface:#1b1e24}
- #filterSheet{background:var(--filter-sheet-surface);color:#181818;border-radius:28px 28px 0 0}
+ #filterSheet{bottom:0;max-height:min(100%,calc(min(78dvh,730px) + var(--dock-clearance)));padding-bottom:var(--dock-clearance);background:var(--filter-sheet-surface);color:#181818;border-radius:28px 28px 0 0}
  #filterSheet .sheet-head{display:grid;grid-template-columns:1fr auto 1fr;padding:14px 16px 10px}
  #filterSheet .sheet-head strong{font-size:20px}
  #filterSheet .sheet-close{width:44px;height:44px;background:transparent;color:inherit}
@@ -317,7 +316,7 @@ html[data-theme=dark] .nearby-card{background:#252a32;border-color:#414852;color
  .station-panel{display:flex;flex-direction:column;position:absolute;right:76px;bottom:24px;width:min(690px,calc(100% - 100px));max-height:min(82%,740px);min-height:0;z-index:930;background:#fff;color:#1b2430;border:1px solid #dce2e9;border-radius:20px;box-shadow:0 8px 32px #0005;visibility:hidden;opacity:0;transform:translateY(10px);pointer-events:none;transition:transform .18s ease,opacity .18s ease,visibility .18s}
  .main:has(.station-list-view.is-open) .station-panel{width:min(690px,calc(100% - var(--drive-sidebar) - 100px))}
  .station-panel.is-open{visibility:visible;opacity:1;transform:none;pointer-events:auto}
- .station-panel .station-grip{display:none}
+ .station-panel .sheet-grip{display:none}
  .station-panel-header{padding:19px 22px 16px;flex-shrink:0;border-bottom:1px solid #dce2e9}
  .station-headings{min-width:0}.station-operator{font-size:14px;letter-spacing:.07em}.station-name{font-size:26px;line-height:1.18;overflow-wrap:anywhere}.station-address{font-size:17px;line-height:1.4}.station-dismiss{width:48px;height:48px;font-size:30px}
  .station-dismiss.station-favorite-button{width:48px;height:48px;font-size:28px}
@@ -430,7 +429,7 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
   </span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="station-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Закрыть фильтры и вернуться к карте"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
     <h2 id="smartTitle">Умный поиск</h2>
@@ -1131,48 +1130,55 @@ function stationPanelMarkup(site){
   return html;
 }
 let selectedStation=null,stopSelectedDetails=null;
-const stationPanel=$('stationPanel');
-const stationGrip=stationPanel.querySelector('.station-grip');
-let stationDrag=null,stationGripMoved=false;
-function resetStationDrag(){
- const pointerId=stationDrag?.pointerId;
- stationDrag=null;
- stationPanel.classList.remove('is-dragging');
- stationPanel.style.removeProperty('--station-drag-offset');
- if(pointerId!==undefined&&stationGrip.hasPointerCapture(pointerId))stationGrip.releasePointerCapture(pointerId);
-}
-stationGrip.addEventListener('pointerdown',event=>{
- if(!selectedStation||stationDrag||!event.isPrimary||event.button!==0)return;
- stationGripMoved=false;
- stationGrip.setPointerCapture(event.pointerId);
- stationDrag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,startedAt:event.timeStamp};
- stationPanel.classList.add('is-dragging');
-});
-stationGrip.addEventListener('pointermove',event=>{
- if(event.pointerId!==stationDrag?.pointerId)return;
- const distance=event.clientY-stationDrag.y;
- if(Math.hypot(distance,event.clientX-stationDrag.x)>8)stationGripMoved=true;
- stationPanel.style.setProperty('--station-drag-offset',Math.max(0,distance)+'px');
-});
-stationGrip.addEventListener('pointerup',event=>{
- if(event.pointerId!==stationDrag?.pointerId)return;
- const distance=event.clientY-stationDrag.y;
- if(Math.hypot(distance,event.clientX-stationDrag.x)>8)stationGripMoved=true;
- const threshold=Math.min(96,stationPanel.offsetHeight*.3);
- const quickSwipe=distance>=36&&event.timeStamp-stationDrag.startedAt<=180;
- if(distance>=threshold||quickSwipe)closeStationPanel();
- else resetStationDrag();
-});
-for(const eventName of ['pointercancel','lostpointercapture']){
- stationGrip.addEventListener(eventName,event=>{
-  if(event.pointerId!==stationDrag?.pointerId)return;
-  stationGripMoved=true;
-  resetStationDrag();
+function enableSheetDrag(panel,dismiss){
+ const grip=panel.querySelector('.sheet-grip');
+ let drag=null,gripMoved=false;
+ function reset(){
+  if(!drag)return;
+  const {pointerId}=drag;
+  drag=null;
+  panel.classList.remove('is-dragging');
+  panel.style.removeProperty('--sheet-drag-offset');
+  if(grip.hasPointerCapture(pointerId))grip.releasePointerCapture(pointerId);
+ }
+ function trackMovement(event){
+  const distance=event.clientY-drag.y;
+  if(Math.hypot(distance,event.clientX-drag.x)>8)gripMoved=true;
+  return distance;
+ }
+ grip.addEventListener('pointerdown',event=>{
+  if(!panel.classList.contains('is-open')||drag||!event.isPrimary||event.button!==0)return;
+  gripMoved=false;
+  grip.setPointerCapture(event.pointerId);
+  drag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,startedAt:event.timeStamp};
+  panel.classList.add('is-dragging');
  });
+ grip.addEventListener('pointermove',event=>{
+  if(event.pointerId!==drag?.pointerId)return;
+  panel.style.setProperty('--sheet-drag-offset',Math.max(0,trackMovement(event))+'px');
+ });
+ grip.addEventListener('pointerup',event=>{
+  if(event.pointerId!==drag?.pointerId)return;
+  const distance=trackMovement(event);
+  const threshold=Math.min(96,panel.offsetHeight*.3);
+  const quickSwipe=distance>=36&&event.timeStamp-drag.startedAt<=180;
+  reset();
+  if(gripMoved&&(distance>=threshold||quickSwipe))dismiss();
+ });
+ for(const name of ['pointercancel','lostpointercapture']){
+  grip.addEventListener(name,event=>{
+   if(event.pointerId!==drag?.pointerId)return;
+   gripMoved=true;
+   reset();
+  });
+ }
+ grip.addEventListener('click',event=>{
+  if(event.detail===0||!gripMoved)dismiss();
+ });
+ return reset;
 }
-stationGrip.addEventListener('click',event=>{
- if(event.detail===0||!stationGripMoved)closeStationPanel();
-});
+const resetStationDrag=enableSheetDrag($('stationPanel'),closeStationPanel);
+const resetFilterDrag=enableSheetDrag($('filterSheet'),dismissSheet);
 function renderStationPanel(){
  if(!selectedStation)return;
  $('stationOperator').textContent=selectedStation.operator;
@@ -1527,17 +1533,23 @@ function syncDockActions(){
  }
 }
 function closeSheet(){
+ resetFilterDrag();
  activeSheet=null;
  for(const id of ['searchSheet','filterSheet']){const sheet=$(id);sheet.classList.remove('is-open');sheet.setAttribute('aria-hidden','true')}
  $('mobileShade').setAttribute('aria-hidden','true');
  syncDockActions();
  setTimeout(()=>map.invalidateSize(),50);
 }
+function dismissSheet(){
+ if(activeSheet==='filters')setListMode(false);
+ closeSheet();
+}
 function openSheet(name){
  if(!mobileMQ.matches)return;
  closeStationPanel();
  if(name==='map'){closeSheet();setListMode(false);closeStationPanel();return}
  if(name==='list'){closeSheet();closeStationPanel();setListMode(true);return}
+ resetFilterDrag();
  activeSheet=name;
  for(const id of ['searchSheet','filterSheet']){const sheet=$(id);const selected=id===(name==='search'?'searchSheet':'filterSheet');sheet.classList.toggle('is-open',selected);sheet.setAttribute('aria-hidden',String(!selected))}
  $('mobileShade').setAttribute('aria-hidden','false');
@@ -1566,15 +1578,15 @@ function syncMobileLayout(){
 $('closeStation').addEventListener('click',closeStationPanel);
 $('desktopList').addEventListener('click',()=>{closeStationPanel();setListMode(!listMode)});
 for(const tab of document.querySelectorAll('[data-mobile-tab]'))tab.addEventListener('click',()=>openSheet(tab.dataset.mobileTab));
-for(const btn of document.querySelectorAll('[data-close-sheet]'))btn.addEventListener('click',closeSheet);
-$('mobileShade').addEventListener('click',closeSheet);
-$('applyFilters').addEventListener('click',closeSheet);
+for(const btn of document.querySelectorAll('[data-close-sheet]'))btn.addEventListener('click',dismissSheet);
+$('mobileShade').addEventListener('click',dismissSheet);
+$('applyFilters').addEventListener('click',dismissSheet);
 $('mobileReset').addEventListener('click',()=>$('reset').click());
 $('mobileRefresh').addEventListener('click',()=>refresh());
 window.addEventListener('bosh:location-granted',()=>requestLocation());
 $('mapGps').addEventListener('click',()=>requestLocation(true));
 $('mapLoadingRetry').addEventListener('click',()=>refresh());
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open&&!connectorAlertDialog.open){if(activeSheet)closeSheet();else closeStationPanel()}});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!stationCommentsDialog.open&&!connectorAlertDialog.open){if(activeSheet)dismissSheet();else closeStationPanel()}});
 map.on('click',()=>{if(mobileMQ.matches&&selectedStation)closeStationPanel()});
 map.on('click',()=>{if(!mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);
