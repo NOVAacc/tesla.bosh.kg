@@ -14,6 +14,19 @@ ZwIDAQAB
 -----END PUBLIC KEY-----
 PEM;
 
+// https://www.finik.kg/documentation/web-sdk/reference/ — Прод
+const FINIK_PRODUCTION_WEBHOOK_PUBLIC_KEY = <<<'PEM'
+-----BEGIN PUBLIC KEY-----
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuF/PUmhMPPidcMxhZBPb
+BSGJoSphmCI+h6ru8fG8guAlcPMVlhs+ThTjw2LHABvciwtpj51ebJ4EqhlySPyT
+hqSfXI6Jp5dPGJNDguxfocohaz98wvT+WAF86DEglZ8dEsfoumojFUy5sTOBdHEu
+g94B4BbrJvjmBa1YIx9Azse4HFlWhzZoYPgyQpArhokeHOHIN2QFzJqeriANO+wV
+aUMta2AhRVZHbfyJ36XPhGO6A5FYQWgjzkI65cxZs5LaNFmRx6pjnhjIeVKKgF99
+4OoYCzhuR9QmWkPl7tL4Kd68qa/xHLz0Psnuhm0CStWOYUu3J7ZpzRK8GoEXRcr8
+tQIDAQAB
+-----END PUBLIC KEY-----
+PEM;
+
 const FINIK_PRODUCTION_HOST = 'api.acquiring.averspay.kg';
 const FINIK_PROBE_PATH = '/finik-production-probe.php';
 const FINIK_BETA_HOST = 'beta.api.acquiring.averspay.kg';
@@ -76,7 +89,9 @@ function finik_config(bool $productionProbe = false): ?array {
     throw new RuntimeException('Invalid Finik settings');
   }
   if ($mode === 'production') {
-    $key = finik_private_file($config['webhook_key_path'] ?? '', false);
+    $key = isset($config['webhook_key_path'])
+      ? finik_private_file($config['webhook_key_path'], false)
+      : FINIK_PRODUCTION_WEBHOOK_PUBLIC_KEY;
     $public = openssl_pkey_get_public($key);
     if ($origin !== 'https://tesla.bosh.kg' || !$public
         || openssl_pkey_get_details($public)['key'] === openssl_pkey_get_details(openssl_pkey_get_public(FINIK_BETA_WEBHOOK_PUBLIC_KEY))['key']
@@ -180,7 +195,7 @@ function finik_payload(array $payment, array $config): object {
     'Lang' => 'ru',
     'Data' => (object)[
       'accountId' => $payment['account_id'],
-      'name_en' => $productionProbe ? 'Bosh Charge — QR check only' : ($config['mode'] === 'production' ? 'Bosh Charge - Charge Radar' : 'Bosh Charge Beta'),
+      'name_en' => $productionProbe ? 'Bosh Charge QR check' : ($config['mode'] === 'production' ? 'Bosh Charge - Charge Radar' : 'Bosh Charge Beta'),
       'webhookUrl' => $config['origin'].FINIK_WEBHOOK_PATH,
       'endDate' => strtotime($payment['expires_at'].' UTC') * 1000,
     ],
@@ -194,7 +209,8 @@ function finik_error_hint(string $response): ?string {
   if (!is_string($message)) return null;
   $message = strtolower($message);
   foreach ([
-    'account status must be' => 'Счёт Finik не активен.',
+    'account status must be enabled' => 'Finik требует статус счёта Enabled.',
+    'account status must be' => 'Finik отклонил статус счёта. Уточните требуемый статус по ID запроса.',
     'account is not provided' => 'Счёт Finik недоступен.',
     'account id is required' => 'Finik требует ID счёта.',
     'invalid signature' => 'Finik отклонил подпись запроса.',

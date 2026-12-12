@@ -33,6 +33,54 @@ $active = $result && $result['expires'] > time();
 if ($method === 'POST') {
   ev_csrf($_POST);
   if (!$config) ev_response(503, ['error' => 'production_probe_disabled']);
+  if (isset($_POST['activate'])) {
+    require_once __DIR__.'/api/finik-inbox.php';
+    if (!$active || !$result['url'] || $result['http'] !== 302
+        || !finik_environment_url($result['url'], 'production')
+        || $result['account_id'] !== $config['account_id']
+        || $config['origin'] !== 'https://tesla.bosh.kg'
+        || !hash_equals($result['settings_hash'] ?? '', hash('sha256', serialize($config)))
+        || !hash_equals($result['id'], (string)$_POST['activate'])
+        || finik_environment() !== 'beta') ev_response(409, ['error'=>'fresh_production_probe_required']);
+    $beta = finik_config();
+    if ($beta && hash_equals($beta['api_key'], $config['api_key'])) ev_response(409, ['error'=>'distinct_api_keys_required']);
+    $db = ev_db();
+    $db->beginTransaction();
+    $target = finik_live_file();
+    $tmp = $target.'.'.bin2hex(random_bytes(16)).'.tmp';
+    try {
+      if (finik_paid_services_public($db, true)
+          || !is_readable(FINIK_INBOX_DIR) || !is_writable(FINIK_INBOX_DIR)
+          || finik_inbox_pending(FINIK_INBOX_DIR)
+          || $db->query("SELECT 1 FROM finik_payments WHERE status<>'paid' AND expires_at>UTC_TIMESTAMP() LIMIT 1")->fetchColumn()) {
+        $db->rollBack();
+        ev_response(409, ['error'=>'disable_public_sales_and_finish_pending_payments']);
+      }
+      $live = array_intersect_key($config, array_flip(['origin','account_id','api_key','private_key_path']));
+      $live += ['mode'=>'production','checkout_enabled'=>true];
+      $json = json_encode($live, JSON_THROW_ON_ERROR);
+      $mask = umask(0077);
+      try { $out = fopen($tmp, 'xb'); } finally { umask($mask); }
+      if (!$out) throw new RuntimeException();
+      try {
+        if (fwrite($out, $json) !== strlen($json) || !fflush($out) || !fsync($out)) throw new RuntimeException();
+      } finally { fclose($out); }
+      // Atomic create only. Never overwrite an existing production file.
+      if (!link($tmp, $target)) throw new RuntimeException();
+      $db->commit();
+    } catch (Throwable $e) {
+      if ($db->inTransaction()) $db->rollBack();
+      $error = 'Проверьте права каталога и наличие файла Production в разделе «Финансы».';
+    } finally {
+      if (is_file($tmp)) unlink($tmp);
+    }
+    unset($_SESSION['finik_production_probe']);
+    if (!$error) {
+      header('Location: /root?page=finances&tab=finik', true, 303);
+      exit;
+    }
+    ev_response(503, ['error'=>'production_config_write_failed']);
+  }
   if ($active) ev_response(409, ['error' => 'probe_already_created']);
   if (($_POST['confirm'] ?? null) !== 'no_payment') ev_response(400, ['error' => 'confirmation_required']);
 
@@ -62,7 +110,7 @@ if ($method === 'POST') {
   }
   $_SESSION['finik_production_probe'] = [
     'id' => $id, 'account_id' => $accountId, 'expires' => $expires, 'url' => $url, 'http' => $http,
-    'diagnostic' => $diagnostic,
+    'diagnostic' => $diagnostic, 'settings_hash' => hash('sha256', serialize($config)),
   ];
   error_log(sprintf('Finik production QR probe %s: HTTP %s, checkout %s', $id, $http ?? '-', $url ? 'ready' : 'unavailable'));
   header('Location: '.FINIK_PROBE_PATH, true, 303);
@@ -87,6 +135,11 @@ if ($config && !$active) $_SESSION['finik_probe_nonce'] ??= bin2hex(random_bytes
   <?php if (!$config): ?>
     <p>Режим проверки выключен.</p>
   <?php elseif (!$active): ?>
+    <?php
+      $beta = finik_environment() === 'beta' ? finik_config() : null;
+      if ($beta && hash_equals($beta['api_key'], $config['api_key'])): ?>
+      <p role="alert">В настройках Production и Beta один и тот же API-ключ. Проверьте WEB-ключ Production.</p>
+    <?php endif; ?>
     <form method="post">
       <input type="hidden" name="csrf" value="<?= $esc($_SESSION['csrf']) ?>">
       <input type="hidden" name="nonce" value="<?= $esc($_SESSION['finik_probe_nonce']) ?>">
@@ -112,6 +165,13 @@ if ($config && !$active) $_SESSION['finik_probe_nonce'] ??= bin2hex(random_bytes
       <dt>Результат</dt><dd><?= $result['url'] ? 'Платёжная ссылка получена' : 'Платёжная ссылка не получена' ?></dd>
     </dl>
     <?php if ($config && $active && $result['url'] && finik_checkout_url($result['url'])): ?>
+      <?php if (finik_environment() === 'beta' && $result['account_id'] === $config['account_id'] && isset($result['settings_hash'])): ?>
+        <form method="post">
+          <input type="hidden" name="csrf" value="<?= $esc($_SESSION['csrf']) ?>">
+          <p>Реальная оплата 100 сом за 30 дней для назначенных пользователей. Тестовые подписки перестанут действовать.</p>
+          <button name="activate" value="<?= $esc($result['id']) ?>">Включить Production для назначенных аккаунтов</button>
+        </form>
+      <?php endif; ?>
       <a class="primary" href="<?= $esc($result['url']) ?>">Открыть страницу ELQR</a>
     <?php endif; ?>
   <?php endif; ?>
