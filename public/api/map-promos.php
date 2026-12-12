@@ -23,6 +23,13 @@ function promo_save(array $post): void {
         } elseif ($action === 'settings') {
             $config['enabled'] = isset($post['enabled']);
             $config['seconds'] = in_array((int)$post['seconds'],[10,15,30,60],true) ? (int)$post['seconds'] : 0;
+        } elseif (in_array($action,['first','pause','resume'],true)) {
+            if (!isset($config['items'][$id])) throw new InvalidArgumentException('Объявление уже удалено.');
+            if ($action === 'first') {
+                $config['items'] = [$id=>$config['items'][$id]] + $config['items'];
+            } else {
+                $config['items'][$id]['active'] = $action === 'resume';
+            }
         } elseif ($action === 'delete') {
             unset($config['items'][$id]);
         } elseif ($action === 'save') {
@@ -31,11 +38,12 @@ function promo_save(array $post): void {
             $item = ['id'=>$id,'active'=>isset($post['active'])];
             foreach (['title'=>60,'body'=>400,'url'=>512,'business'=>16,'mode'=>10] as $key=>$limit) {
                 $item[$key] = trim($post[$key] ?? '');
-                if (mb_strlen($item[$key]) > $limit) throw new InvalidArgumentException('Сократите текст объявления.');
+                if (preg_match_all('/./us',$item[$key]) > $limit) throw new InvalidArgumentException('Сократите текст объявления.');
             }
-            if (!$item['title'] || !in_array($item['mode'],['expand','link','company'],true))
+            if ($item['title'] === '' || !in_array($item['mode'],['expand','link','company'],true))
                 throw new InvalidArgumentException('Проверьте заголовок и действие.');
-            if ($item['mode'] === 'expand' && !$item['body']) throw new InvalidArgumentException('Введите описание.');
+            if ($item['mode'] === 'expand' && $item['body'] === '') throw new InvalidArgumentException('Введите описание.');
+            if ($item['mode'] !== 'expand') $item['body'] = '';
             if ($item['mode'] !== 'link') $item['url'] = '';
             if ($item['mode'] !== 'company') $item['business'] = '';
             if ($item['mode'] === 'link' && (!filter_var($item['url'],FILTER_VALIDATE_URL) || !str_starts_with($item['url'],'https://')))

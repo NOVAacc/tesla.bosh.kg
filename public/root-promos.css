@@ -1,0 +1,48 @@
+.promos{display:grid;gap:16px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.promos [hidden]{display:none!important}
+.promos .pr-row,.promos .pr-tools,.promos .pr-settings{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.promos .pr-row>div{min-width:0;overflow-wrap:anywhere}
+.promos .pr-settings,.promos article{border-top:1px solid #e7e9ea;padding-top:16px;margin-top:16px}
+.promos .pr-settings{align-items:flex-end}
+.promos .pr-settings label:nth-of-type(2){flex:1;max-width:280px;min-width:155px}
+.promos .pr-note{color:#626971;font-size:14px;line-height:1.45;margin:8px 0 0;overflow-wrap:anywhere}
+.promos .pr-live,.promos [role=status]{color:#007456;font-weight:650}
+.promos [role=alert],.promos .pr-danger{background:#fff0ed;color:#ac2922}
+.promos [role]{padding:12px 16px;margin:0;border-radius:14px}
+.promos [role=status]{background:#e0f7ed}
+.promos button,.promos .pr-add,.promos .pr-tools a{font-weight:600;font-size:14px;justify-content:center}
+.promos .pr-add,.promos .pr-tools a{display:inline-flex;align-items:center;min-height:44px;border-radius:24px;text-decoration:none;padding:0 14px;background:#192322;color:white}
+.promos .pr-tools{gap:6px;justify-content:flex-start}
+.promos .pr-tools button,.promos #prTheme{background:#f0f2f4;color:#252a2e}
+.promos #prTheme[aria-pressed=true]{background:#192322;color:white}
+.promos label{display:block;min-width:0;font-size:14px;font-weight:600}
+.promos input:not([type=checkbox],[type=hidden]),.promos select,.promos textarea{display:block;font:400 16px system-ui;width:100%;min-width:0;min-height:46px;padding:10px 12px;margin-top:6px;border:1px solid #d7dbde;border-radius:12px;background:white;color:#181b20;resize:vertical}
+.promos .pr-check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.promos input[type=checkbox]{appearance:none;width:44px;height:26px;background:#adb4bc;border-radius:15px;position:relative;margin:0;cursor:pointer;flex:none}
+.promos input[type=checkbox]:before{content:"";position:absolute;width:20px;height:20px;border-radius:50%;top:3px;left:3px;background:white;box-shadow:0 1px 3px #0002}
+.promos input:checked{background:#00855f}
+.promos input:checked:before{left:21px}
+.promos [data-count]{float:right;color:#69737a;font-weight:400;font-size:13px}
+.promos .pr-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+#promoForm{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#promoForm .pr-note{margin-top:-12px}
+#promoForm summary{color:#ac2922;font-size:14px;padding:8px 0}
+#promoPreview{min-width:0;position:sticky;top:16px}
+.pr-map{margin-top:12px;min-height:290px;border-radius:20px;padding:38px 12px 26px;display:flex;align-items:flex-end;justify-content:center;background-color:#e1e6e4;background-image:linear-gradient(25deg,transparent 48%,#fff 48% 51%,transparent 51%),repeating-linear-gradient(107deg,transparent 0 60px,#ffffffbf 60px 67px),repeating-linear-gradient(17deg,transparent 0 44px,#ffffffc9 44px 50px),radial-gradient(ellipse at 80% 16%,#bcd9c8 0 16%,transparent 17%)}
+.pr-dark .pr-map{background-color:#343e46;background-blend-mode:soft-light}
+.pr-widget{position:relative;width:min(340px,100%);min-width:0;border-radius:18px;background:#fffffff5;color:#18202b;box-shadow:0 4px 22px #17243926;border:1px solid #8594a436;overflow-wrap:anywhere}
+.pr-dark .pr-widget{background:#20242bf5;color:white}
+.pr-widget #prTap{display:block;border-radius:18px;width:100%;padding:10px 68px 11px 15px;color:inherit;background:none;font:inherit;text-align:left;overflow-wrap:anywhere}
+#prTap small{display:block;opacity:.68;font-size:11px;margin-bottom:3px}
+#prTap strong{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#prClose,#prTap b{position:absolute;right:4px;top:6px;width:40px;height:40px;min-height:0;padding:0;line-height:40px;background:none;color:inherit;border:0;font-size:20px;cursor:pointer;text-align:center;font-weight:400}
+#prTap b{right:43px;width:22px;color:#12966e;font-weight:700}
+.pr-widget p{margin:0 15px 12px;max-height:24dvh;overflow:auto;font-size:14px;line-height:1.45;white-space:pre-line}
+@media(max-width:760px){
+.promos .pr-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+.promos .card{padding:16px}
+.promos .pr-settings label:nth-of-type(2),.promos .pr-settings button{width:100%;max-width:none;flex:auto}
+#promoPreview{position:static;grid-row:1}
+.pr-map{min-height:165px;padding:20px 10px}
+.promos .pr-tools button,.promos .pr-tools a{padding:0 10px;font-size:13px}
+}

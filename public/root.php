@@ -152,6 +152,8 @@ if ($allowed && $page==='updates') {
 }
 if ($allowed && $page === 'promos') {
   require_once __DIR__.'/api/map-promos.php';
+  $promoDone = $_SESSION['promoDone'] ?? '';
+  unset($_SESSION['promoDone']);
   $promoError = '';
   $promos = ['enabled'=>false,'seconds'=>0,'items'=>[]];
   try {
@@ -159,6 +161,7 @@ if ($allowed && $page === 'promos') {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       ev_csrf($_POST);
       promo_save($_POST);
+      $_SESSION['promoDone'] = $_POST['operation'];
       header('Location: /root?page=promos', true, 303);
       exit;
     }
@@ -421,6 +424,10 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Панель управления · Bosh Charge</title>
+  <?php if ($allowed && $page === 'promos'): ?>
+    <link rel="stylesheet" href="/root-promos.css?v=1">
+    <script defer src="/root-promos.js?v=1"></script>
+  <?php endif ?>
   <link rel="stylesheet" href="/root.css?v=<?= hash_file('sha256', __DIR__.'/root.css') ?>">
   <?php if ($allowed && in_array($page,['faq','smart','news'],true)): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">
@@ -650,7 +657,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <button type="submit">Сохранить настройки</button>
     </form><script src="/root-updates.js" defer></script><?php endif; ?></section>
     <?php elseif ($page === 'promos'): ?>
-    <section class="card"><?php require __DIR__.'/root-promos.php'; ?></section>
+    <section class="promos"><?php require __DIR__.'/root-promos.php'; ?></section>
     <?php elseif ($page === 'donation'): ?>
     <section class="card">
       <h2>Поддержка проекта</h2>
