@@ -202,6 +202,24 @@ function finik_payload(array $payment, array $config): object {
   ];
 }
 
+// Only expose known diagnostic words to the authenticated operator.
+// Never echo unknown values, IDs, URLs, request headers or arbitrary gateway JSON.
+function finik_probe_hint(string $response): ?string {
+  $hint = finik_error_hint($response);
+  if ($hint !== 'Finik вернул ошибку. Подробности уточняются по ID запроса.') return $hint;
+  $data = json_decode($response, true, 16);
+  $message = $data['ErrorMessage'] ?? $data['errorMessage'] ?? $data['message'] ?? null;
+  if (!is_string($message)) return $hint;
+  $words = explode(' ', 'a an the no of in from to is are was has been be not for this that and or with on by as at you your does do can cannot must have only please check contact support error failed failure unable could try again later internal server unexpected occurred request response invalid valid incorrect disabled inactive enabled active status blocked closed frozen expired suspended deleted found exist exists missing required provided allowed available unavailable authorized unauthorized forbidden access denied permission permissions unable sufficient insufficient funds balance negative limit exceeded minimum maximum lower greater less than equal too low high amount commission fee currency kgs account accountid id user owner merchant business company organization client customer partner recipient receiver sender payer wallet bank provider acquiring service services transaction operation payment payments paymentid order duplicate already created create creating process processing processed registered registration register linked connected belong belongs associated assigned match key api apikey signature public private type web card cardtype finik qr webhook webhookurl redirecturl url data field parameter value format name timestamp date enddate time timeout verification verified identification identified contract agreement enabled configured configuration default personal corporate legal entity number phone code gateway bad wrong supply specify set supplied supported found completed successful pending restricted restriction restrictions');
+  $tokens = preg_split('/[[:space:]:,.;!()]+/', strtolower(substr($message, 0, 400)), 40, PREG_SPLIT_NO_EMPTY);
+  $safe = [];
+  foreach ($tokens as $word) {
+    if (in_array($word, $words, true)) $safe[] = $word;
+    elseif (end($safe) !== '…') $safe[] = '…';
+  }
+  return count(array_diff($safe, ['…'])) >= 2 ? 'Finik: '.implode(' ', $safe) : $hint;
+}
+
 function finik_error_hint(string $response): ?string {
   $error = json_decode($response, true, 16);
   if (!is_array($error)) return null;
@@ -277,7 +295,7 @@ function finik_request_checkout(array $payment, array $config): array {
       $url !== null => null,
       !$sent => 'Соединение с Finik прервалось.',
       $status === 302 => 'Finik вернул перенаправление без разрешённой платёжной ссылки.',
-      default => finik_error_hint($response),
+      default => $config['mode'] === 'production_probe' ? finik_probe_hint($response) : finik_error_hint($response),
     },
   ]];
 }
