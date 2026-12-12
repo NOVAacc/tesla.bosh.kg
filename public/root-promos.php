@@ -4,7 +4,9 @@ $h = static fn($value) => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $companies = [];
 try { $companies = promo_companies(); } catch (Throwable $e) { $promoError .= ' Список компаний недоступен.'; }
 $modes = ['expand'=>'Раскрыть описание','link'=>'Перейти по ссылке','company'=>'Открыть компанию на карте'];
-$eligible = array_filter($promos['items'],static fn($item) => $item['active'] &&
+$now = time();
+$deadline = static fn($ts) => (new DateTimeImmutable('@'.$ts))->setTimezone(new DateTimeZone('Asia/Bishkek'))->format('d.m.Y H:i');
+$eligible = array_filter($promos['items'],static fn($item) => $item['active'] && !promo_expired($item, $now) &&
     ($item['mode'] !== 'company' || isset($companies[$item['business']])));
 $live = $promos['enabled'] ? ($promos['seconds'] ? $eligible : array_slice($eligible,0,1,true)) : [];
 $editId = (string)($_GET['edit'] ?? '');
@@ -42,19 +44,21 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
   <div class="pr-row"><h2>Объявления · <?= count($promos['items']) ?></h2><a class="pr-add" href="?page=promos#editor">+ Новое объявление</a></div>
   <?php if (!$promos['items']): ?><p class="pr-note">Создайте первое объявление ниже. Его можно сохранить на паузе и включить позже.</p><?php endif ?>
   <?php foreach ($promos['items'] as $id=>$item):
+    $expired = promo_expired($item, $now);
     $state = !$item['active'] ? 'На паузе' : (!isset($eligible[$id]) ? 'Компания недоступна' :
       (isset($live[$id]) ? 'В показе' : ($promos['enabled'] ? 'В очереди' : 'Готово к показу')));
   ?>
   <article class="pr-row">
     <div><strong><?= $h($item['title']) ?></strong>
-      <p class="pr-note"><span class="<?= isset($live[$id])?'pr-live':'' ?>"><?= $state ?></span> · <?= $modes[$item['mode']] ?></p>
+      <p class="pr-note"><span class="<?= isset($live[$id])?'pr-live':'' ?>"><?= $expired ? 'Срок истёк' : $state ?></span> · <?= $modes[$item['mode']] ?></p>
+      <p class="pr-note"><?= empty($item['days']) ? 'Без ограничения срока' : $item['days'].' дн. · '.(empty($item['expiresAt']) ? 'Ожидает запуска' : 'до '.$deadline($item['expiresAt']).' (Бишкек)') ?></p>
     </div>
     <form method="post" class="pr-tools">
       <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
       <input type="hidden" name="id" value="<?= $h($id) ?>">
       <?php if ($id!==array_key_first($promos['items'])): ?><button name="operation" value="first">На первое место</button><?php endif ?>
-      <button name="operation" value="<?= $item['active']?'pause':'resume' ?>"><?= $item['active']?'На паузу':'Включить' ?></button>
-      <a href="?page=promos&amp;edit=<?= $h($id) ?>#editor">Изменить</a>
+      <?php if (!$expired): ?><button name="operation" value="<?= $item['active']?'pause':'resume' ?>"><?= $item['active']?'На паузу':'Включить' ?></button><?php endif ?>
+      <a href="?page=promos&amp;edit=<?= $h($id) ?>#editor"><?= $expired ? 'Продлить' : 'Изменить' ?></a>
     </form>
   </article>
   <?php endforeach ?>
@@ -79,7 +83,13 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
         <option value="<?= (int)$id ?>" <?= (string)$id===($ad['business']??'')?'selected':'' ?>><?= $h($company['name']) ?> №<?= (int)$id ?></option>
       <?php endforeach ?>
     </select></label>
-    <label class="pr-check"><input name="active" type="checkbox" <?= !empty($ad['active'])?'checked':'' ?>> Включить объявление</label>
+    <label>Срок показа в днях<input type="number" name="days" min="1" max="9999" step="1" inputmode="numeric" placeholder="Без ограничения" value="<?= $h($ad['days']??'') ?>"></label>
+    <small class="pr-note">Отсчёт начинается, когда включены объявление и общий показ. Один день равен 24 часам. Пауза и ожидание в очереди входят в срок. Пустое поле снимает ограничение.</small>
+    <?php $previous = $promos['items'][$editId] ?? []; if (!empty($previous['expiresAt'])): ?>
+      <small class="pr-note">Текущий срок до <?= $deadline($previous['expiresAt']) ?> (Бишкек). Изменение числа дней сохраняет дату старта.</small>
+      <label class="pr-check"><input type="checkbox" name="restart" <?= (isset($_POST['restart']) || promo_expired($previous,$now))?'checked':'' ?>> Начать новый срок при включении</label>
+    <?php endif ?>
+    <label class="pr-check"><input name="active" type="checkbox" <?= !empty($ad['active']) && !promo_expired($previous,$now)?'checked':'' ?>> Включить объявление</label>
     <small class="pr-note"><?= $promos['enabled']?'Активные объявления участвуют в показе.':'Общий показ выключен. Сохранение его не включит.' ?></small>
     <button name="operation" value="save">Сохранить объявление</button>
     <?php if (!empty($ad['id'])): ?><details><summary>Удалить объявление</summary><p>Восстановить объявление после удаления нельзя.</p><button class="pr-danger" formnovalidate name="operation" value="delete">Подтвердить удаление</button></details><?php endif ?>

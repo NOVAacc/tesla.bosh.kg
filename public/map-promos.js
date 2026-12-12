@@ -4,6 +4,17 @@
   const detail = box.querySelector('p');
   const title = box.querySelector('strong');
   let items = [], current, rotation, poll, closed = false, busy = false;
+  let expiryTimer, offset = 0;
+  const remaining = item => item.expiresAt ? item.expiresAt * 1000 - (Date.now() + offset) : Infinity;
+  function expire() {
+    clearTimeout(expiryTimer);
+    if (closed) return;
+    items = items.filter(item => remaining(item) > 0);
+    if (current && !items.includes(current)) render(items[0]);
+    if (items.length < 2) clearInterval(rotation);
+    const wait = items.reduce((min,item) => Math.min(min,remaining(item)),Infinity);
+    if (Number.isFinite(wait)) expiryTimer = setTimeout(expire,Math.min(2147483647,Math.max(1,wait)));
+  }
   function render(item) {
     current = item;
     box.hidden = !item;
@@ -18,11 +29,17 @@
   }
   box.querySelector('button').onclick = () => {
     closed = true;
+    clearTimeout(expiryTimer);
     clearInterval(rotation);
     clearTimeout(poll);
     render(null);
   };
   action.onclick = async event => {
+    if (!current || remaining(current) <= 0) {
+      event.preventDefault();
+      expire();
+      return;
+    }
     if (current.mode === 'link') return;
     event.preventDefault();
     if (current.mode === 'expand') {
@@ -44,7 +61,8 @@
   function next() {
     if (document.hidden || busy || !detail.hidden || !box.getClientRects().length ||
         box.querySelector(':focus-visible') || (matchMedia('(hover:hover)').matches && box.matches(':hover'))) return;
-    render(items[(items.indexOf(current)+1)%items.length]);
+    expire();
+    if (items.length > 1) render(items[(items.indexOf(current)+1)%items.length]);
   }
   let loading = false;
   async function refresh() {
@@ -57,6 +75,7 @@
       if (!response.ok) throw Error();
       const data = await response.json();
       if (closed) return;
+      offset = data.serverTime ? data.serverTime * 1000 - Date.now() : 0;
       const updated = data.items.filter(item => item.mode !== 'link' || /^https:\/\//i.test(item.url));
       const changed = JSON.stringify(updated) !== JSON.stringify(items) || refresh.seconds !== data.seconds;
       if (changed) {
@@ -66,7 +85,9 @@
         render(items[0]);
         if (items.length > 1 && data.seconds >= 10) rotation = setInterval(next,data.seconds*1000);
       }
+      expire();
     } catch {
+      clearTimeout(expiryTimer);
       clearInterval(rotation);
       items = [];
       render(null);
@@ -75,6 +96,6 @@
       if (!closed) poll = setTimeout(refresh,30000);
     }
   }
-  document.addEventListener('visibilitychange',refresh);
+  document.addEventListener('visibilitychange',() => { expire(); refresh(); });
   refresh();
 })();

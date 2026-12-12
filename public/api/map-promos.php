@@ -10,7 +10,12 @@ function promo_read(): array {
     return json_decode(file_get_contents(promo_path()), true, 32, JSON_THROW_ON_ERROR);
 }
 
-function promo_save(array $post): void {
+function promo_expired(array $item, int $now): bool {
+    return !empty($item['expiresAt']) && $item['expiresAt'] <= $now;
+}
+
+function promo_save(array $post, ?int $now = null): void {
+    $now ??= time();
     $path = promo_path();
     $lock = fopen($path.'.lock', 'c');
     if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException();
@@ -28,6 +33,9 @@ function promo_save(array $post): void {
             if ($action === 'first') {
                 $config['items'] = [$id=>$config['items'][$id]] + $config['items'];
             } else {
+                if ($action === 'resume' && promo_expired($config['items'][$id], $now)) {
+                    throw new InvalidArgumentException('Срок истёк. Запустите новый срок в редакторе.');
+                }
                 $config['items'][$id]['active'] = $action === 'resume';
             }
         } elseif ($action === 'delete') {
@@ -50,8 +58,27 @@ function promo_save(array $post): void {
                 throw new InvalidArgumentException('Укажите полную ссылку HTTPS.');
             if ($item['mode'] === 'company' && !isset(promo_companies()[$item['business']]))
                 throw new InvalidArgumentException('Выберите компанию на карте.');
+            $old = $config['items'][$id] ?? [];
+            $days = trim((string)($post['days'] ?? ($old['days'] ?? '')));
+            if ($days !== '' && !preg_match('/^[1-9][0-9]{0,3}$/D', $days)) {
+                throw new InvalidArgumentException('Укажите от 1 до 9999 дней или оставьте поле пустым.');
+            }
+            if ($days !== '') {
+                $item['days'] = (int)$days;
+                if (!isset($post['restart']) && !empty($old['expiresAt'])) {
+                    $item['expiresAt'] = $old['expiresAt'] + ($item['days'] - $old['days']) * 86400;
+                }
+                if (promo_expired($item, $now)) $item['active'] = false;
+            }
             $config['items'][$id] = $item;
         } else throw new InvalidArgumentException('Неизвестное действие.');
+        foreach ($config['items'] as $key => $campaign) {
+            if (promo_expired($campaign, $now)) {
+                $config['items'][$key]['active'] = false;
+            } elseif ($config['enabled'] && $campaign['active'] && !empty($campaign['days']) && empty($campaign['expiresAt'])) {
+                $config['items'][$key]['expiresAt'] = $now + $campaign['days'] * 86400;
+            }
+        }
         $tmp = tempnam(dirname($path),'promo');
         $json = json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         if (!$tmp || file_put_contents($tmp,$json) !== strlen($json) || !rename($tmp,$path)) throw new RuntimeException();
@@ -74,9 +101,11 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     try {
         $config = promo_read();
         $items = [];
+        $now = time();
         if ($config['enabled']) {
             foreach ($config['items'] as $item) {
-                if (!$item['active']) continue;
+                if (!$item['active'] || promo_expired($item, $now)) continue;
+                unset($item['days']);
                 if ($item['mode'] === 'company') {
                     require_once __DIR__.'/account-bootstrap.php';
                     $companies ??= promo_companies();
@@ -86,7 +115,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                 $items[] = $item;
             }
         }
-        echo json_encode(['seconds'=>$config['seconds'],'items'=>$items],JSON_THROW_ON_ERROR);
+        echo json_encode(['serverTime'=>$now,'seconds'=>$config['seconds'],'items'=>$items],JSON_THROW_ON_ERROR);
     } catch (Throwable $error) {
         http_response_code(503);
         echo '{"items":[]}';

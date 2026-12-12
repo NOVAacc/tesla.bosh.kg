@@ -31,6 +31,30 @@ try {
     check_promo(!promo_read()['enabled'] && promo_read()['items'][$one]['active'] && promo_read()['seconds']===15);
     promo_save(['operation'=>'delete','id'=>$two]);
     check_promo(count(promo_read()['items'])===1);
+    $adPost = ['operation'=>'save','id'=>$one,'title'=>'Timed','mode'=>'expand','body'=>'Details','days'=>'2','active'=>'on'];
+    promo_save($adPost,100);
+    check_promo(!isset(promo_read()['items'][$one]['expiresAt']));
+    promo_save(['operation'=>'settings','enabled'=>'on','seconds'=>'10'],200);
+    $end = 200 + 2*86400;
+    promo_save(['operation'=>'pause','id'=>$one],300);
+    promo_save(['operation'=>'resume','id'=>$one],400);
+    promo_save($adPost,500);
+    $timed = promo_read()['items'][$one];
+    check_promo($timed['expiresAt'] === $end && !promo_expired($timed,$end-1) && promo_expired($timed,$end));
+    try {
+        promo_save(['operation'=>'resume','id'=>$one],$end);
+        throw new RuntimeException('Expired ad resumed');
+    } catch (InvalidArgumentException $expected) {}
+    promo_save($adPost + ['restart'=>'on'],$end+1);
+    check_promo(promo_read()['items'][$one]['expiresAt'] === $end+1+2*86400);
+    promo_save(['days'=>''] + $adPost,$end+2);
+    check_promo(!isset(promo_read()['items'][$one]['expiresAt']));
+    foreach (['-1','0','2.5','10000'] as $bad) {
+        try {
+            promo_save(['days'=>$bad] + $adPost,$end+3);
+            throw new RuntimeException('Invalid duration accepted');
+        } catch (InvalidArgumentException $expected) {}
+    }
 } finally {
     foreach ([promo_path(),promo_path().'.lock'] as $file) if (is_file($file)) unlink($file);
     rmdir($dir);

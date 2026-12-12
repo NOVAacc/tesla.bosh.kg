@@ -371,7 +371,7 @@ async function fetchMapStations(){
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal});
 }
 let earlyStationRequest=fetchMapStations().catch(()=>null);
-</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=1"></script>
+</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=2"></script>
 <style>
 #mapPromo{position:absolute;bottom:calc(var(--dock-clearance,0px) + 26px);left:50%;transform:translateX(-50%);z-index:690;width:min(340px,calc(100% - 116px));border-radius:18px;background:#fffffff5;color:#18202b;box-shadow:0 4px 22px #17243926;border:1px solid #8594a436;overflow-wrap:anywhere}
 #mapPromo a{display:block;padding:10px 68px 11px 15px;color:inherit;text-decoration:none}
