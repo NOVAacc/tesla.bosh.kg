@@ -15,7 +15,7 @@ if (!in_array($category, ['ev-service', 'charging-accessories'], true)) {
 
 try {
   $query = ev_db()->prepare("
-    SELECT b.name, b.address, b.description, b.phone, b.whatsapp, b.latitude AS lat, b.longitude AS lng
+    SELECT b.id, b.name, b.address, b.description, b.phone, b.whatsapp, b.latitude AS lat, b.longitude AS lng
     FROM businesses AS b
     JOIN business_categories AS c ON c.id = b.category_id
     WHERE b.status = 'approved' AND c.slug = ?

@@ -21,6 +21,7 @@ $page = match ($_GET['page'] ?? null) {
   'businesses' => 'businesses',
   'faq' => 'faq',
   'news' => 'news',
+  'promos' => 'promos',
   'donation' => 'donation',
   'users' => 'users',
   'analytics' => 'analytics',
@@ -147,6 +148,25 @@ if ($allowed && $page==='updates') {
   } catch (Throwable $error) {
     $updateError=$error instanceof InvalidArgumentException?$error->getMessage():'Не удалось сохранить или загрузить настройки.';
     try {$updateSettings=app_update_read();}catch(Throwable $ignored){}
+  }
+}
+if ($allowed && $page === 'promos') {
+  require_once __DIR__.'/api/map-promos.php';
+  $promoError = '';
+  $promos = ['enabled'=>false,'seconds'=>0,'items'=>[]];
+  try {
+    $promos = promo_read();
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      ev_csrf($_POST);
+      promo_save($_POST);
+      header('Location: /root?page=promos', true, 303);
+      exit;
+    }
+  } catch (InvalidArgumentException $error) {
+    $promoError = $error->getMessage();
+  } catch (Throwable $error) {
+    error_log('Map promotions: '.$error->getMessage());
+    $promoError = 'Ошибка доступа к настройкам рекламы.';
   }
 }
 $donationError = '';
@@ -431,6 +451,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=comments"<?= $page === 'comments' ? ' aria-current="page"' : '' ?>>Комментарии</a>
       <a href="/root?page=news"<?= $page === 'news' ? ' aria-current="page"' : '' ?>>Новости</a>
       <a href="/root?page=faq"<?= $page === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
+      <a href="/root?page=promos"<?= $page === 'promos' ? ' aria-current="page"' : '' ?>>Реклама на карте</a>
       <a href="/root?page=donation"<?= $page === 'donation' ? ' aria-current="page"' : '' ?>>Поддержка проекта</a>
     </nav>
     <?php if ($page === 'push'): ?>
@@ -628,6 +649,8 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       </fieldset><?php endforeach; ?>
       <button type="submit">Сохранить настройки</button>
     </form><script src="/root-updates.js" defer></script><?php endif; ?></section>
+    <?php elseif ($page === 'promos'): ?>
+    <section class="card"><?php require __DIR__.'/root-promos.php'; ?></section>
     <?php elseif ($page === 'donation'): ?>
     <section class="card">
       <h2>Поддержка проекта</h2>
