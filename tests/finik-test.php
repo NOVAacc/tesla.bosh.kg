@@ -30,6 +30,8 @@ check($beta->RedirectUrl === 'https://bosh.example/finik-payment.php?id='.$id, '
 
 check(finik_error_hint('{"ErrorMessage":"Account status must be Enabled"}') === 'Finik требует статус счёта Enabled.', 'recognize required account status');
 check(finik_error_hint('{"message":"unexpected secret payload"}') === 'Finik вернул ошибку. Подробности уточняются по ID запроса.', 'never surface raw provider payload');
+check(finik_probe_hint('{"message":"Account abc123 does not belong to client 123456"}') === 'Finik: account … does not belong to client …', 'probe masks identifiers');
+check(finik_probe_hint('{"message":"Private key https://example.com abcDEF123"}') === 'Finik: private key …', 'probe masks URLs and opaque data');
 check(finik_error_hint('<html>gateway error</html>') === null, 'ignore non-JSON gateway payload');
 
 $hostname = 'bosh.example';
