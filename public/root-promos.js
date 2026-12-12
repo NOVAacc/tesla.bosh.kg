@@ -40,8 +40,21 @@
   const modes = {expand:'⌄',link:'↗',company:'⌖'};
   function destination() {
     if (fields.mode.value === 'link') {
-      const url = fields.url.value.trim();
-      return url && fields.url.validity.valid ? 'Переход на ' + url : 'Укажите ссылку с https://';
+      let url = fields.url.value.trim();
+      if (/^\+?[0-9][0-9\s().-]*$/.test(url)) url = 'https://wa.me/' + url;
+      url = url.replace(/^whatsapp:\/\/send\/?\?/i,'https://api.whatsapp.com/send?')
+        .replace(/^(?:(?:https?:)?\/\/)?(wa\.me|(?:api\.|chat\.|www\.|web\.)?whatsapp\.com|wa\.link)(?=[/?#]|$)/i,'https://$1')
+        .replace(/^(https:\/\/wa\.me\/)([+0-9][0-9\s().-]*)(?=\/|[?#]|$)/i,(_,prefix,number)=>prefix+number.replace(/\D/g,''));
+      try {
+        const target = new URL(url);
+        if (target.protocol === 'https:' && !target.username && !target.password) {
+          if (target.hostname === 'wa.me' && /^\/\d+\/?$/.test(target.pathname) && !/^\/[1-9]\d{6,14}\/?$/.test(target.pathname)) {
+            return 'Проверьте номер WhatsApp и код страны.';
+          }
+          return 'Переход на ' + decodeURI(target.href);
+        }
+      } catch {}
+      return 'Укажите ссылку HTTPS или номер WhatsApp с кодом страны.';
     }
     return fields.business.value ? 'Карточка компании · ' + fields.business.selectedOptions[0].textContent :
       'Выберите компанию для перехода на карте.';

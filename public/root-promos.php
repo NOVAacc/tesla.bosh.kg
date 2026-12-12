@@ -86,7 +86,7 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
       <?php endforeach ?>
     </select></label>
     <label data-mode="expand"><span data-count="body"></span>Описание<textarea name="body" rows="4" maxlength="400" placeholder="Расскажите об условиях предложения"><?= $h($ad['body']??'') ?></textarea></label>
-    <label data-mode="link">Ссылка HTTPS<input type="url" name="url" pattern="https://.+" maxlength="512" placeholder="https://example.com" value="<?= $h($ad['url']??'') ?>"></label>
+    <label data-mode="link">Ссылка HTTPS или WhatsApp<input type="text" name="url" autocapitalize="none" spellcheck="false" maxlength="8192" placeholder="wa.me/996… или +996…" value="<?= $h($ad['url']??'') ?>"><small class="pr-note">Для WhatsApp можно ввести номер с кодом страны или вставить ссылку с готовым сообщением.</small></label>
     <label data-mode="company">Компания<select name="business"><option value="">Выберите компанию</option>
       <?php foreach ($companies as $id=>$company): ?>
         <option value="<?= (int)$id ?>" <?= (string)$id===($ad['business']??'')?'selected':'' ?>><?= $h($company['name']) ?> №<?= (int)$id ?></option>
