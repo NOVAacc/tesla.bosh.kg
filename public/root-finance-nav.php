@@ -6,7 +6,7 @@ if (!isset($allowed, $page) || !$allowed || $page !== 'finances') {
 ?>
 <header class="shop-admin-head">
   <div>
-    <h2>Финансы</h2>
+    <h2>Финансы<button type="button" data-help="finance" aria-label="Справка. Финансы" aria-haspopup="dialog"></button></h2>
     <p>Платежи Finik и управление доступом к платным услугам.</p>
   </div>
   <a class="shop-secondary" href="/freedompay-probe.php">Проверка Freedom Pay KG</a>

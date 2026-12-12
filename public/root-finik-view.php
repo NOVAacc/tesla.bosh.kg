@@ -60,7 +60,7 @@ $finikEventLabels = [
   <?php endif; ?>
 </section>
 <section class="card shop-list">
-  <h2>Показ платных услуг</h2>
+  <h2>Показ платных услуг<button type="button" data-help="paid" aria-label="Справка. Видимость платных услуг" aria-haspopup="dialog"></button></h2>
   <?php if (($_GET['visibility_saved'] ?? '') === '1'): ?><p class="shop-notice" role="status">Настройка сохранена.</p><?php endif; ?>
   <?php if ($paidServicesPublic === null): ?>
     <p class="shop-notice shop-error" role="alert">Настройка показа недоступна.</p>

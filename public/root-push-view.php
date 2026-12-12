@@ -15,7 +15,7 @@ try {
 <div class="shop-admin push-admin">
   <header class="shop-admin-head">
     <div>
-      <h2>Уведомления</h2>
+      <h2>Уведомления<button type="button" data-help="push" aria-label="Справка. Push-рассылки" aria-haspopup="dialog"></button></h2>
       <p>Рассылки на iOS, веб и Android и история отправок.</p>
     </div>
     <?php if ($pushHistory): ?><a class="shop-secondary" href="#pushHistory">К истории</a><?php endif; ?>
