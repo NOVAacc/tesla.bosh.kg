@@ -47,6 +47,67 @@
     clearTimeout(poll);
     render(null);
   };
+  const report = document.createElement('button');
+  report.type = 'button';
+  report.textContent = 'Пожаловаться';
+  report.setAttribute('aria-label','Пожаловаться на рекламу');
+  report.style.cssText = 'left:74px;right:auto;top:0;width:auto;height:32px;line-height:normal;font-size:12px;padding:0 7px;text-decoration:underline';
+  box.append(report);
+  const dialog = document.createElement('dialog');
+  dialog.style.cssText = 'width:min(320px,85vw);box-sizing:border-box;border:none;border-radius:20px;padding:20px;color-scheme:light dark';
+  dialog.setAttribute('aria-labelledby','reportHeading');
+  dialog.innerHTML = `<strong id="reportHeading">Пожаловаться на рекламу</strong>
+    <p style="overflow-wrap:anywhere"></p>
+    <form><label>Причина<select style="display:block;width:100%;font-size:16px;margin:8px 0;height:44px">
+      <option value="content">Неуместная реклама</option>
+      <option value="age">Не подходит по возрасту</option>
+      <option value="fraud">Обман или мошенничество</option>
+      <option value="other">Другое</option>
+    </select></label>
+    <button style="width:100%;background:#087554;color:white;border:0;border-radius:12px;height:44px">Отправить жалобу</button></form>
+    <div role="status"></div><button type="button" style="width:100%;height:44px;border:0;color:inherit;background:transparent">Отмена</button>`;
+  document.body.append(dialog);
+  const form = dialog.querySelector('form');
+  const cancel = dialog.lastElementChild;
+  const status = dialog.querySelector('[role=status]');
+  const submit = form.querySelector('button');
+  cancel.onclick = () => dialog.close();
+  dialog.oncancel = e => { if (submit.disabled) e.preventDefault(); };
+  let selected;
+  report.onclick = () => {
+    if (!current) return;
+    selected = current;
+    dialog.querySelector('p').textContent = selected.title;
+    form.reset();
+    form.hidden = false;
+    status.textContent = '';
+    cancel.textContent = 'Отмена';
+    dialog.showModal();
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = cancel.disabled = true;
+    status.textContent = 'Отправляем…';
+    try {
+      const response = await window.TeslaMapPlatform.fetchData('/api/map-promos.php?action=report',{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id:selected.id, revision:selected.revision, reason:form.querySelector('select').value}),
+        signal:AbortSignal.timeout(10000)
+      });
+      if (response.status === 409) {
+        status.textContent = 'Объявление изменилось или снято с показа.';
+      } else {
+        if (!response.ok || !(await response.json()).ok) throw Error();
+        status.textContent = 'Спасибо! Жалоба отправлена на проверку.';
+        if (selected === current) box.querySelector('button').click();
+      }
+      form.hidden = true;
+      cancel.textContent = 'Закрыть';
+    } catch {
+      status.textContent = 'Не удалось отправить жалобу. Попробуйте позже.';
+    } finally { submit.disabled = cancel.disabled = false; }
+  };
   action.onclick = async event => {
     if (!current || remaining(current) <= 0) {
       event.preventDefault();
@@ -72,7 +133,7 @@
     } finally { busy = false; }
   };
   function next() {
-    if (document.hidden || busy || !detail.hidden || !box.getClientRects().length ||
+    if (dialog.open || document.hidden || busy || !detail.hidden || !box.getClientRects().length ||
         box.querySelector(':focus-visible') || (matchMedia('(hover:hover)').matches && box.matches(':hover'))) return;
     expire();
     if (items.length > 1) render(items[(items.indexOf(current)+1)%items.length]);
