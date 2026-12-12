@@ -8,6 +8,9 @@ function check(bool $result, string $case): void {
 }
 
 check(openssl_pkey_get_public(FINIK_BETA_WEBHOOK_PUBLIC_KEY) !== false, 'published Finik Beta public key parses');
+$providerKey = openssl_pkey_get_public(FINIK_PRODUCTION_WEBHOOK_PUBLIC_KEY);
+check($providerKey !== false && openssl_pkey_get_details($providerKey)['bits'] === 2048, 'production verification key');
+check(openssl_pkey_get_details($providerKey)['key'] !== openssl_pkey_get_details(openssl_pkey_get_public(FINIK_BETA_WEBHOOK_PUBLIC_KEY))['key'], 'distinct provider keys');
 $id = finik_uuid();
 check(finik_uuid_valid($id), 'UUID');
 check(finik_minor(1.25) === 125 && finik_minor(1.255) === null && finik_minor('1') === null, 'minor units');
@@ -25,7 +28,7 @@ check($production->Amount === 1 && $production->Data->accountId === $probe['acco
 check($production->RedirectUrl === 'https://bosh.example/finik-production-probe.php', 'probe returns to admin page');
 check($beta->RedirectUrl === 'https://bosh.example/finik-payment.php?id='.$id, 'beta return stays on payment page');
 
-check(finik_error_hint('{"ErrorMessage":"Account status must be Enabled"}') === 'Счёт Finik не активен.', 'recognize inactive account');
+check(finik_error_hint('{"ErrorMessage":"Account status must be Enabled"}') === 'Finik требует статус счёта Enabled.', 'recognize required account status');
 check(finik_error_hint('{"message":"unexpected secret payload"}') === 'Finik вернул ошибку. Подробности уточняются по ID запроса.', 'never surface raw provider payload');
 check(finik_error_hint('<html>gateway error</html>') === null, 'ignore non-JSON gateway payload');
 
