@@ -281,3 +281,10 @@ test('Charge24: отключение станции имеет приорите�
  }
  assert.equal(normalizeCharge24([point])[0].availableConnectors,2);
 });
+
+test('map promotion editor and controls use isolated private settings', async t => {
+  const {spawnSync,execFileSync} = await import('node:child_process');
+  if (spawnSync('php',['-v']).error?.code === 'ENOENT') return t.skip('PHP CLI unavailable');
+  execFileSync('php',['-l','public/root.php']);
+  execFileSync('php',['test-promos.php'],{stdio:'inherit'});
+});
