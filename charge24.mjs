@@ -42,7 +42,8 @@ export function normalizeCharge24(raw) {
    const lat=Number(x.lat??x.data?.latitude??x.locationGroup?.data?.latitude??x.coordinates?.latitude);
    const lng=Number(x.lng??x.data?.longitude??x.locationGroup?.data?.longitude??x.coordinates?.longitude);
    if (!Number.isFinite(lat)||!Number.isFinite(lng)||lat<39||lat>44||lng<69||lng>81) return null;
-   const connectors=(x.connectors||[]).map(c=>({id:String(c.connectorId??c.id??''),type:c.data?.name??c.type??null,status:c.status??'UNKNOWN',percentage:c.data?.percentage??null,available:/^(available|free)$/i.test(c.status??'')}));
-   return {id:'charge24:'+x.id,operator:'Charge24',name:x.name||x.data?.name||'Зарядная станция',address:x.data?.address??x.locationGroup?.address??x.address??'',lat,lng,active:x.isOpen!==false,blocked:false,powerKw:x.data?.tariffPower??null,price:x.data?.tariffPrice??null,connectors,totalConnectors:connectors.length,availableConnectors:connectors.filter(c=>c.available).length};
+   const active=x.isOpen!==false && String(x.status??'').trim().toLowerCase()!=='off';
+   const connectors=(x.connectors||[]).map(c=>({id:String(c.connectorId??c.id??''),type:c.data?.name??c.type??null,status:active?(c.status??'UNKNOWN'):'Unavailable',percentage:active?(c.data?.percentage??null):null,available:active&&/^(available|free)$/i.test(c.status??'')}));
+   return {id:'charge24:'+x.id,operator:'Charge24',name:x.name||x.data?.name||'Зарядная станция',address:x.data?.address??x.locationGroup?.address??x.address??'',lat,lng,active,blocked:false,powerKw:x.data?.tariffPower??null,price:x.data?.tariffPrice??null,connectors,totalConnectors:connectors.length,availableConnectors:connectors.filter(c=>c.available).length};
  }).filter(Boolean);
 }

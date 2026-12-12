@@ -16,7 +16,7 @@ test('Charge24: удалённые устройства исключаются �
   { ...point, id: '1219', isOpen: false },
  ]);
  assert.deepEqual(stations.map(({ id, active }) => [id, active]), [
-  ['charge24:1218', true],
+  ['charge24:1218', false],
   ['charge24:1219', false],
  ]);
 });
@@ -268,4 +268,16 @@ test('Account startup renders only the loading state until the session is known'
  assert.ok(startup.indexOf("await api('me'") < startup.indexOf('showUser(session.user)'));
  assert.match(html, /\$\('accountIntro'\)\.hidden=signedIn/);
  assert.match(startup, /\$\('accountRetry'\)\.hidden=false/);
+});
+
+test('Charge24: отключение станции имеет приоритет над Available на портах',()=>{
+ const point={id:1392,lat:42.826521,lng:74.61051,isOpen:true,status:'on',
+   connectors:['GBT','CCS2'].map((name,i)=>({connectorId:i+1,status:'Available',data:{name}}))};
+ for(const flags of [{status:'off'},{status:' OFF '},{isOpen:false}]){
+   const [station]=normalizeCharge24([{...point,...flags}]);
+   assert.equal(station.active,false);
+   assert.equal(station.availableConnectors,0);
+   assert.ok(station.connectors.every(c=>!c.available && c.status==='Unavailable'));
+ }
+ assert.equal(normalizeCharge24([point])[0].availableConnectors,2);
 });
