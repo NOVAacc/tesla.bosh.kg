@@ -365,13 +365,25 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
  .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=7"></script><script>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=8"></script><script>
 async function fetchMapStations(){
  const signal=window.AbortSignal?.timeout?.(45000);
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal});
 }
 let earlyStationRequest=fetchMapStations().catch(()=>null);
-</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script></head><body>
+</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=1"></script>
+<style>
+#mapPromo{position:absolute;bottom:calc(var(--dock-clearance,0px) + 26px);left:50%;transform:translateX(-50%);z-index:690;width:min(340px,calc(100% - 116px));border-radius:18px;background:#fffffff5;color:#18202b;box-shadow:0 4px 22px #17243926;border:1px solid #8594a436;overflow-wrap:anywhere}
+#mapPromo a{display:block;padding:10px 68px 11px 15px;color:inherit;text-decoration:none}
+#mapPromo small{display:block;color:inherit;opacity:.68;font-size:11px;margin-bottom:3px}
+#mapPromo strong{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#mapPromo button,#mapPromo b{position:absolute;right:4px;top:6px;width:40px;height:40px;line-height:40px;background:none;color:inherit;border:0;font-size:20px;cursor:pointer;text-align:center}
+#mapPromo b{right:43px;width:22px;color:#12966e}
+#mapPromo p{margin:0 15px 12px;max-height:24dvh;overflow:auto;font-size:14px;line-height:1.45;white-space:pre-line}
+html[data-theme=dark] #mapPromo{background:#20242bf5;color:white}
+body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list-view.is-open,#mapLayers[open],.mobile-more[open],.connector-picker.is-open,#donationCard:not([hidden]) #donationDetails:not([hidden]),#map .leaflet-popup) #mapPromo{display:none}
+@media(min-width:900px){#mapPromo{bottom:80px}}
+</style></head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
@@ -422,7 +434,8 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
     <img id="donationQr" alt="QR-код для поддержки проекта">
   </div>
 </aside>
-</div><div class="map-loading" id="mapLoading">
+</div><aside id="mapPromo" hidden><a target="_blank" rel="noopener noreferrer sponsored"><small>Реклама</small><strong></strong><b aria-hidden="true"></b></a><button type="button" aria-label="Скрыть рекламу">×</button><p hidden></p></aside>
+<div class="map-loading" id="mapLoading">
   <span class="map-loading-pin" id="mapLoadingPin" aria-hidden="true">
     <span class="map-loading-pin-shadow"></span>
     <span class="map-loading-pin-head"></span>
@@ -493,6 +506,7 @@ baseTiles.addTo(map);const layer=L.layerGroup().addTo(map);let stations=[],meta=
 const accessoryIcon='M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0V8Zm5 8v5';
 
 function createBusinessLayer({id,name,icon,category,marker,track}){
+ const markers=new Map();
  const group=L.layerGroup();
  const template=$('mapBusinessFeedback');
  const feedback=template.content.firstElementChild.cloneNode(true);
@@ -538,12 +552,13 @@ function createBusinessLayer({id,name,icon,category,marker,track}){
     }
     const route=route2gisLink(item);
     if(route)details.append(route);
-    L.marker([item.lat,item.lng],{icon:markerIcon,title:item.name,alt:item.name})
-     .bindPopup(details,{maxHeight:300}).addTo(group);
+    markers.set(String(item.id),L.marker([item.lat,item.lng],{icon:markerIcon,title:item.name,alt:item.name})
+     .bindPopup(details,{maxHeight:300}).addTo(group));
    }
    loaded=true;
    status.textContent=items.length?'':'В этом слое пока нет компаний.';
   }catch{
+   markers.clear();
    group.clearLayers();
    status.textContent='Не удалось загрузить слой.';
    retry.hidden=false;
@@ -559,7 +574,15 @@ function createBusinessLayer({id,name,icon,category,marker,track}){
  }
 
  retry.addEventListener('click',ensureLoaded);
- return {id,name,icon,visible:false,description:status.id,setVisible(visible){
+ return {id,name,icon,visible:false,description:status.id,async openCompany(key){
+  if($(id).getAttribute('aria-pressed')!=='true')$(id).click();
+  await request;
+  const target=markers.get(String(key));
+  if(!target || !map.hasLayer(group) || listMode)return false;
+  map.setView(target.getLatLng(),Math.max(16,map.getZoom()),{animate:false});
+  target.openPopup();
+  return true;
+ },setVisible(visible){
   feedback.hidden=!visible;
   if(visible){
    if(track)window.evTrack?.(track);
@@ -1587,6 +1610,9 @@ map.on('click',()=>{if(mobileMQ.matches&&selectedStation)closeStationPanel()});
 map.on('click',()=>{if(!mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);
 setupMapLayers();
+window.openPromotedCompany=({business,category})=>mapLayers.find(layer=>
+ layer.id===(category==='charging-accessories'?'mapLayerAccessories':'mapLayerServices')
+).openCompany(business);
 syncMobileLayout();
 if(!mobileMQ.matches)setListMode(true);
 if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));observer.observe($('map'))}

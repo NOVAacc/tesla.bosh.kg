@@ -35,7 +35,7 @@
     return url.origin === origin && /^\/(?:shop(?:\.html)?|orders(?:\.html)?|api\/(?:shop(?:-lead|-photo)?|orders|order-qr)\.php)(?:\/|$)/i.test(url.pathname);
   }
   const publicDataPaths = new Set([
-    '/api/stations', '/api/map-services.php', '/api/donation.php', '/api/faq.php', '/api/app-update.php', '/api/news.php'
+    '/api/stations', '/api/map-services.php', '/api/map-promos.php', '/api/donation.php', '/api/faq.php', '/api/app-update.php', '/api/news.php'
   ]);
 
   const sessionActions = new Map([
