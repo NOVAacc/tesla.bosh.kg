@@ -35,7 +35,7 @@ try {
       ev_response(200, ['service'=>[
         'name'=>FINIK_PILOT_SERVICE_NAME,
         'amountMinor'=>FINIK_PILOT_SERVICE_AMOUNT,
-        'available'=>$offered && finik_config() !== null,
+        'available'=>$offered && finik_checkout_enabled(finik_config()),
         'active'=>$paid && !$paused,
         'paused'=>$paused,
         'accessExpires'=>isset($payment['access_expires']) ? (int)$payment['access_expires'] : null,

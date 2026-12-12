@@ -19,7 +19,7 @@ function finik_report_inbox(): void {
     $failed = glob(FINIK_INBOX_DIR.'/*.json.failed') ?: [];
     printf("Finik inbox: %d pending, %d rejected\n", count($pending), count($failed));
     $config = finik_config();
-    if (!$config) { echo "Finik worker Beta configuration unavailable.\n"; return; }
+    if (!$config) { echo "Finik worker configuration unavailable.\n"; return; }
     $db = ev_db();
     $reasons = [];
     foreach (array_slice(array_merge($pending, $failed), 0, 100) as $file) {
@@ -33,7 +33,7 @@ function finik_report_inbox(): void {
         !is_string($body->status ?? null) || !in_array(strtolower($body->status), ['success', 'succeeded'], true) => 'invalid_status',
         !is_string($body->id ?? null) || !preg_match('/^[a-zA-Z0-9_-]{1,180}$/D', $body->id) => 'invalid_operation_id',
         !$row => 'order_not_found',
-        $row['environment'] !== 'beta' || $row['item_type'] !== 'test' => 'order_outside_beta_tests',
+        $row['environment'] !== $config['mode'] || ($body->verifiedEnvironment ?? 'beta') !== $config['mode'] => 'environment_mismatch',
         $config['account_id'] !== $row['account_id'] => 'configured_account_changed',
         ($body->data->accountId ?? $row['account_id']) !== $row['account_id'] => 'account_mismatch',
         ($body->currency ?? 'KGS') !== $row['currency'] => 'currency_mismatch',

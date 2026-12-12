@@ -95,6 +95,11 @@ try {
   rmdir($inbox);
 }
 
+check(!finik_environment_url('https://beta.qr.finik.kg/#test', 'production'), 'live rejects sandbox QR');
+check(finik_environment_url('https://qr.finik.kg/#test', 'production'), 'production QR');
+check(!finik_checkout_enabled(['mode'=>'production']), 'production closed by default');
+$livePayload = finik_payload($probe, ['mode'=>'production','origin'=>'https://tesla.bosh.kg']);
+check($livePayload->RedirectUrl === 'https://tesla.bosh.kg/finik-payment.php?id='.$id, 'live return');
 $dsn = getenv('FINIK_TEST_DSN');
 if ($dsn) {
   // Use a fresh test database. The test creates the Finik tables and writes synthetic payments.
@@ -104,6 +109,7 @@ if ($dsn) {
   ]);
   $db->exec(file_get_contents(__DIR__.'/../database/027_finik_payments.sql'));
   $db->exec(file_get_contents(__DIR__.'/../database/031_subscription_access.sql'));
+  $db->exec(file_get_contents(__DIR__.'/../database/040_finik_production.sql'));
   $secondId = finik_uuid();
   $insert = $db->prepare("INSERT INTO finik_payments
     (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
@@ -172,6 +178,21 @@ if ($dsn) {
   $db->prepare("UPDATE finik_payments SET paid_at=UTC_TIMESTAMP()-INTERVAL 30 DAY WHERE id=?")->execute([$pilotId]);
   check(finik_pilot_service_payment($db, 2) === null, 'radar can be renewed after expiry');
   check(ev_connector_alert_plan($db, 2) === EV_CONNECTOR_ALERT_FREE_PLAN, 'expired radar returns to the free plan');
+  $db->prepare("UPDATE finik_payments SET environment='production',status='awaiting',operation_id=NULL,paid_at=NULL WHERE id=?")->execute([$pilotId]);
+  $live = ['mode'=>'production'] + $config;
+  check(finik_confirm($db, $body, $config) === 422, 'beta cannot confirm production');
+  check(finik_confirm($db, $body, $live) === 422, 'untagged inbox entry cannot confirm production');
+  $body->verifiedEnvironment = 'production';
+  $body->amount = 1;
+  check(finik_confirm($db, $body, $live) === 422, 'live amount mismatch');
+  $body->amount = 100;
+  check(finik_confirm($db, $body, $live) === 200, 'live confirmation');
+  check(finik_confirm($db, $body, $live) === 200, 'live replay');
+  check(finik_pilot_service_payment($db, 2) === null, 'beta isolates live subscription');
+  putenv('FINIK_PRODUCTION_CONFIG=/missing/production.json');
+  check(finik_config() === null, 'missing live config never falls back');
+  check(finik_pilot_service_payment($db, 2)['status'] === 'paid', 'live access while checkout paused');
+  putenv('FINIK_PRODUCTION_CONFIG');
   echo "Finik database checks passed\n";
 }
 echo "Finik protocol checks passed\n";
