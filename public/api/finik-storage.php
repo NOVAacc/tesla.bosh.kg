@@ -165,7 +165,7 @@ function finik_checkout_url(string $url): bool {
 }
 
 function finik_environment_url(string $url, string $mode): bool {
-  return finik_checkout_url($url) && ($mode === 'beta' || str_starts_with($url, 'https://qr.finik.kg/'));
+  return finik_checkout_url($url) && ($mode === 'beta' || in_array(parse_url($url, PHP_URL_HOST), ['qr.finik.kg', 'qr.finik'], true));
 }
 
 function finik_payload(array $payment, array $config): object {

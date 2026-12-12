@@ -98,6 +98,7 @@ try {
 check(!finik_environment_url('https://beta.qr.finik.kg/#test', 'production'), 'live rejects sandbox QR');
 check(finik_environment_url('https://qr.finik.kg/#test', 'production'), 'production QR');
 check(!finik_checkout_enabled(['mode'=>'production']), 'production closed by default');
+check(finik_environment_url('https://qr.finik/test', 'production'), 'documented live QR');
 $livePayload = finik_payload($probe, ['mode'=>'production','origin'=>'https://tesla.bosh.kg']);
 check($livePayload->RedirectUrl === 'https://tesla.bosh.kg/finik-payment.php?id='.$id, 'live return');
 $dsn = getenv('FINIK_TEST_DSN');
