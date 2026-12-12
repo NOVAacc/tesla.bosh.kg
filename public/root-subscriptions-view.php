@@ -12,7 +12,7 @@ $subscriptions = [];
 try {
   $sql = "SELECT p.id,p.item_name,p.paid_at,p.paid_at + INTERVAL 30 DAY AS access_ends,p.access_paused,u.email
     FROM finik_payments p JOIN users u ON u.id=p.owner_id
-    WHERE p.environment='beta' AND p.item_type='service' AND p.item_ref=? AND p.status='paid'
+    WHERE p.environment=? AND p.item_type='service' AND p.item_ref=? AND p.status='paid'
       AND p.paid_at > UTC_TIMESTAMP() - INTERVAL 30 DAY
       AND NOT EXISTS (
         SELECT 1 FROM finik_payments newer
@@ -20,7 +20,7 @@ try {
           AND newer.item_type=p.item_type AND newer.item_ref=p.item_ref AND newer.status='paid'
           AND (newer.paid_at,newer.created_at,newer.id) > (p.paid_at,p.created_at,p.id)
       )";
-  $args = [FINIK_PILOT_SERVICE];
+  $args = [finik_environment(), FINIK_PILOT_SERVICE];
   if ($email !== '') {
     $sql .= ' AND u.email=?';
     $args[] = $email;

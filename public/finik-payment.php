@@ -64,9 +64,9 @@ try {
     } elseif ($isPurchase && !finik_pilot_service_offered(ev_db(), (int)$user['id'])) {
       http_response_code(403);
       $error = 'Услуга недоступна для этого аккаунта.';
-    } elseif (!$config || !finik_uuid_valid($id)) {
+    } elseif (!finik_checkout_enabled($config) || (!$isPurchase && $config['mode'] !== 'beta') || !finik_uuid_valid($id)) {
       http_response_code($config ? 400 : 503);
-      $error = $config ? 'Некорректный номер платежа.' : 'Тестовый режим Finik выключен.';
+      $error = 'Проверьте номер счёта и доступность оплаты.';
     } else {
       $db = ev_db();
       $owner = (int)$user['id'];
@@ -102,12 +102,13 @@ try {
       $error = 'Платёж не найден.';
     } elseif ($ownsPayment && $payment['status'] === 'awaiting' && strtotime($payment['expires_at'].' UTC') > time()
         && ($payment['item_ref'] !== FINIK_PILOT_SERVICE || finik_pilot_service_offered(ev_db(), (int)$user['id']))
-        && finik_checkout_url((string)$payment['checkout_url']) && finik_config() !== null) {
+        && $payment['environment'] === finik_environment() && finik_checkout_enabled($settings = finik_config())
+        && $settings['account_id'] === $payment['account_id'] && finik_environment_url((string)$payment['checkout_url'], $settings['mode'])) {
       $checkoutUrl = $payment['checkout_url'];
     }
   }
 } catch (Throwable $exception) {
-  error_log('Finik beta payment page failed');
+  error_log('Finik payment page failed');
   http_response_code(503);
   $error = 'Не удалось загрузить платёж. Попробуйте обновить страницу.';
 }
@@ -117,7 +118,7 @@ try {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Тестовая оплата · Bosh Charge</title>
+  <title>Оплата · Bosh Charge</title>
   <link rel="stylesheet" href="/finik-payment.css">
 </head>
 <body>
@@ -134,14 +135,14 @@ try {
         <dt>Номер платежа</dt><dd><?= $esc($payment['id']) ?></dd>
       </dl>
       <?php if ($checkoutUrl): ?>
-        <p>Откройте страницу Finik Beta, чтобы проверить оплату по ELQR.</p>
+        <p><?= $payment['environment'] === 'production' ? 'Реальная оплата через Finik. Радар на 30 дней без автопродления.' : 'Тестовая оплата Finik Beta.' ?></p>
         <a class="primary" href="<?= $esc($checkoutUrl) ?>">Открыть ELQR</a>
       <?php endif; ?>
       <?php if ($payment['status'] !== 'paid'): ?>
         <a class="action" href="?id=<?= $esc($payment['id']) ?>">Проверить статус</a>
       <?php endif; ?>
       <?php if ($isAdmin): ?>
-        <a href="/root?page=finances&amp;tab=finik">К тестовым платежам</a>
+        <a href="/root?page=finances&amp;tab=finik">К платежам</a>
       <?php else: ?>
         <a href="/account.html">Открыть кабинет</a>
       <?php endif; ?>

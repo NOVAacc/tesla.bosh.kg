@@ -51,13 +51,22 @@ function finik_private_file(string $path, bool $private = true): string {
   return $contents;
 }
 
+function finik_live_file(): string {
+  return getenv('FINIK_PRODUCTION_CONFIG') ?: '/home/g143326/.bosh-finik-production.json';
+}
+
+// A production installation keeps its entitlements even while checkout is paused.
+function finik_environment(): string {
+  return getenv('FINIK_PRODUCTION_CONFIG') || is_file(finik_live_file()) ? 'production' : 'beta';
+}
+
 function finik_config(bool $productionProbe = false): ?array {
+  $mode = $productionProbe ? 'production_probe' : finik_environment();
   $file = $productionProbe
     ? (getenv('FINIK_PROBE_CONFIG') ?: '/home/g143326/.bosh-finik-production-probe.json')
-    : (getenv('FINIK_BETA_CONFIG') ?: '/home/g143326/.bosh-finik-beta.json');
+    : ($mode === 'production' ? finik_live_file() : (getenv('FINIK_BETA_CONFIG') ?: '/home/g143326/.bosh-finik-beta.json'));
   if (!is_file($file)) return null;
   $config = json_decode(finik_private_file($file), true, 16, JSON_THROW_ON_ERROR);
-  $mode = $productionProbe ? 'production_probe' : 'beta';
   if (($config['mode'] ?? null) !== $mode) return null;
   $origin = $config['origin'] ?? '';
   if (!is_string($origin) || preg_match('~^https://[a-z0-9]+(?:[.-][a-z0-9]+)+$~D', $origin) !== 1
@@ -66,7 +75,22 @@ function finik_config(bool $productionProbe = false): ?array {
       || !is_string($config['private_key_path'] ?? null)) {
     throw new RuntimeException('Invalid Finik settings');
   }
+  if ($mode === 'production') {
+    $key = finik_private_file($config['webhook_key_path'] ?? '', false);
+    $public = openssl_pkey_get_public($key);
+    if ($origin !== 'https://tesla.bosh.kg' || !$public
+        || openssl_pkey_get_details($public)['key'] === openssl_pkey_get_details(openssl_pkey_get_public(FINIK_BETA_WEBHOOK_PUBLIC_KEY))['key']
+        || !openssl_pkey_get_private(finik_private_file($config['private_key_path']))) {
+      throw new RuntimeException('Invalid production Finik settings');
+    }
+    $config['verification_key'] = $key;
+  }
   return $config;
+}
+
+function finik_checkout_enabled(?array $config): bool {
+  return $config && ($config['mode'] === 'beta' ||
+    ($config['mode'] === 'production' && ($config['checkout_enabled'] ?? false) === true));
 }
 
 function finik_json(object $body): string {
@@ -140,6 +164,10 @@ function finik_checkout_url(string $url): bool {
   return preg_match('~^https://(?:qr\.finik(?:\.kg)?|beta\.qr\.finik\.kg)/[^\x00-\x20\x7f\\\\<>"]+$~D', $url) === 1 && strlen($url) <= 2048;
 }
 
+function finik_environment_url(string $url, string $mode): bool {
+  return finik_checkout_url($url) && ($mode === 'beta' || in_array(parse_url($url, PHP_URL_HOST), ['qr.finik.kg', 'qr.finik'], true));
+}
+
 function finik_payload(array $payment, array $config): object {
   $productionProbe = $config['mode'] === 'production_probe';
   $returnPath = $productionProbe ? FINIK_PROBE_PATH : FINIK_CHECKOUT_PATH.'?id='.$payment['id'];
@@ -152,7 +180,7 @@ function finik_payload(array $payment, array $config): object {
     'Lang' => 'ru',
     'Data' => (object)[
       'accountId' => $payment['account_id'],
-      'name_en' => $productionProbe ? 'Bosh Charge — QR check only' : 'Bosh Charge Beta',
+      'name_en' => $productionProbe ? 'Bosh Charge — QR check only' : ($config['mode'] === 'production' ? 'Bosh Charge - Charge Radar' : 'Bosh Charge Beta'),
       'webhookUrl' => $config['origin'].FINIK_WEBHOOK_PATH,
       'endDate' => strtotime($payment['expires_at'].' UTC') * 1000,
     ],
@@ -183,7 +211,10 @@ function finik_request_checkout(array $payment, array $config): array {
   $body = finik_payload($payment, $config);
   $key = openssl_pkey_get_private(finik_private_file($config['private_key_path']));
   $timestamp = (string)(int)floor(microtime(true) * 1000);
-  $host = $config['mode'] === 'production_probe' ? FINIK_PRODUCTION_HOST : FINIK_BETA_HOST;
+  $host = match ($config['mode']) {
+    'production', 'production_probe' => FINIK_PRODUCTION_HOST,
+    'beta' => FINIK_BETA_HOST,
+  };
   $headers = ['host' => $host, 'x-api-key' => $config['api_key'], 'x-api-timestamp' => $timestamp];
   if (!$key || openssl_pkey_get_details($key)['type'] !== OPENSSL_KEYTYPE_RSA
       || !openssl_sign(finik_signature_input(FINIK_CREATE_PATH, $headers, $body), $signature, $key, OPENSSL_ALGO_SHA256)) {
@@ -223,7 +254,7 @@ function finik_request_checkout(array $payment, array $config): array {
   $sent = curl_exec($curl);
   $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
   curl_close($curl);
-  $url = $sent && $status === 302 && finik_checkout_url($location) ? $location : null;
+  $url = $sent && $status === 302 && finik_environment_url($location, $config['mode']) ? $location : null;
   return [$url, $status ?: null, [
     'request_id' => $requestId,
     'error_hint' => match (true) {
@@ -269,22 +300,26 @@ function finik_pilot_service_offered(PDO $db, int $owner, bool $lock = false): b
 function finik_pilot_service_payment(PDO $db, int $owner): ?array {
   $query = $db->prepare("SELECT id,status,access_paused,UNIX_TIMESTAMP() + TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(),
       paid_at + INTERVAL 30 DAY) AS access_expires FROM finik_payments
-    WHERE owner_id=? AND environment='beta' AND item_type='service' AND item_ref=?
+    WHERE owner_id=? AND environment=? AND item_type='service' AND item_ref=?
       AND ((status='paid' AND paid_at > UTC_TIMESTAMP() - INTERVAL 30 DAY)
         OR (status<>'paid' AND expires_at > UTC_TIMESTAMP()))
     ORDER BY (status='paid') DESC, paid_at DESC, created_at DESC, id DESC LIMIT 1");
-  $query->execute([$owner, FINIK_PILOT_SERVICE]);
+  $query->execute([$owner, finik_environment(), FINIK_PILOT_SERVICE]);
   return $query->fetch() ?: null;
 }
 
 function finik_set_subscription_paused(PDO $db, string $paymentId, bool $paused): void {
   $query = $db->prepare("UPDATE finik_payments SET access_paused=?
-    WHERE id=? AND environment='beta' AND item_type='service' AND item_ref=? AND status='paid'
+    WHERE id=? AND environment=? AND item_type='service' AND item_ref=? AND status='paid'
       AND paid_at > UTC_TIMESTAMP() - INTERVAL 30 DAY");
-  $query->execute([(int)$paused, $paymentId, FINIK_PILOT_SERVICE]);
+  $query->execute([(int)$paused, $paymentId, finik_environment(), FINIK_PILOT_SERVICE]);
 }
 
 function finik_create_test(PDO $db, int $owner, string $id, array $config, bool $service = false, bool $pilot = false): string {
+  $mode = $config['mode'] ?? 'beta';
+  if ($mode !== finik_environment() || ($mode === 'production' && (!$pilot || !finik_checkout_enabled($config)))) {
+    throw new RuntimeException('Finik checkout unavailable');
+  }
   $itemType = ($service || $pilot) ? 'service' : 'test';
   $itemRef = $pilot ? FINIK_PILOT_SERVICE : ($service ? 'finik-beta-service' : 'finik-beta');
   $itemName = $pilot ? FINIK_PILOT_SERVICE_NAME : ($service ? 'Тестовая услуга' : 'Тестовая оплата');
@@ -302,15 +337,15 @@ function finik_create_test(PDO $db, int $owner, string $id, array $config, bool 
     // The unique payment ID claims the request before any network call.
     $sql = "INSERT INTO finik_payments
       (id,owner_id,environment,item_type,item_ref,item_name,amount_minor,account_id,expires_at)
-      VALUES (?,?,'beta',?,?,?,?,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
-    $db->prepare($sql)->execute([$id, $owner, $itemType, $itemRef, $itemName, $amount, $config['account_id']]);
+      VALUES (?,?,?,?,?,?,?,?,UTC_TIMESTAMP() + INTERVAL 15 MINUTE)";
+    $db->prepare($sql)->execute([$id, $owner, $mode, $itemType, $itemRef, $itemName, $amount, $config['account_id']]);
     finik_event($db, $id, 'created');
     $db->commit();
   } catch (Throwable $error) {
     $db->rollBack();
     if ($error instanceof PDOException && ($error->errorInfo[1] ?? null) === 1062) {
       $existing = finik_payment($db, $id);
-      if ($existing && (int)$existing['owner_id'] === $owner && $existing['item_ref'] === $itemRef) return $id;
+      if ($existing && $existing['environment'] === $mode && (int)$existing['owner_id'] === $owner && $existing['item_ref'] === $itemRef) return $id;
     }
     throw $error;
   }
@@ -319,7 +354,7 @@ function finik_create_test(PDO $db, int $owner, string $id, array $config, bool 
     [$url, $http] = finik_request_checkout(finik_payment($db, $id), $config);
   } catch (Throwable $error) {
     $url = $http = null;
-    error_log('Finik beta checkout request failed');
+    error_log('Finik checkout request failed');
   }
   $db->beginTransaction();
   try {
@@ -357,7 +392,7 @@ function finik_verified_webhook(
     $timestamp = $lookup['x-api-timestamp'] ?? '';
     $paymentId = $body->fields->paymentId ?? null;
     error_log(sprintf(
-      'Finik beta signature mismatch method=%s path=%s timestamp=%s paymentId=%s canonical_sha256=%s body_sha256=%s',
+      'Finik signature mismatch method=%s path=%s timestamp=%s paymentId=%s canonical_sha256=%s body_sha256=%s',
       $method,
       $path,
       preg_match('/^[0-9]{10,14}$/D', $timestamp) === 1 ? $timestamp : '-',
@@ -393,7 +428,11 @@ function finik_confirm(PDO $db, object $body, array $config): int {
     $currency = $body->currency ?? 'KGS';
     $supportedItem = $row['item_type'] === 'test'
       || ($row['item_type'] === 'service' && in_array($row['item_ref'], ['finik-beta-service', FINIK_LEGACY_PILOT_SERVICE, FINIK_PILOT_SERVICE], true));
-    if ($row['environment'] !== 'beta' || !$supportedItem
+    $mode = $config['mode'] ?? 'beta';
+    if ($row['environment'] !== $mode || ($body->verifiedEnvironment ?? 'beta') !== $mode || !$supportedItem
+        || ($mode === 'production' && ($row['item_type'] !== 'service' || $row['item_ref'] !== FINIK_PILOT_SERVICE
+          || (int)$row['amount_minor'] !== FINIK_PILOT_SERVICE_AMOUNT || !isset($body->data->accountId)
+          || $currency !== 'KGS' || strtolower($body->status) !== 'succeeded'))
         || $config['account_id'] !== $row['account_id'] || $account !== $row['account_id']
         || $currency !== $row['currency'] || finik_minor($body->amount ?? null) !== (int)$row['amount_minor']) {
       finik_event($db, $id, 'webhook_mismatch');

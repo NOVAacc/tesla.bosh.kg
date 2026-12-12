@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 const FINIK_INBOX_DIR = '/home/g143326/.bosh-finik-inbox';
 
-function finik_inbox_save(string $directory, object $body): void {
+function finik_inbox_save(string $directory, object $body, string $mode = 'beta'): void {
   $notification = [
+    'verifiedEnvironment' => $mode,
     'id' => $body->id ?? null,
     'status' => $body->status ?? null,
     'amount' => $body->amount ?? null,

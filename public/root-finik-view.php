@@ -12,7 +12,7 @@ $finikError = '';
 try {
   $paidServicesPublic = finik_paid_services_public(ev_db());
   $finikSelfAssigned = finik_pilot_service_allowed(ev_db(), (int)$user['id']);
-  $finikReady = finik_config() !== null;
+  $finikReady = finik_checkout_enabled(finik_config());
   $finikRows = ev_db()->query('SELECT p.*, u.email AS owner_email FROM finik_payments p LEFT JOIN users u ON u.id=p.owner_id ORDER BY p.created_at DESC, p.id DESC LIMIT 30')->fetchAll();
   $finikEvents = ev_db()->query('SELECT payment_id,event_name,http_status,created_at FROM finik_payment_events ORDER BY id DESC LIMIT 40')->fetchAll();
 } catch (Throwable $error) {
@@ -40,7 +40,7 @@ $finikEventLabels = [
     <tbody>
     <?php foreach ($finikRows as $payment): ?>
       <tr>
-        <td><strong><?= $finikEsc($payment['item_name']) ?></strong></td>
+        <td><strong><?= $finikEsc($payment['item_name']) ?></strong> · <?= $finikEsc($payment['environment']) ?></td>
         <td><?= $finikEsc($payment['owner_email'] ?? '—') ?></td>
         <td><?= number_format((int)$payment['amount_minor'] / 100, 2, ',', ' ') ?> сом</td>
         <td><span class="shop-badge<?= $payment['status'] === 'paid' ? ' is-live' : '' ?>"><?= $finikEsc(finik_display_status($payment)) ?></span></td>
@@ -81,8 +81,11 @@ $finikEventLabels = [
   <?php endif; ?>
 </section>
 <section class="card shop-list">
-  <h2>Тестовые платежи Finik</h2>
+  <h2>Оплата через Finik</h2>
   <p><a class="shop-secondary" href="/finik-production-probe.php">Проверить боевой ELQR без оплаты</a></p>
+  <?php if (finik_environment() === 'production'): ?>
+    <p>Production · <?= $finikReady ? 'Реальные платежи включены. Радар — 100 сом за 30 дней.' : 'Новые счета отключены. Проверьте настройки Finik.' ?></p>
+  <?php else: ?>
   <p><?= $finikReady ? 'Beta подключена. Тестовый платёж на 1 сом.' : 'Режим Beta выключен.' ?></p>
   <?php if ($finikReady): ?>
     <form class="shop-admin-form" method="post" action="/finik-payment.php">
@@ -95,9 +98,10 @@ $finikEventLabels = [
       <button class="shop-primary" type="submit">Создать тестовый платёж</button>
     </form>
   <?php endif; ?>
+  <?php endif; ?>
 </section>
 <section class="card shop-list">
-  <h2>Тестовый доступ к «Радару зарядок»</h2>
+  <h2>Индивидуальный доступ к «Радару зарядок»</h2>
   <p class="note">Назначенный аккаунт сможет подключить услугу при выключенном общем показе.</p>
   <?php if (($_GET['pilot_assigned'] ?? '') === '1'): ?><p class="shop-notice" role="status">Доступ к услуге открыт.</p><?php endif; ?>
   <?php if ($finikSelfAssigned): ?>
