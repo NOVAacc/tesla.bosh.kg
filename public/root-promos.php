@@ -21,8 +21,8 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
 <?php if (isset($notice[$promoDone])): ?><p role="status"><?= $notice[$promoDone] ?></p><?php endif ?>
 <section class="card">
   <div class="pr-row">
-    <div><h2>Реклама на карте</h2>
-      <p class="pr-note"><?= $promos['enabled'] ? ($live ? 'В показе · '.count($live).' из '.count($promos['items']) : 'Показ включён, доступных объявлений нет') : 'Показ выключен для всех' ?></p>
+    <div><h2>Реклама на карте<button type="button" data-help="ads" aria-label="Справка. Показ рекламы" aria-haspopup="dialog"></button></h2>
+      <p class="pr-note"><?= $promos['enabled'] ? ($live ? 'В показе · '.count($live).' из '.count($promos['items']) : 'Показ включён, доступных объявлений нет') : 'Показ выключен для всех' ?><button type="button" data-help="stats" aria-label="Справка. Аналитика рекламы" aria-haspopup="dialog"></button></p>
     </div>
     <form method="post"><input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
       <button class="pr-danger" name="operation" value="stop" <?= !$promos['enabled']?'disabled':'' ?>>Отключить всю рекламу</button>
@@ -31,17 +31,17 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
   <form method="post" class="pr-settings">
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <label class="pr-check"><input type="checkbox" name="enabled" <?= $promos['enabled']?'checked':'' ?>> Показывать рекламу</label>
-    <label>Ротация<select name="seconds">
+    <label for="prSeconds"><span>Ротация<button type="button" data-help="interval" aria-label="Справка. Интервал ротации" aria-haspopup="dialog"></button></span><select id="prSeconds" name="seconds">
       <?php foreach ([0,10,15,30,60] as $seconds): ?>
         <option value="<?= $seconds ?>" <?= $seconds===$promos['seconds']?'selected':'' ?>><?= $seconds ? "Каждые $seconds сек." : 'Без ротации' ?></option>
       <?php endforeach ?>
     </select></label>
     <button name="operation" value="settings">Сохранить настройки</button>
   </form>
-  <p class="pr-note">Без ротации видно первое доступное объявление. При ротации они сменяют друг друга по порядку. Карта проверяет изменения каждые 30 секунд.</p>
+  <p class="pr-note">Без ротации видно первое доступное объявление.<button type="button" data-help="rotation" aria-label="Справка. Ротация" aria-haspopup="dialog"></button> При ротации они сменяют друг друга по порядку. Карта проверяет изменения каждые 30 секунд.</p>
 </section>
 <section class="card">
-  <div class="pr-row"><h2>Объявления · <?= count($promos['items']) ?></h2><a class="pr-add" href="?page=promos#editor">+ Новое объявление</a></div>
+  <div class="pr-row"><h2>Объявления · <?= count($promos['items']) ?></h2><button type="button" data-help="priority" aria-label="Справка. Приоритет объявлений" aria-haspopup="dialog"></button><a class="pr-add" href="?page=promos#editor">+ Новое объявление</a></div>
   <?php if (!$promos['items']): ?><p class="pr-note">Создайте первое объявление ниже. Его можно сохранить на паузе и включить позже.</p><?php endif ?>
   <?php foreach ($promos['items'] as $id=>$item):
     $expired = promo_expired($item, $now);
@@ -92,7 +92,7 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
         <option value="<?= (int)$id ?>" <?= (string)$id===($ad['business']??'')?'selected':'' ?>><?= $h($company['name']) ?> №<?= (int)$id ?></option>
       <?php endforeach ?>
     </select></label>
-    <label>Срок показа в днях<input type="number" name="days" min="1" max="9999" step="1" inputmode="numeric" placeholder="Без ограничения" value="<?= $h($ad['days']??'') ?>"></label>
+    <label for="prDays"><span>Срок показа в днях<button type="button" data-help="days" aria-label="Справка. Срок показа" aria-haspopup="dialog"></button></span><input type="number" id="prDays" name="days" min="1" max="9999" step="1" inputmode="numeric" placeholder="Без ограничения" value="<?= $h($ad['days']??'') ?>"></label>
     <small class="pr-note">Отсчёт начинается, когда включены объявление и общий показ. Один день равен 24 часам. Пауза и ожидание в очереди входят в срок. Пустое поле снимает ограничение.</small>
     <?php $previous = $promos['items'][$editId] ?? []; if (!empty($previous['expiresAt'])): ?>
       <small class="pr-note">Текущий срок до <?= $deadline($previous['expiresAt']) ?> (Бишкек). Изменение числа дней сохраняет дату старта.</small>

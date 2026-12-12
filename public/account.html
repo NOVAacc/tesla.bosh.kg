@@ -116,7 +116,8 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script></head><body data-section="account" class="account-pending">
+</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
+</head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
@@ -141,7 +142,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div></header>
 <dialog id="notificationDialog" aria-labelledby="notificationTitle">
   <form method="dialog">
-    <div class="notification-header"><button class="secondary notification-back" type="submit" autofocus aria-label="Закрыть уведомления">‹</button><h2 id="notificationTitle">Уведомления <span id="notificationUnread" hidden></span></h2></div>
+    <div class="notification-header"><button class="secondary notification-back" type="submit" autofocus aria-label="Закрыть уведомления">‹</button><h2 id="notificationTitle">Уведомления<button type="button" data-help="history" aria-label="Справка. Уведомления" aria-haspopup="dialog"></button> <span id="notificationUnread" hidden></span></h2></div>
   </form>
   <button type="button" id="enableIosPush" class="secondary" hidden>Включить push-уведомления</button>
   <p id="pushStatus" class="message" role="status"></p>
@@ -184,7 +185,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <dialog id="accountNews" class="account-news" aria-labelledby="accountNewsTitle">
   <form method="dialog" class="news-sheet-heading">
     <button class="secondary news-close" type="submit" aria-label="Закрыть новости" autofocus>‹</button>
-    <h2 id="accountNewsTitle" tabindex="-1">Новости Bosh Charge</h2>
+    <h2 id="accountNewsTitle" tabindex="-1">Новости Bosh Charge<button type="button" data-help="news" aria-label="Справка. Новости" aria-haspopup="dialog"></button></h2>
   </form>
   <div class="news-sheet-content">
     <div class="news-list"></div>
@@ -202,7 +203,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   <details id="finikPilotDetails">
     <summary class="radar-summary">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="3"/><path d="m16 16 10-10"/></svg>
-      <span><strong id="finikPilotName"></strong><small id="finikPilotStatus" role="status"></small></span>
+      <span><strong id="finikPilotName"></strong><button type="button" data-help="radar" aria-label="Справка. Радар зарядок" aria-haspopup="dialog"></button><small id="finikPilotStatus" role="status"></small></span>
       <span class="radar-chevron" aria-hidden="true">›</span>
     </summary>
     <div class="radar-details">
@@ -232,7 +233,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </section>
 
 <section class="tesla-dashboard" id="teslaConnectCard" aria-labelledby="teslaDashboardTitle">
-<h2 class="tesla-title" id="teslaDashboardTitle">Моя Tesla</h2>
+<h2 class="tesla-title" id="teslaDashboardTitle">Моя Tesla<button type="button" data-help="tesla" aria-label="Справка. Подключение Tesla" aria-haspopup="dialog"></button></h2>
 <div class="tesla-hero">
  <div class="tesla-vehicle-head"><div><h3 class="tesla-vehicle-name" id="teslaVehicleName">Tesla</h3><p class="tesla-vehicle-status"><span class="tesla-status-dot" id="teslaOnlineDot"></span><span id="teslaVehicleState">Проверка подключения…</span><span id="teslaVin"></span></p></div></div>
  <p class="tesla-vehicle-loading" id="teslaConnectStatus" role="status" aria-live="polite">Получаем данные автомобиля…</p>
@@ -307,7 +308,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </section>
 <section class="card hidden" id="settingsPanel" aria-labelledby="settingsTitle">
  <h2 id="settingsTitle">Настройки</h2>
- <label class="connector-setting"><input type="checkbox" id="useVehicleConnectors" disabled>Только разъёмы моих автомобилей</label>
+ <div class="help-action"><label class="connector-setting"><input type="checkbox" id="useVehicleConnectors" disabled>Только разъёмы моих автомобилей</label><button type="button" data-help="cars" aria-label="Справка. Только разъёмы моих автомобилей" aria-haspopup="dialog"></button></div>
  <div class="message" id="preferencesMsg" role="status"></div>
 </section>
 

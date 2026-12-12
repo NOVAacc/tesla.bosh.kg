@@ -35,7 +35,7 @@ try {
 <section class="card shop-list">
   <div class="shop-section-head">
     <div>
-      <h2>Подписки на «Радар зарядок»</h2>
+      <h2>Подписки на «Радар зарядок»<button type="button" data-help="subscriptions" aria-label="Справка. Управление подписками" aria-haspopup="dialog"></button></h2>
       <p>Включайте и приостанавливайте доступ в пределах оплаченного срока. Даты указаны по Бишкеку.</p>
     </div>
   </div>
@@ -53,7 +53,7 @@ try {
   <?php endif; ?>
   <?php if ($subscriptions): ?>
     <div class="root-user-table-wrap"><table class="root-user-table">
-      <thead><tr><th>Пользователь</th><th>Подписка</th><th>Начало</th><th>Окончание</th><th>Доступ</th><th>Действие</th></tr></thead>
+      <thead><tr><th>Пользователь</th><th>Подписка</th><th>Начало</th><th>Окончание</th><th>Доступ<button type="button" data-help="pause" aria-label="Справка. Приостановка подписки" aria-haspopup="dialog"></button></th><th>Действие</th></tr></thead>
       <tbody>
         <?php foreach ($subscriptions as $subscription): ?>
           <?php $paused = (bool)$subscription['access_paused']; ?>

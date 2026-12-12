@@ -288,3 +288,21 @@ test('map promotion editor and controls use isolated private settings', async t 
   execFileSync('php',['-l','public/root.php']);
   execFileSync('php',['test-promos.php'],{stdio:'inherit'});
 });
+
+test('context help topics match map, account and admin triggers', () => {
+  const source = fs.readFileSync('public/context-help.js', 'utf8');
+  const topics = new Set([...source.matchAll(/^    (\w+): \['/gm)].map(m => m[1]));
+  const used = new Set();
+  for (const file of fs.readdirSync('public').filter(name => /^(index\.html|account\.html|root.*\.php)$/.test(name))) {
+    const page = fs.readFileSync('public/' + file, 'utf8');
+    for (const [button, key] of page.matchAll(/<button [^>]*data-help="(\w+)"[^>]*>/g)) {
+      assert.match(button, /type="button"/);
+      assert.match(button, /aria-label="[^"]+"/);
+      assert.ok(topics.has(key), file + ': ' + key);
+      used.add(key);
+    }
+  }
+  assert.deepEqual(used, topics);
+  assert.ok(used.has('radar'));
+  assert.doesNotMatch(source, /\d+\s*сом/iu);
+});

@@ -444,6 +444,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <?php if ($allowed && $page === 'push'): ?>
   <link rel="stylesheet" href="/root-push.css?v=<?= hash_file('sha256', __DIR__.'/root-push.css') ?>">
   <?php endif; ?>
+<link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 </head>
 <body>
 <main>
@@ -572,7 +573,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </nav>
     <?php if ($iosTab): require __DIR__.'/root-ios-analytics.php'; else: ?>
     <section aria-labelledby="analyticsTitle">
-      <div class="section-heading"><h2 id="analyticsTitle">Аналитика аудитории</h2><div><label for="analyticsDays">Период</label> <select id="analyticsDays"><option value="1">Сегодня</option><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select> <button id="analyticsRefresh" type="button">Обновить</button></div></div>
+      <div class="section-heading"><h2 id="analyticsTitle">Аналитика аудитории<button type="button" data-help="audience" aria-label="Справка. Аналитика аудитории" aria-haspopup="dialog"></button></h2><div><label for="analyticsDays">Период</label> <select id="analyticsDays"><option value="1">Сегодня</option><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option></select> <button id="analyticsRefresh" type="button">Обновить</button></div></div>
       <p id="analyticsStatus" class="note" role="status"></p><div id="analyticsContent"></div>
     </section>
     <script src="/root-analytics.js?v=<?= hash_file('sha256', __DIR__.'/root-analytics.js') ?>" type="module"></script>
@@ -643,7 +644,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </section>
     <script src="/root-businesses.js?v=<?= hash_file('sha256', __DIR__.'/root-businesses.js') ?>" type="module"></script>
     <?php elseif ($page === 'updates'): ?>
-    <section class="card"><h2>Обновления приложения</h2>
+    <section class="card"><h2>Обновления приложения<button type="button" data-help="update" aria-label="Справка. Обновления приложения" aria-haspopup="dialog"></button></h2>
     <p>Включайте уведомление после публикации версии в магазине. Оно появится при открытии приложения у пользователей более старой версии; рекомендованное обновление можно отложить на сутки. Обязательное действует только ниже минимальной версии. Не включайте его до доступности релиза во всех нужных регионах.</p>
     <?php if ($updateError!==''): ?><p role="alert"><?= htmlspecialchars($updateError,ENT_QUOTES,'UTF-8') ?></p><?php elseif(isset($_GET['saved'])): ?><p role="status">Настройки сохранены.</p><?php endif; ?>
     <?php if ($updateSettings!==null): ?>

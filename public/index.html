@@ -390,11 +390,12 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
 html[data-theme=dark] #mapPromo{background:#20242bf5;color:white}
 body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list-view.is-open,#mapLayers[open],.mobile-more[open],.connector-picker.is-open,#donationCard:not([hidden]) #donationDetails:not([hidden]),#map .leaflet-popup) #mapPromo{display:none}
 @media(min-width:900px){#mapPromo{bottom:80px}}
-</style></head><body>
+</style><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
+</head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
-<div class="filter-group filter-networks"><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button><button class="chip" id="redpay" type="button" aria-pressed="true" hidden>RedPay</button></div>
+<div class="filter-group filter-networks"><button type="button" data-help="filters" aria-label="Справка. Фильтры" aria-haspopup="dialog"></button><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="charge24" type="button" aria-pressed="true">Charge24</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button><button class="chip" id="redpay" type="button" aria-pressed="true" hidden>RedPay</button></div>
 </div>
 <div class="filter-group">
 <h3 class="filter-heading" id="connectorHeading">Разъёмы</h3><a class="connector-preference-note" id="connectorPreferenceNote" href="/account.html" hidden></a><span class="filter-save-error" id="filterSaveError" role="status" hidden></span>
@@ -414,7 +415,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 </div></div><div class="summary" id="summary" hidden></div></div><div class="main"><div id="map"></div><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
 <details class="map-layers" id="mapLayers">
   <summary class="map-layer-icon" aria-label="Слои карты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
-  <div class="map-layer-options">
+  <div class="map-layer-options"><button type="button" data-help="layers" aria-label="Справка. Слои карты" aria-haspopup="dialog"></button>
     <div id="mapLayerOptions" role="group" aria-label="Слои карты"></div>
     <a class="map-layer-icon map-add-company" href="/company" aria-label="Добавить компанию"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>
     <template id="mapBusinessFeedback">
@@ -449,10 +450,10 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
   </span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть фильтры"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры</strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Зарядные станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть фильтры"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры<button type="button" data-help="filters" aria-label="Справка. Фильтры" aria-haspopup="dialog"></button></strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
-    <h2 id="smartTitle">Умный поиск</h2>
+    <h2 id="smartTitle">Умный поиск<button type="button" data-help="smart" aria-label="Справка. Умный поиск" aria-haspopup="dialog"></button></h2>
     <p id="smartDescription">Ищет ближайшую станцию со свободным разъёмом. Выберите разъёмы, зарядные компании и радиус поиска.</p>
   </div>
   <form method="dialog"><button class="station-dismiss smart-close" aria-label="Закрыть">×</button></form>
@@ -472,6 +473,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 <button class="chip" type="submit" id="smartStart">Начать поиск</button>
 </form></dialog><dialog id="connectorAlertDialog" aria-labelledby="connectorAlertTitle">
 <form method="dialog" class="connector-alert-heading"><h2 id="connectorAlertTitle">Сообщить, когда освободится</h2><button class="station-dismiss" aria-label="Закрыть">×</button></form>
+<div class="help-radar">Радар зарядок<button type="button" data-help="radar" aria-label="Справка. Радар зарядок" aria-haspopup="dialog"></button></div>
 <p id="connectorAlertStation"></p>
 <p id="connectorAlertStatus" role="status"></p>
 <p id="connectorAlertCountdown" hidden></p>
@@ -1069,16 +1071,31 @@ document.addEventListener('click',async event=>{
   if(!stop.signal.aborted)status.textContent=error.message;
  }
 });
+// A station may have many identical ports. Explain each field only once.
+function stationHelp(){
+  const buttons={
+    tariff:'<button type="button" data-help="tariff" aria-label="Справка. Тарифы" aria-haspopup="dialog"></button>',
+    plug:'<button type="button" data-help="plug" aria-label="Справка. Типы разъёмов" aria-haspopup="dialog"></button>',
+    percent:'<button type="button" data-help="percent" aria-label="Справка. Процент зарядки" aria-haspopup="dialog"></button>',
+  };
+  const seen=new Set();
+  return key=>{
+    if(seen.has(key)||driveMode)return '';
+    seen.add(key);
+    return buttons[key];
+  };
+}
 function popup(s){
+  const hint=stationHelp();
   const availability=stationAvailability(s);
-  let html=`<div class="station-favorite-header"><strong>${esc(s.name)}</strong>${favoriteButton(s.id)}</div><div class="station-favorite-message" data-favorite-status="${esc(s.id)}" role="status">${favoriteNotice(s.id)}</div><div>${esc(s.address||'Адрес не указан')}</div><div class="muted">${esc(s.operator)} · ${availabilityIcon(availability.kind)} ${esc(availabilityText(availability))}</div>`;if(s.restricted)html+='<div class="spark-detail-note">Ограниченный доступ к станции</div>';if(s.operator==='Charge24'&&s.price!==undefined&&s.price!==null&&s.price!=='')html+=`<div class="muted">Стоимость: ${esc(s.price)} сом (данные Charge24)</div>`;
+  let html=`<div class="station-favorite-header"><strong>${esc(s.name)}</strong>${favoriteButton(s.id)}</div><div class="station-favorite-message" data-favorite-status="${esc(s.id)}" role="status">${favoriteNotice(s.id)}</div><div>${esc(s.address||'Адрес не указан')}</div><div class="muted">${esc(s.operator)} · ${availabilityIcon(availability.kind)} ${esc(availabilityText(availability))}<button type="button" data-help="online" aria-label="Справка. Онлайн-статусы" aria-haspopup="dialog"></button></div>`;if(s.restricted)html+='<div class="spark-detail-note">Ограниченный доступ к станции</div>';if(s.operator==='Charge24'&&s.price!==undefined&&s.price!==null&&s.price!=='')html+=`<div class="muted">Стоимость: ${esc(s.price)} сом (данные Charge24)${hint('tariff')}</div>`;
   for(const d of s.devices||[s]){
     const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
     html+=`<div class="device"><b>${esc(d.name)}</b>${unresolvedTypes.length?' · <small>На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</small>':''}<span class="muted"> · ${esc(current(d)||'?')} ${power(d)??'?'} кВт${power(d)&&!d.powerKw?' (по названию)':''}${!active(d)?' · неактивна':''}</span><div>`;
     for(const c of d.connectors||[]){
       const status=connectorStatus({device:d,connector:c});
       const percentage=chargingPercentage(c,status),price=tariffText(c.tariff);
-      html+=`<span class="port">${availabilityIcon(availabilityKind(status))}${esc(displayType(c))}: ${esc(statuses[status])}${percentage!==null?' · '+esc(percentage)+'%':''}${price?' · '+price:''}${c.pending?' · ожидание':''}${c.chargingFinished?' · завершена':''}</span>`;
+      html+=`<span class="port">${availabilityIcon(availabilityKind(status))}${esc(displayType(c))}${hint('plug')}: ${esc(statuses[status])}${percentage!==null?' · '+esc(percentage)+'%'+hint('percent'):''}${price?' · '+price+hint('tariff'):''}${c.pending?' · ожидание':''}${c.chargingFinished?' · завершена':''}</span>`;
     }
     html+='</div></div>';
   }
@@ -1130,8 +1147,9 @@ function enrichSparkPopup(event,site){
   popupRef.once('remove',stop);
 }
 function stationPanelMarkup(site){
+  const hint=stationHelp();
   const availability=stationAvailability(site);
-  let html=`<div class="station-summary"><span>${availabilityIcon(availability.kind)}${esc(availabilityText(availability))}</span>${connectorFilterActive()?'<span>По выбранным разъёмам</span>':''}</div>`;
+  let html=`<div class="station-summary"><span>${availabilityIcon(availability.kind)}${esc(availabilityText(availability))}<button type="button" data-help="online" aria-label="Справка. Онлайн-статусы" aria-haspopup="dialog"></button></span>${connectorFilterActive()?'<span>По выбранным разъёмам</span>':''}</div>`;
   if(site.restricted)html+='<p class="station-detail-note">Ограниченный доступ к станции</p>';
   for(const d of site.devices||[site]){
     const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
@@ -1141,10 +1159,10 @@ function stationPanelMarkup(site){
       const price=tariffText(c.tariff);
       const charge24price=site.operator==='Charge24'&&site.price!=null?String(site.price)+' сом (тариф станции)':'';
       const cls=availabilityKind(status);
-      html+=`<article class="station-port"><div class="station-port-top"><div><div class="station-plug">${esc(displayType(c))}</div><div class="station-port-price">${price||esc(charge24price)||'Тариф не указан'}${c.powerKw?' · '+esc(c.powerKw)+' кВт':''}</div></div><span class="station-status ${cls}">${availabilityIcon(cls)}${esc(statuses[status])}</span></div>`;
+      html+=`<article class="station-port"><div class="station-port-top"><div><div class="station-plug">${esc(displayType(c))}${hint('plug')}</div><div class="station-port-price">${price||esc(charge24price)||'Тариф не указан'}${hint('tariff')}${c.powerKw?' · '+esc(c.powerKw)+' кВт':''}</div></div><span class="station-status ${cls}">${availabilityIcon(cls)}${esc(statuses[status])}</span></div>`;
       if(pct!==null){
         const percent=Math.max(0,Math.min(100,pct));
-        html+=`<div class="station-charge"><div class="station-battery"><div class="station-battery-fill" style="height:calc((100% - 6px) * ${percent/100})"></div></div><div class="station-charge-copy"><div class="station-percent">${esc(percent)}%</div><div class="station-charge-label">Текущий заряд автомобиля</div><div class="station-charge-track"><div class="station-charge-progress" style="width:${percent}%"></div></div></div></div>`;
+        html+=`<div class="station-charge"><div class="station-battery"><div class="station-battery-fill" style="height:calc((100% - 6px) * ${percent/100})"></div></div><div class="station-charge-copy"><div class="station-percent">${esc(percent)}%</div><div class="station-charge-label">Текущий заряд автомобиля${hint('percent')}</div><div class="station-charge-track"><div class="station-charge-progress" style="width:${percent}%"></div></div></div></div>`;
       }else if(status==='OCCUPIED'){
         html+='<div class="station-unavailable">Автомобиль заряжается · процент пока недоступен</div>';
       }
@@ -1652,7 +1670,7 @@ function route2gisLink({lat,lng}){
 function stationNavigationActions(s){
   const teslaButton='<button class="drive-nav-button" type="button" data-drive-nav="'+esc(s.id)+'">➤ В навигатор Tesla</button>';
   const route=route2gisLink(s)?.outerHTML??'';
-  return '<div class="station-action-stack">'+connectorAlertButton(s)+route+'<div class="station-action-row">'+teslaButton+'</div></div>';
+  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+'<div class="station-action-row"><div class="help-action">'+teslaButton+'<button type="button" data-help="nav" aria-label="Справка. Навигатор Tesla" aria-haspopup="dialog"></button></div></div></div>';
 }
 (function(){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;
