@@ -46,3 +46,12 @@
 .pr-map{min-height:165px;padding:20px 10px}
 .promos .pr-tools button,.promos .pr-tools a{padding:0 10px;font-size:13px}
 }
+
+.pr-widget.with-picture #prTap{padding:0;overflow:hidden;border-radius:17px}
+.pr-widget.with-picture #prTap small{height:26px;line-height:26px;margin:0;padding-left:15px}
+.pr-widget.with-picture #prTap img:not([hidden]){display:block;width:100%;height:48px;object-fit:cover;object-position:center}
+.pr-widget.with-picture #prTap strong[hidden],.pr-widget.with-picture #prTap img[hidden]{display:none}
+.pr-widget.with-picture #prClose,.pr-widget.with-picture #prTap b{top:0;height:26px;min-height:0;line-height:26px;font-size:18px}
+.pr-widget.with-picture p{margin-top:10px}
+.pr-widget.with-picture #prTap strong:not([hidden]){display:block;text-align:center;line-height:48px;background:#87968e22}
+#prUpload input[type=file]{max-width:100%;font-size:14px}

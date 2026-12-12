@@ -9,6 +9,34 @@
   const hint = preview.querySelector('#prHint');
   const theme = preview.querySelector('#prTheme');
   const restore = preview.querySelector('#prRestore');
+  const picture = tap.querySelector('img');
+  const upload = fields.namedItem('banner');
+  const format = fields.namedItem('format');
+  let file, localUrl;
+  function updateImage() {
+    const imageMode = format.value === 'image';
+    document.getElementById('prUpload').hidden = !imageMode;
+    document.getElementById('prTitleLabel').textContent = imageMode ? 'Название для админки и озвучивания' : 'Заголовок';
+    upload.disabled = !imageMode;
+    upload.required = imageMode && !picture.dataset.saved;
+    if (file !== upload.files[0]) {
+      file = upload.files[0];
+      if (localUrl) URL.revokeObjectURL(localUrl);
+      localUrl = null;
+      upload.setCustomValidity('');
+      if (file && (file.size > 2097152 || !['image/jpeg','image/png','image/webp'].includes(file.type))) {
+        upload.setCustomValidity('Выберите JPG, PNG или WebP до 2 МБ.');
+        upload.reportValidity();
+      } else if (file) localUrl = URL.createObjectURL(file);
+    }
+    const source = localUrl || picture.dataset.saved;
+    widget.classList.toggle('with-picture',imageMode);
+    picture.hidden = !imageMode || !source;
+    if (source && picture.getAttribute('src') !== source) picture.src = source;
+    picture.alt = fields.namedItem('title').value.trim();
+    if (imageMode && !source) tap.querySelector('strong').textContent = 'Выберите картинку';
+    tap.querySelector('strong').hidden = imageMode && !!source;
+  }
   const modes = {expand:'⌄',link:'↗',company:'⌖'};
   function destination() {
     if (fields.mode.value === 'link') {
@@ -32,6 +60,7 @@
       count.textContent = field.value.length + ' / ' + field.maxLength;
     }
     tap.querySelector('strong').textContent = fields.namedItem('title').value.trim() || 'Заголовок объявления';
+    updateImage();
     const expandable = mode === 'expand';
     if (!expandable) detail.hidden = true;
     detail.textContent = fields.body.value.trim() || 'Здесь появится описание предложения.';

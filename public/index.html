@@ -371,7 +371,7 @@ async function fetchMapStations(){
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal});
 }
 let earlyStationRequest=fetchMapStations().catch(()=>null);
-</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=2"></script>
+</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=3"></script>
 <style>
 #mapPromo{position:absolute;bottom:calc(var(--dock-clearance,0px) + 26px);left:50%;transform:translateX(-50%);z-index:690;width:min(340px,calc(100% - 116px));border-radius:18px;background:#fffffff5;color:#18202b;box-shadow:0 4px 22px #17243926;border:1px solid #8594a436;overflow-wrap:anywhere}
 #mapPromo a{display:block;padding:10px 68px 11px 15px;color:inherit;text-decoration:none}
@@ -379,6 +379,13 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
 #mapPromo strong{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #mapPromo button,#mapPromo b{position:absolute;right:4px;top:6px;width:40px;height:40px;line-height:40px;background:none;color:inherit;border:0;font-size:20px;cursor:pointer;text-align:center}
 #mapPromo b{right:43px;width:22px;color:#12966e}
+
+#mapPromo.with-picture a{padding:0;overflow:hidden;border-radius:17px}
+#mapPromo.with-picture a small{height:26px;line-height:26px;margin:0;padding-left:15px}
+#mapPromo.with-picture a img:not([hidden]){display:block;width:100%;height:48px;object-fit:cover;object-position:center}
+#mapPromo.with-picture a strong[hidden],#mapPromo.with-picture a img[hidden]{display:none}
+#mapPromo.with-picture button,#mapPromo.with-picture a b{top:0;height:26px;min-height:0;line-height:26px;font-size:18px}
+#mapPromo.with-picture p{padding-top:10px}
 #mapPromo p{margin:0 15px 12px;max-height:24dvh;overflow:auto;font-size:14px;line-height:1.45;white-space:pre-line}
 html[data-theme=dark] #mapPromo{background:#20242bf5;color:white}
 body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list-view.is-open,#mapLayers[open],.mobile-more[open],.connector-picker.is-open,#donationCard:not([hidden]) #donationDetails:not([hidden]),#map .leaflet-popup) #mapPromo{display:none}
@@ -434,7 +441,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
     <img id="donationQr" alt="QR-код для поддержки проекта">
   </div>
 </aside>
-</div><aside id="mapPromo" hidden><a target="_blank" rel="noopener noreferrer sponsored"><small>Реклама</small><strong></strong><b aria-hidden="true"></b></a><button type="button" aria-label="Скрыть рекламу">×</button><p hidden></p></aside>
+</div><aside id="mapPromo" hidden><a target="_blank" rel="noopener noreferrer sponsored"><small>Реклама</small><img hidden alt=""><strong></strong><b aria-hidden="true"></b></a><button type="button" aria-label="Скрыть рекламу">×</button><p hidden></p></aside>
 <div class="map-loading" id="mapLoading">
   <span class="map-loading-pin" id="mapLoadingPin" aria-hidden="true">
     <span class="map-loading-pin-shadow"></span>

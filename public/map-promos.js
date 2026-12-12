@@ -3,6 +3,13 @@
   const action = box.querySelector('a');
   const detail = box.querySelector('p');
   const title = box.querySelector('strong');
+  const picture = box.querySelector('img');
+  function showImage(visible) {
+    picture.hidden = !visible;
+    title.hidden = visible;
+    box.classList.toggle('with-picture',visible);
+  }
+  picture.onerror = () => showImage(false);
   let items = [], current, rotation, poll, closed = false, busy = false;
   let expiryTimer, offset = 0;
   const remaining = item => item.expiresAt ? item.expiresAt * 1000 - (Date.now() + offset) : Infinity;
@@ -21,6 +28,12 @@
     detail.hidden = true;
     if (!item) return;
     title.textContent = item.title;
+    const hasImage = item.format === 'image' && /^[a-f0-9]{32}$/.test(item.image);
+    showImage(hasImage);
+    if (hasImage) {
+      picture.alt = item.title;
+      picture.src = window.TeslaMapPlatform.siteUrl('/api/map-promos.php?image=' + item.image);
+    } else picture.removeAttribute('src');
     detail.textContent = item.body;
     action.href = item.mode === 'link' ? item.url : '#';
     action.removeAttribute('aria-expanded');

@@ -55,7 +55,31 @@ try {
             throw new RuntimeException('Invalid duration accepted');
         } catch (InvalidArgumentException $expected) {}
     }
+    check_promo(str_contains($html,'multipart/form-data') && str_contains($html,'name="banner"'));
+    $imagePost = ['format'=>'image'] + $adPost;
+    try {
+        promo_save($imagePost);
+        throw new RuntimeException('Image required');
+    } catch (InvalidArgumentException $expected) {}
+    $key = bin2hex(random_bytes(16));
+    $file = promo_image_path($key);
+    file_put_contents($file,'<svg></svg>');
+    try {
+        promo_image_type($file);
+        throw new RuntimeException('Unsupported format accepted');
+    } catch (InvalidArgumentException $expected) {}
+    file_put_contents($file,base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR6kAAAAASUVORK5CYII='));
+    check_promo(promo_image_type($file) === 'image/png');
+    $saved = promo_read();
+    $saved['items'][$one]['format'] = 'image';
+    $saved['items'][$one]['image'] = $key;
+    file_put_contents(promo_path(),json_encode($saved,JSON_THROW_ON_ERROR));
+    promo_save($imagePost);
+    check_promo(promo_read()['items'][$one]['image'] === $key && is_file($file));
+    promo_save(['format'=>'text'] + $adPost);
+    check_promo(!isset(promo_read()['items'][$one]['image']) && !is_file($file));
 } finally {
+    if (isset($file) && is_file($file)) unlink($file);
     foreach ([promo_path(),promo_path().'.lock'] as $file) if (is_file($file)) unlink($file);
     rmdir($dir);
 }
