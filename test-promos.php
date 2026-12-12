@@ -9,6 +9,17 @@ function check_promo(bool $ok): void {
 }
 try {
     check_promo(!promo_read()['enabled']);
+    $wa = 'https://wa.me/996555123456';
+    check_promo(promo_link('+996 (555) 12-34-56') === $wa);
+    check_promo(promo_link('wa.me/+996555123456') === $wa);
+    check_promo(promo_link('https://wa.me/996555123456?text=Привет мир') === $wa.'?text='.rawurlencode('Привет мир'));
+    check_promo(promo_link($wa.'?text=Hi%20there') === $wa.'?text=Hi%20there');
+    check_promo(promo_link('whatsapp://send?phone=+996555123456&text=Hi') === 'https://api.whatsapp.com/send?phone=996555123456&text=Hi');
+    check_promo(promo_link('wa.me/message/ABC123') === 'https://wa.me/message/ABC123');
+    foreach (['javascript:alert(1)','http://example.com','wa.me/123','https://wa.me@invalid.example'] as $invalid) {
+        try { promo_link($invalid); throw new RuntimeException('Invalid link accepted'); }
+        catch (InvalidArgumentException $expected) {}
+    }
     promo_save(['operation'=>'save','mode'=>'expand','title'=>'<Test>','body'=>'Details','active'=>'on']);
     promo_save(['operation'=>'save','mode'=>'link','title'=>'Second','url'=>'https://example.com','active'=>'on']);
     [$one,$two] = array_keys(promo_read()['items']);

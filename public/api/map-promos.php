@@ -39,6 +39,42 @@ function promo_serve_image(array $item): never {
     exit;
 }
 
+function promo_link(string $value): string {
+    $url = trim($value);
+    $error = 'Укажите ссылку HTTPS или номер WhatsApp с кодом страны.';
+    if (preg_match('/[\x00-\x1f\x7f]/', $url) || str_contains($url, '\\')) {
+        throw new InvalidArgumentException($error);
+    }
+    $phone = static function (string $number): string {
+        $digits = preg_replace('/[\s()+.-]/u', '', $number);
+        if (!preg_match('/^[1-9][0-9]{6,14}$/D', $digits)) {
+            throw new InvalidArgumentException('Проверьте номер WhatsApp. Укажите код страны, например +996.');
+        }
+        return $digits;
+    };
+    if (preg_match('/^\+?[0-9][0-9\s().-]*$/uD', $url)) {
+        return 'https://wa.me/'.$phone($url);
+    }
+    $url = preg_replace('~^whatsapp://send/?\?~i', 'https://api.whatsapp.com/send?', $url);
+    if (preg_match('~^(?:(?:https?:)?//)?(wa\.me|(?:api\.|chat\.|www\.|web\.)?whatsapp\.com|wa\.link)(?=[/?#]|$)(.*)$~iD', $url, $match)) {
+        $host = strtolower($match[1]);
+        $tail = $match[2];
+        if ($host === 'wa.me' && preg_match('~^/([^/?#]+)/?([?#].*)?$~D', $tail, $parts)
+            && preg_match('/^[+0-9]/',rawurldecode($parts[1]))) {
+            $tail = '/'.$phone(rawurldecode($parts[1])).($parts[2] ?? '');
+        }
+        $tail = preg_replace_callback('~([?&]phone=)([^&#]*)~i', static fn($m) =>
+            $m[1].$phone(rawurldecode($m[2])), $tail);
+        // Encode spaces and UTF-8 bytes once, preserving existing percent escapes.
+        $url = 'https://'.$host.preg_replace_callback('/[\x20\x80-\xff]+/', static fn($m) => rawurlencode($m[0]), $tail);
+    }
+    if (!str_starts_with($url,'https://') || !filter_var($url,FILTER_VALIDATE_URL) ||
+        parse_url($url, PHP_URL_USER) !== null || strlen($url)>8192) {
+        throw new InvalidArgumentException($error);
+    }
+    return $url;
+}
+
 function promo_save(array $post, ?int $now = null, array $upload = []): void {
     $now ??= time();
     $path = promo_path();
@@ -70,7 +106,7 @@ function promo_save(array $post, ?int $now = null, array $upload = []): void {
             if ($id === '') $id = bin2hex(random_bytes(12));
             elseif (!isset($config['items'][$id])) throw new InvalidArgumentException('Объявление уже удалено.');
             $item = ['id'=>$id,'active'=>isset($post['active'])];
-            foreach (['title'=>60,'body'=>400,'url'=>512,'business'=>16,'mode'=>10] as $key=>$limit) {
+            foreach (['title'=>60,'body'=>400,'url'=>8192,'business'=>16,'mode'=>10] as $key=>$limit) {
                 $item[$key] = trim($post[$key] ?? '');
                 if (preg_match_all('/./us',$item[$key]) > $limit) throw new InvalidArgumentException('Сократите текст объявления.');
             }
@@ -80,8 +116,7 @@ function promo_save(array $post, ?int $now = null, array $upload = []): void {
             if ($item['mode'] !== 'expand') $item['body'] = '';
             if ($item['mode'] !== 'link') $item['url'] = '';
             if ($item['mode'] !== 'company') $item['business'] = '';
-            if ($item['mode'] === 'link' && (!filter_var($item['url'],FILTER_VALIDATE_URL) || !str_starts_with($item['url'],'https://')))
-                throw new InvalidArgumentException('Укажите полную ссылку HTTPS.');
+            if ($item['mode'] === 'link') $item['url'] = promo_link($item['url']);
             if ($item['mode'] === 'company' && !isset(promo_companies()[$item['business']]))
                 throw new InvalidArgumentException('Выберите компанию на карте.');
             $old = $config['items'][$id] ?? [];
