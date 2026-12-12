@@ -158,9 +158,15 @@ if ($allowed && $page === 'promos') {
   $promos = ['enabled'=>false,'seconds'=>0,'items'=>[]];
   try {
     $promos = promo_read();
+    if (isset($_GET['previewImage'])) {
+      $previewItem = $promos['items'][$_GET['previewImage']] ?? [];
+      if (empty($previewItem['image'])) { http_response_code(404); exit; }
+      promo_serve_image($previewItem);
+    }
+    header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       ev_csrf($_POST);
-      promo_save($_POST);
+      promo_save($_POST, null, $_FILES['banner'] ?? []);
       $_SESSION['promoDone'] = $_POST['operation'];
       header('Location: /root?page=promos', true, 303);
       exit;
@@ -425,8 +431,8 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Панель управления · Bosh Charge</title>
   <?php if ($allowed && $page === 'promos'): ?>
-    <link rel="stylesheet" href="/root-promos.css?v=1">
-    <script defer src="/root-promos.js?v=1"></script>
+    <link rel="stylesheet" href="/root-promos.css?v=2">
+    <script defer src="/root-promos.js?v=2"></script>
   <?php endif ?>
   <link rel="stylesheet" href="/root.css?v=<?= hash_file('sha256', __DIR__.'/root.css') ?>">
   <?php if ($allowed && in_array($page,['faq','smart','news'],true)): ?>

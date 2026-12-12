@@ -50,7 +50,7 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
   ?>
   <article class="pr-row">
     <div><strong><?= $h($item['title']) ?></strong>
-      <p class="pr-note"><span class="<?= isset($live[$id])?'pr-live':'' ?>"><?= $expired ? 'Срок истёк' : $state ?></span> · <?= $modes[$item['mode']] ?></p>
+      <p class="pr-note"><span class="<?= isset($live[$id])?'pr-live':'' ?>"><?= $expired ? 'Срок истёк' : $state ?></span> · <?= isset($item['image'])?'Картинка':'Текст' ?> · <?= $modes[$item['mode']] ?></p>
       <p class="pr-note"><?= empty($item['days']) ? 'Без ограничения срока' : $item['days'].' дн. · '.(empty($item['expiresAt']) ? 'Ожидает запуска' : 'до '.$deadline($item['expiresAt']).' (Бишкек)') ?></p>
     </div>
     <form method="post" class="pr-tools">
@@ -67,10 +67,19 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
  <div class="pr-row"><h2><?= empty($ad['id'])?'Новое объявление':'Редактирование' ?></h2>
  <?php if (!empty($ad['id'])): ?><a href="?page=promos#editor">Отменить</a><?php endif ?></div>
  <div class="pr-grid">
-  <form method="post" id="promoForm">
+  <form method="post" id="promoForm" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
     <input type="hidden" name="id" value="<?= $h($ad['id']??'') ?>">
-    <label><span data-count="title"></span>Заголовок<input name="title" required maxlength="60" placeholder="Например, скидка на адаптеры" value="<?= $h($ad['title']??'') ?>"></label>
+    <label>Формат баннера<select name="format">
+      <option value="text">Текст</option>
+      <option value="image" <?= ($ad['format']??'')==='image'?'selected':'' ?>>Картинка</option>
+    </select></label>
+    <div id="prUpload" hidden>
+      <label>Картинка баннера<input type="file" name="banner" accept="image/jpeg,image/png,image/webp"></label>
+      <p class="pr-note">JPG, PNG или WebP до 2 МБ. Рекомендуем 1400 × 200 пикселей. На узких экранах края обрезаются, важное разместите по центру.</p>
+      <?php if (!empty($promos['items'][$editId]['image'])): ?><p class="pr-note">Чтобы оставить текущую картинку, не выбирайте новый файл.</p><?php endif ?>
+    </div>
+    <label><span data-count="title"></span><span id="prTitleLabel">Заголовок</span><input name="title" required maxlength="60" placeholder="Например, скидка на адаптеры" value="<?= $h($ad['title']??'') ?>"></label>
     <label>При нажатии<select name="mode">
       <?php foreach ($modes as $value=>$name): ?>
         <option value="<?= $value ?>" <?= ($ad['mode']??'')===$value?'selected':'' ?>><?= $name ?></option>
@@ -98,7 +107,7 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
     <div class="pr-row"><strong>Превью на карте</strong><button type="button" id="prTheme" aria-pressed="false">Тёмная тема</button></div>
     <div class="pr-map">
       <div class="pr-widget">
-        <button id="prTap" type="button"><small>Реклама</small><strong></strong><b aria-hidden="true"></b></button>
+        <button id="prTap" type="button"><small>Реклама</small><img hidden alt="" data-saved="<?= empty($promos['items'][$editId]['image']) ? '' : '/root?page=promos&amp;previewImage='.$h($editId).'&amp;v='.$h($promos['items'][$editId]['image']) ?>"><strong></strong><b aria-hidden="true"></b></button>
         <button type="button" id="prClose" aria-label="Скрыть превью">×</button>
         <p hidden></p>
       </div>

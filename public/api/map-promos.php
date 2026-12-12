@@ -14,7 +14,32 @@ function promo_expired(array $item, int $now): bool {
     return !empty($item['expiresAt']) && $item['expiresAt'] <= $now;
 }
 
-function promo_save(array $post, ?int $now = null): void {
+function promo_image_path(string $key): string {
+    if (!preg_match('/^[a-f0-9]{32}$/D', $key)) throw new InvalidArgumentException('Некорректный баннер.');
+    return promo_path().'.'.$key;
+}
+
+function promo_image_type(string $path): string {
+    if (!is_file($path) || filesize($path) > 2097152) throw new InvalidArgumentException('Максимальный размер баннера — 2 МБ.');
+    $info = @getimagesize($path);
+    if (!$info || !in_array($info['mime'], ['image/jpeg','image/png','image/webp'], true)
+        || !$info[0] || !$info[1] || $info[0] > 8192 || $info[1] > 4096 || $info[0]*$info[1] > 12000000) {
+        throw new InvalidArgumentException('Выберите изображение JPG, PNG или WebP до 12 Мп.');
+    }
+    return $info['mime'];
+}
+
+function promo_serve_image(array $item): never {
+    $path = promo_image_path($item['image']);
+    header('Content-Type: '.promo_image_type($path));
+    header('X-Content-Type-Options: nosniff');
+    header("Content-Security-Policy: default-src 'none'; sandbox");
+    header('Cache-Control: private, max-age=300');
+    readfile($path);
+    exit;
+}
+
+function promo_save(array $post, ?int $now = null, array $upload = []): void {
     $now ??= time();
     $path = promo_path();
     $lock = fopen($path.'.lock', 'c');
@@ -23,6 +48,7 @@ function promo_save(array $post, ?int $now = null): void {
         $config = promo_read();
         $action = $post['operation'] ?? '';
         $id = $post['id'] ?? '';
+        $oldImage = $config['items'][$id]['image'] ?? null;
         if ($action === 'stop') {
             $config['enabled'] = false;
         } elseif ($action === 'settings') {
@@ -59,6 +85,20 @@ function promo_save(array $post, ?int $now = null): void {
             if ($item['mode'] === 'company' && !isset(promo_companies()[$item['business']]))
                 throw new InvalidArgumentException('Выберите компанию на карте.');
             $old = $config['items'][$id] ?? [];
+            if (($post['format'] ?? $old['format'] ?? 'text') === 'image') {
+                $item['format'] = 'image';
+                if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                    if (empty($old['image'])) throw new InvalidArgumentException('Загрузите картинку для баннера.');
+                    $item['image'] = $old['image'];
+                } else {
+                    if ($upload['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
+                        throw new InvalidArgumentException('Не удалось загрузить изображение. Проверьте размер файла.');
+                    }
+                    promo_image_type($upload['tmp_name']);
+                    $item['image'] = bin2hex(random_bytes(16));
+                    $newFile = promo_image_path($item['image']);
+                }
+            }
             $days = trim((string)($post['days'] ?? ($old['days'] ?? '')));
             if ($days !== '' && !preg_match('/^[1-9][0-9]{0,3}$/D', $days)) {
                 throw new InvalidArgumentException('Укажите от 1 до 9999 дней или оставьте поле пустым.');
@@ -79,10 +119,16 @@ function promo_save(array $post, ?int $now = null): void {
                 $config['items'][$key]['expiresAt'] = $now + $campaign['days'] * 86400;
             }
         }
+        if (isset($newFile) && !move_uploaded_file($upload['tmp_name'], $newFile)) throw new RuntimeException();
         $tmp = tempnam(dirname($path),'promo');
         $json = json_encode($config,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         if (!$tmp || file_put_contents($tmp,$json) !== strlen($json) || !rename($tmp,$path)) throw new RuntimeException();
+        $saved = true;
+        if ($oldImage && ($config['items'][$id]['image'] ?? null) !== $oldImage) {
+            @unlink(promo_image_path($oldImage));
+        }
     } finally {
+        if (isset($newFile) && empty($saved)) @unlink($newFile);
         fclose($lock);
     }
 }
@@ -112,9 +158,13 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                     if (!isset($companies[$item['business']])) continue;
                     $item['category'] = $companies[$item['business']]['slug'];
                 }
+                if (isset($_GET['image']) && isset($item['image']) && $item['image'] === $_GET['image']) {
+                    promo_serve_image($item);
+                }
                 $items[] = $item;
             }
         }
+        if (isset($_GET['image'])) { http_response_code(404); exit; }
         echo json_encode(['serverTime'=>$now,'seconds'=>$config['seconds'],'items'=>$items],JSON_THROW_ON_ERROR);
     } catch (Throwable $error) {
         http_response_code(503);
