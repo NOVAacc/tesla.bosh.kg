@@ -5,6 +5,41 @@ function promo_path(): string {
     return dirname(getenv('EV_PRIVATE_ENV') ?: '/home/g143326/.tesla-ev.env').'/.bosh-map-promos.json';
 }
 
+const PROMO_REASONS = ['content'=>'Неуместная реклама', 'age'=>'Не подходит по возрасту',
+    'fraud'=>'Обман или мошенничество', 'other'=>'Другое'];
+
+function promo_report(array $items, int $now): void {
+    $raw = file_get_contents('php://input', false, null, 0, 1025);
+    $data = json_decode($raw, true, 4);
+    $reason = $data['reason'] ?? null;
+    if (strlen($raw)>1024 || !is_string($reason) || !isset(PROMO_REASONS[$reason])
+        || strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') {
+        http_response_code(400); exit('{"ok":false}');
+    }
+    foreach ($items as $item) {
+        if ($item['id'] !== ($data['id'] ?? null) || $item['revision'] !== ($data['revision'] ?? null)) continue;
+        $path = promo_path().'.reports';
+        $lock = fopen($path.'.lock','c');
+        if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException();
+        try {
+            $rows = is_file($path) ? json_decode(file_get_contents($path),true,16,JSON_THROW_ON_ERROR) : [];
+            $key = hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '').$item['revision'].intdiv($now,300));
+            foreach ($rows as $row) {
+                if ($row['key'] === $key && $row['reason'] === $reason) {
+                    echo '{"ok":true}'; return;
+                }
+            }
+            array_unshift($rows, ['key'=>$key,'time'=>$now,'reason'=>$reason,'item'=>$item]);
+            $json = json_encode(array_slice($rows,0,500),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            if (file_put_contents($path.'.tmp',$json) !== strlen($json) || !rename($path.'.tmp',$path)) {
+                throw new RuntimeException();
+            }
+        } finally { fclose($lock); }
+        echo '{"ok":true}'; return;
+    }
+    http_response_code(409); echo '{"ok":false}';
+}
+
 function promo_read(): array {
     if (!is_file(promo_path())) return ['enabled'=>false,'seconds'=>0,'items'=>[]];
     return json_decode(file_get_contents(promo_path()), true, 32, JSON_THROW_ON_ERROR);
@@ -196,10 +231,15 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
                 if (isset($_GET['image']) && isset($item['image']) && $item['image'] === $_GET['image']) {
                     promo_serve_image($item);
                 }
+                $item['revision'] = hash('sha256',json_encode($item,JSON_THROW_ON_ERROR));
                 $items[] = $item;
             }
         }
         if (isset($_GET['image'])) { http_response_code(404); exit; }
+        if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && ($_GET['action'] ?? '') === 'report') {
+            promo_report($items, $now);
+            exit;
+        }
         echo json_encode(['serverTime'=>$now,'seconds'=>$config['seconds'],'items'=>$items],JSON_THROW_ON_ERROR);
     } catch (Throwable $error) {
         http_response_code(503);

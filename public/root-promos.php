@@ -117,3 +117,17 @@ $notice = ['save'=>'Объявление сохранено','stop'=>'Вся р�
   </aside>
  </div>
 </section>
+
+<?php
+$reportPath = promo_path().'.reports';
+$reports = is_file($reportPath) ? json_decode(file_get_contents($reportPath),true) : [];
+?>
+<details style="margin:20px 0;overflow-wrap:anywhere">
+  <summary style="cursor:pointer">Жалобы на рекламу (<?= count($reports ?? []) ?>)</summary>
+  <p>Последние 500 жалоб. Чтобы остановить показ, поставьте объявление на паузу в списке рекламы.</p>
+  <?php foreach ($reports ?? [] as $report): $ad = $report['item']; ?>
+    <p><strong><?= $h(PROMO_REASONS[$report['reason']]) ?></strong> · <?= $h($deadline($report['time'])) ?><br>
+    <?= $h($ad['title']) ?> · ID <?= $h($ad['id']) ?><br>
+    <?= $h($ad['body'] ?? '') ?> <?= $h($ad['url'] ?? '') ?></p>
+  <?php endforeach; ?>
+</details>
