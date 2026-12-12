@@ -24,7 +24,7 @@ html body button[data-help]::before {
   text-transform: none;
 }
 html body button[data-help]:focus-visible {outline: 2px solid #448beb;border-radius: 8px}
-html.drive-mode body button[data-help],html.drive-mode .help-radar {display:none}
+html.drive-mode body button[data-help],html.drive-mode .help-radar {display:none !important}
 html[data-theme=dark] body button[data-help] {color:#b1b8c3}
 html body .map-layer-options button[data-help] {margin:auto;display:grid}
 .help-action {display:flex;align-items:center;gap:4px}
