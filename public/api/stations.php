@@ -135,13 +135,16 @@ GRAPHQL;
             if (!is_numeric($lat) || !is_numeric($lng) || $lat < 39 || $lat > 44 || $lng < 69 || $lng > 81) {
                 continue;
             }
+            // Charge24 may retain Available on every port while the point is offline.
+            $active = ($row['isOpen'] ?? true) !== false
+                && strtolower(trim((string) ($row['status'] ?? ''))) !== 'off';
             $connectors = [];
             foreach ($row['connectors'] ?? [] as $connector) {
-                $status = $connector['status'] ?? 'UNKNOWN';
+                $status = $active ? ($connector['status'] ?? 'UNKNOWN') : 'Unavailable';
                 $connectors[] = [
                     'id' => (string) ($connector['connectorId'] ?? ''),
                     'type' => $connector['data']['name'] ?? null, 'status' => $status,
-                    'percentage' => $connector['data']['percentage'] ?? null,
+                    'percentage' => $active ? ($connector['data']['percentage'] ?? null) : null,
                     'available' => in_array(strtolower($status), ['available', 'free'], true),
                 ];
             }
@@ -149,7 +152,7 @@ GRAPHQL;
                 'id' => 'charge24:' . $row['id'], 'operator' => 'Charge24',
                 'name' => $row['name'] ?: 'Зарядная станция',
                 'address' => $row['data']['address'] ?? $row['locationGroup']['address'] ?? '',
-                'lat' => (float) $lat, 'lng' => (float) $lng, 'active' => ($row['isOpen'] ?? true) !== false,
+                'lat' => (float) $lat, 'lng' => (float) $lng, 'active' => $active,
                 'blocked' => false, 'powerKw' => $row['data']['tariffPower'] ?? null,
                 'price' => $row['data']['tariffPrice'] ?? null,
             ], $connectors);

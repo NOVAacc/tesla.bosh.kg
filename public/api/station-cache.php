@@ -11,6 +11,8 @@ function stationSharedCacheDirectory(): ?string
 
 function cachePath(string $key): string
 {
+    // Older snapshots ignored offline points and can report false availability.
+    if ($key === 'charge24') $key = 'charge24-v2';
     $shared = stationSharedCacheDirectory();
     if ($shared !== null) return "$shared/$key.json";
     return sys_get_temp_dir() . '/tesla-map-' . hash('sha256', __DIR__) . "-$key.json";
