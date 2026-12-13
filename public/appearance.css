@@ -48,7 +48,7 @@ html[data-theme] body {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",s
 :root[data-theme] :is(.station-action-stack a.route-2gis,#filterSheet #applyFilters,#smartDialog #smartStart) {
   background:var(--ink);color:var(--canvas);border:0;border-radius:6px;
 }
-:root[data-theme] .toolbar .chip[aria-pressed=true] {background:var(--ink);color:var(--canvas)}
+
 html[data-theme=dark] #map .leaflet-tile-pane {filter:grayscale(1) invert(1) contrast(.74) brightness(1.12)}
 html[data-theme] #map {background:var(--surface)}
 html[data-theme] .brand h1 b {color:inherit}
@@ -166,3 +166,22 @@ html[data-theme] body[data-section=account] .tesla-dashboard :is(.tesla-privacy-
 html[data-theme] body[data-section=account] :is(.tesla-more>summary,.account-shortcut) {color:var(--ink);background:var(--surface);border:0;border-radius:6px;font-weight:600}
 html[data-theme] body[data-section=account] :is(#deleteAccount,#vehicleDelete) {color:var(--bad)}
 html[data-theme] body.account-signed-in .tesla-dashboard .tesla-gauge::after {background:linear-gradient(90deg,var(--good) var(--tesla-progress,0%),var(--line) 0)}
+
+@media(min-width:851px) {
+  :root[data-theme] .mobile-more summary,
+  :root[data-theme] .toolbar .filters .favorite-filter,
+  :root[data-theme] .toolbar .connector-picker-options {
+    color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:none;
+  }
+  :root[data-theme] .toolbar .filters .filter-networks .chip[aria-pressed] {
+    color:var(--subtle);background:transparent;border:1px solid var(--line);
+  }
+  :root[data-theme] .toolbar .filters .filter-networks .chip[aria-pressed=true],
+  :root[data-theme] .toolbar .connector-picker-option[aria-pressed=true] {
+    color:var(--ink);background:var(--surface);border-color:var(--subtle);
+  }
+  .toolbar .filter-networks .chip[aria-pressed=true]::before {
+    content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--network-color);
+  }
+  :root[data-theme] .station-panel {border-radius:12px}
+}
