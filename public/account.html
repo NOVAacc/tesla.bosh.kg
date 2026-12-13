@@ -121,12 +121,14 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
+<link rel="stylesheet" href="/garage.css?v=1">
 </head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
     <a class="back" href="/" aria-label="Вернуться к карте">←</a>
     <a class="account-wordmark" href="/">Bosh <span>Charge</span></a>
   </div>
+  <strong class="garage-title">Кабинет</strong>
   <div class="header-end">
   <button type="button" id="notificationBell" class="account-avatar hidden" aria-label="Уведомления" aria-haspopup="dialog">
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
@@ -207,9 +209,28 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   </div>
 </dialog>
 <div id="authenticated" class="grid hidden">
+<div id="garageHome">
+  <section class="garage-feature" aria-label="Автомобиль">
+    <div class="garage-picker">
+      <h2 id="garageName">Загружаем автомобили…</h2>
+      <select id="garageSelect" aria-label="Выбрать автомобиль" hidden></select>
+    </div>
+    <div id="garageEnergy" hidden><span id="garageCharge"></span><span id="garageRange"></span></div>
+    <div id="garageState" role="status"></div>
+    <div id="garageStudio" hidden><img id="teslaVehicleArt" width="1040" height="460" alt="" hidden><small id="teslaArtCredit" hidden>© Tesla</small></div>
+    <button id="garageAdd" type="button" hidden>Добавить автомобиль</button>
+  </section>
+  <button class="garage-row" id="garagePlugs" type="button" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 9h.5M15.5 9h.5M12 13h.5M8 16h.5M15.5 16h.5" stroke-width="2.5"/></svg>
+    <span>Мои разъёмы<small id="garageConnectors"></small></span><span aria-hidden="true">›</span>
+  </button>
+    <a class="garage-row" href="/index.html?panel=list&amp;favorites=1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" stroke-linejoin="round"/></svg>
+      <span>Избранное</span><span aria-hidden="true">›</span>
+    </a>
 <section class="card" id="finikPilotService" hidden>
   <details id="finikPilotDetails">
-    <summary class="radar-summary">
+    <summary class="radar-summary garage-row">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="3"/><path d="m16 16 10-10"/></svg>
       <span><strong id="finikPilotName"></strong><button type="button" data-help="radar" aria-label="Справка. Радар зарядок" aria-haspopup="dialog"></button><small id="finikPilotStatus" role="status"></small></span>
       <span class="radar-chevron" aria-hidden="true">›</span>
@@ -226,18 +247,19 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     </div>
   </details>
 </section>
-<section class="account-shortcuts" aria-labelledby="accountShortcutsTitle">
-  <h2 id="accountShortcutsTitle">Быстрый доступ</h2>
-  <div class="account-shortcut-grid">
-    <a class="account-shortcut" href="/index.html?panel=list&amp;favorites=1">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z" stroke-linejoin="round"/></svg>
-      <span>Избранное</span><span aria-hidden="true">›</span>
-    </a>
-    <button type="button" class="account-shortcut" data-open-account-news aria-haspopup="dialog" aria-controls="accountNews">
+    <button type="button" class="garage-row" data-open-account-news aria-haspopup="dialog" aria-controls="accountNews">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Новости</span><span aria-hidden="true">›</span>
     </button>
-  </div>
+  <details id="garageSettings">
+    <summary class="garage-row">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.5 2.3-2 .9-2.1-1.1-2.6 3.7 1.7 1.7v4.7L2.8 16l2.6 3.7 2.1-1 2 .9.5 2.4h4l.5-2.4 2-.9 2.1 1 2.6-3.7-1.7-1.8V9.5l1.7-1.7-2.6-3.7-2.1 1.1-2-.9L14 2z"/><circle cx="12" cy="12" r="3.5"/></svg>
+      <span>Настройки</span><span aria-hidden="true">›</span>
+    </summary>
+<section class="card hidden" id="settingsPanel" aria-labelledby="settingsTitle">
+ <h2 id="settingsTitle">Настройки</h2>
+ <div class="help-action"><label class="connector-setting"><input type="checkbox" id="useVehicleConnectors" disabled>Только разъёмы моих автомобилей</label><button type="button" data-help="cars" aria-label="Справка. Только разъёмы моих автомобилей" aria-haspopup="dialog"></button></div>
+ <div class="message" id="preferencesMsg" role="status"></div>
 </section>
 
 <section class="tesla-dashboard" id="teslaConnectCard" aria-labelledby="teslaDashboardTitle">
@@ -248,7 +270,6 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <div id="teslaVehicleDetails" class="hidden">
   <div class="tesla-energy">
    <div class="tesla-gauge" id="teslaGauge" style="--tesla-progress:0%"><span class="tesla-energy-label">Заряд батареи</span><span class="tesla-soc" id="teslaBattery">—</span></div>
-   <div style="min-width:0;position:relative;grid-column:2"><img class="tesla-vehicle-art" id="teslaVehicleArt" width="1040" height="460" alt="" hidden><small id="teslaArtCredit" style="position:absolute;right:0;bottom:0;font-size:10px;color:#717680" hidden>© Tesla</small></div>
   </div>
   <details class="tesla-more"><summary>Подробнее</summary>
    <div class="tesla-range-card"><span class="tesla-energy-label">Запас хода</span><div class="tesla-range" id="teslaRange">— км</div><div class="tesla-energy-meta"><span id="teslaInsideTemp">В салоне —</span><span id="teslaOutsideTemp">На улице —</span><span id="teslaOdometer">Пробег —</span></div></div>
@@ -287,6 +308,8 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div>
 </section>
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
+</details>
+</div>
 <section class="card hidden" id="companyPanel" aria-labelledby="businessFormTitle">
  <h2 id="businessFormTitle">Добавить компанию на карту</h2>
  <p>После проверки EV-автосервисы появляются в слое «Сервисы», а продавцы зарядных аксессуаров — в слое «Зарядные аксессуары».</p>
@@ -314,12 +337,6 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <h3>Мои заявки</h3>
  <div id="businessApplications" aria-live="polite"></div>
 </section>
-<section class="card hidden" id="settingsPanel" aria-labelledby="settingsTitle">
- <h2 id="settingsTitle">Настройки</h2>
- <div class="help-action"><label class="connector-setting"><input type="checkbox" id="useVehicleConnectors" disabled>Только разъёмы моих автомобилей</label><button type="button" data-help="cars" aria-label="Справка. Только разъёмы моих автомобилей" aria-haspopup="dialog"></button></div>
- <div class="message" id="preferencesMsg" role="status"></div>
-</section>
-
 <section class="card hidden" id="wrapsPanel" aria-labelledby="wrapsTitle">
  <h2 id="wrapsTitle">Скины Tesla</h2>
  <p>Измените внешний вид цифровой модели автомобиля на экране Tesla. Выберите точную версию кузова — шаблоны разных поколений не взаимозаменяемы.</p>
@@ -349,6 +366,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
 <script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=10" data-page="account"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+<script src="/garage.js?v=1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -673,6 +691,7 @@ async function loadVehicles(){
   });
   el.append(heading,edit,details);root.append(el);
  }
+ GarageHome.setVehicles(vehicles);
  vehicleLimitReached=vehicles.length>=limit;
  $('vehicleAdd').classList.toggle('hidden',vehicleLimitReached);
  $('vehicleAdd').disabled=!vehicleMakes.length;
@@ -722,7 +741,7 @@ async function boot(){
   $('appleSignIn').hidden=sectionMode!=='account'||session.appleSignIn!==true;
   showUser(session.user);
   if(session.user&&sectionMode==='account'){
-   await loadVehicles().catch(()=>{$('vehicleMsg').textContent='Не удалось загрузить автомобили. Обновите страницу, чтобы повторить попытку.';});
+   await loadVehicles().catch(()=>{GarageHome.setVehicles(undefined);$('vehicleMsg').textContent='Не удалось загрузить автомобили. Обновите страницу, чтобы повторить попытку.';});
   }
  }catch{
   $('accountLoading').textContent='Не удалось загрузить кабинет.';
@@ -730,7 +749,7 @@ async function boot(){
  }
 }
 $('accountRetry').addEventListener('click',()=>location.reload());
-$('login').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='';try{const r=await api('login',{email:$('email').value,password:$('password').value});csrf=r.csrf;$('password').value='';showUser(r.user);if(sectionMode==='account')await loadVehicles();}catch(err){$('loginMsg').textContent=err.message;}});
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('loginMsg').textContent='';try{const r=await api('login',{email:$('email').value,password:$('password').value});csrf=r.csrf;$('password').value='';if(sectionMode==='account'){location.reload();return;}showUser(r.user);}catch(err){$('loginMsg').textContent=err.message;}});
 $('logout').addEventListener('click',async()=>{$('logoutMsg').textContent='';try{const r=await api('logout',{});csrf=r.csrf;if(platform.native){location.reload();return;}showUser(null);vehicleLimitReached=false;closeVehicleForm();$('vehicleMsg').textContent='';$('password').value='';document.querySelector('.google-link').focus();}catch(err){$('logoutMsg').textContent=err.message;}});
 $('vehicleForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -975,4 +994,4 @@ if(platform.native){
   });
  });
 }
-</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.src='/tesla-connect.js?v=12';document.body.append(script);}</script></body></html>
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=13';document.body.append(script);}</script></body></html>

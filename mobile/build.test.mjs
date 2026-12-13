@@ -74,6 +74,10 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     assert.match(account, /appleid\.cdn-apple\.com\/appleid\/button\?/);
     assert.match(account, /developers\.google\.com\/static\/identity\/images\/g-logo\.png/);
     assert.match(account, /id="vehicleList"/);
+    for (const asset of ['garage.js', 'garage.css']) {
+      assert.ok(account.includes('/' + asset + '?v='));
+      assert.equal(await readFile(join(output, asset), 'utf8'), await readFile(new URL('../public/' + asset, import.meta.url), 'utf8'));
+    }
     assert.match(account, /businessMap\.attributionControl\.setPrefix\(false\)/);
     for (const [file, native] of [['index.html', page], ['account.html', account]]) {
       const web = await readFile(new URL('../public/' + file, import.meta.url), 'utf8');

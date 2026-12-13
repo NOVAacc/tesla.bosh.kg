@@ -14,7 +14,7 @@ export const pages = ['index.html', 'account.html', ...informationPages];
 export const assets = [
   'appearance.js', 'appearance.css', 'icons/2gis.png',
   'context-help.js', 'context-help.css', 'app-update.js', 'notifications.js', 'smart-search.js', 'smart-search.css', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
-  'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css', 'account-news.js',
+  'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css', 'garage.css', 'garage.js', 'account-news.js',
   'tesla-model3-threequarter.svg', 'tesla-models-threequarter.svg',
   'tesla-modelx-threequarter.svg', 'tesla-modely-threequarter.svg',
   'faq.css', 'faq.js', 'legal.css', 'account-model-x.jpg', 'fonts/manrope-latin.woff2', 'fonts/manrope-cyrillic.woff2',
