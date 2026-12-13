@@ -114,13 +114,13 @@ test('every app entry point resolves its theme before rendering, including offli
   for (const page of pages) {
     const html = await read(page);
     const head = html.slice(0, html.indexOf('</head>'));
-    for (const asset of ['appearance.js', 'appearance.css']) {
+    for (const [asset,version] of [['appearance.js',1], ['appearance.css',2]]) {
       assert.ok(assets.includes(asset));
-      assert.ok(worker.includes('/' + asset + '?v=1'));
-      assert.ok(head.includes('/' + asset + '?v=1'), page);
+      assert.ok(worker.includes('/' + asset + '?v=' + version));
+      assert.ok(head.includes('/' + asset + '?v=' + version), page);
     }
     assert.ok(head.includes('<script src="/appearance.js?v=1"></script>'), page);
-    assert.ok(head.includes('<link rel="stylesheet" href="/appearance.css?v=1">'), page);
+    assert.ok(head.includes('<link rel="stylesheet" href="/appearance.css?v=2">'), page);
   }
   const code = await read('appearance.js');
   for (const [value, matches, expected] of [[null,true,'dark'], ['dark',false,'dark'], ['light',true,'light'], ['blocked',false,'light']]) {
