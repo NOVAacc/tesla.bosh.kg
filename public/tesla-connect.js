@@ -48,61 +48,42 @@
     const battery=number(car.battery_level);
     const rangeMiles=number(car.battery_range);
     const inside=number(car.inside_temp),outside=number(car.outside_temp),miles=number(car.odometer);
-    el('teslaBattery').textContent=battery===null?'—':Math.round(Math.min(100,Math.max(0,battery)))+'%';
-    el('teslaGauge').style.setProperty('--tesla-progress',(battery===null?0:Math.min(100,Math.max(0,battery)))+'%');
-    el('teslaRange').textContent=rangeMiles===null?'— км':'≈ '+Math.round(rangeMiles*1.609344)+' км';
+    el('garageCharge').textContent=battery===null?'—':Math.round(Math.min(100,Math.max(0,battery)))+'%';
+    el('garageRange').textContent=rangeMiles===null?'— км':'≈ '+Math.round(rangeMiles*1.609344)+' км';
     el('teslaInsideTemp').textContent=inside===null?'В салоне —':'В салоне '+Math.round(inside)+' °C';
     el('teslaOutsideTemp').textContent=outside===null?'На улице —':'На улице '+Math.round(outside)+' °C';
     el('teslaOdometer').textContent=miles===null?'Пробег —':'Пробег '+Math.round(miles*1.609344).toLocaleString('ru-RU')+' км';
+    let freshness;
     const t=number(car.data_timestamp);
     if(t!==null) {
       const date=new Date(t<1e12?t*1000:t);
-      el('teslaFreshness').textContent=Number.isNaN(date.getTime())
+      freshness=Number.isNaN(date.getTime())
         ?'Последние доступные данные Tesla'
         :'Данные Tesla на '+date.toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
     } else {
-      el('teslaFreshness').textContent='Сохранённые данные Tesla · время обновления неизвестно';
+      freshness='Сохранённые данные Tesla · время обновления неизвестно';
     }
+
     status.classList.add('hidden');
     details.classList.remove('hidden');
     el('teslaPrivacyNotice').classList.add('hidden');
     link.classList.add('hidden');
     disconnect.classList.remove('hidden');
+    return stateLabel(car.state)+' · '+freshness;
   }
-  const connectorForm=el('teslaConnectorsForm');
-  const connectorInputs=[...connectorForm.querySelectorAll('input[name="teslaConnectors"]')];
-  const connectorMsg=el('teslaConnectorsMsg'),connectorSave=el('teslaConnectorsSave');
-  async function loadConnectors(){
-    try{
-      const response=await platform.fetchData('/api/tesla.php?action=connectors',{credentials:'same-origin',cache:'no-store'});
-      if(!response.ok)throw new Error('load');
-      const data=await response.json();
-      const chosen=new Set(data.connectors||[]);
-      for(const input of connectorInputs)input.checked=chosen.has(input.value);
-      GarageHome.setConnectors([...chosen]);
-      connectorMsg.textContent='';
-    }catch{
-      connectorMsg.textContent='Не удалось загрузить разъёмы.';
+  async function teslaPlugs(connectors){
+    const options={credentials:'same-origin',cache:'no-store'};
+    if(connectors){
+      options.method='POST';
+      options.headers={'Accept':'application/json','Content-Type':'application/json'};
+      options.body=JSON.stringify({csrf,connectors});
     }
+    const response=await platform.fetchData('/api/tesla.php?action=connectors',options);
+    if(!response.ok)throw new Error('connectors');
+    const data=await response.json();
+    if(!Array.isArray(data.connectors))throw new Error('connectors');
+    return data.connectors;
   }
-  connectorForm.addEventListener('submit',async event=>{
-    event.preventDefault();
-    if(connectorSave.disabled||!csrf)return;
-    connectorSave.disabled=true;
-    connectorMsg.textContent='Сохраняем…';
-    try{
-      const response=await platform.fetchData('/api/tesla.php?action=connectors',{
-        method:'POST',credentials:'same-origin',cache:'no-store',
-        headers:{'Accept':'application/json','Content-Type':'application/json'},
-        body:JSON.stringify({csrf,connectors:connectorInputs.filter(input=>input.checked).map(input=>input.value)})
-      });
-      if(!response.ok)throw new Error('save');
-      GarageHome.setConnectors(connectorInputs.filter(i=>i.checked).map(i=>i.value));
-      connectorMsg.textContent='Сохранено. Разъёмы учтутся в автофильтре карты.';
-    }catch{
-      connectorMsg.textContent='Ошибка сохранения. Попробуйте ещё раз.';
-    }finally{connectorSave.disabled=false;}
-  });
   async function load(){
     try{
       const auth=await platform.fetchData('/api/account.php?action=me',{credentials:'same-origin',cache:'no-store'});
@@ -128,8 +109,7 @@
         link.textContent='Подключить Tesla';
         return;
       }
-      GarageHome.setTesla(data.vehicles,draw);
-      await loadConnectors();
+      GarageHome.setTesla(data.vehicles,draw,teslaPlugs);
       if(data.cache_source==='server_stale')feedback.textContent='Показана последняя сохранённая сводка.';
     }catch{
       status.textContent='Данные Tesla временно недоступны.';
@@ -152,9 +132,7 @@
       const data=await response.json();
       if(!response.ok || !data.disconnected)throw new Error('disconnect_failed');
       details.classList.add('hidden');
-      connectorForm.reset();
       GarageHome.setTesla([],draw);
-      connectorMsg.textContent='';
       status.classList.remove('hidden');
       status.textContent='Tesla не подключена.';
       el('teslaVehicleName').textContent='Tesla';

@@ -154,6 +154,7 @@
   function openFeed() {
     if (feed.open) return;
     feed.showModal();
+    heading.focus({preventScroll:true});
     if (!loaded) void load(1);
   }
 

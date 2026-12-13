@@ -118,10 +118,10 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
+</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=5" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
-<link rel="stylesheet" href="/garage.css?v=1">
+<link rel="stylesheet" href="/garage.css?v=2">
 </head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
@@ -192,10 +192,31 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <section class="card"><h2>Войти</h2><p>Выберите способ входа. Новый аккаунт создаётся автоматически при первом входе.</p><p>Перед входом ознакомьтесь с <a href="/terms/">условиями использования</a> и <a href="/privacy/">политикой конфиденциальности</a>.</p><a id="googleSignIn" class="google-link" href="/api/google-start.php"><img class="google-brand-icon" src="https://developers.google.com/static/identity/images/g-logo.png" width="20" height="20" alt=""><span>Продолжить с Google</span></a> <a id="appleSignIn" class="google-link" href="/api/apple-start.php" aria-label="Продолжить с Apple" hidden><img class="apple-brand-button" src="https://appleid.cdn-apple.com/appleid/button?height=44&amp;width=280&amp;color=black&amp;border=false&amp;type=continue&amp;border_radius=8&amp;scale=3&amp;locale=ru_RU" width="280" height="44" alt="Продолжить с Apple"></a><details><summary>Вход по паролю для существующих пользователей</summary><form id="login"><label for="email">Электронная почта</label><input id="email" type="email" autocomplete="username" required maxlength="254"><label for="password">Пароль</label><input id="password" type="password" autocomplete="current-password" required><div class="buttons"><button type="submit">Войти</button></div><div id="loginMsg" class="message" role="status" aria-live="polite"></div></form></details></section>
 <button class="secondary account-guest-news" type="button" data-open-account-news aria-haspopup="dialog" aria-controls="accountNews">Новости</button>
 </div>
+<dialog id="plugDialog" aria-labelledby="plugTitle">
+  <header class="news-sheet-heading">
+    <button type="button" class="news-close" id="plugBack" aria-label="Назад"></button>
+    <h2 id="plugTitle" tabindex="-1" autofocus>Мои разъёмы</h2>
+  </header>
+  <form id="plugForm">
+    <fieldset class="vehicle-connectors">
+     <legend>Разъёмы и переходники</legend>
+     <p>Выберите разъёмы автомобиля и переходников.</p>
+     <div>
+      <label><input type="checkbox" name="plug" role="switch" value="CCS2">CCS2</label>
+      <label><input type="checkbox" name="plug" role="switch" value="GB/T">GB/T</label>
+      <label><input type="checkbox" name="plug" role="switch" value="NACS">NACS</label>
+      <label><input type="checkbox" name="plug" role="switch" value="Type2">Type 2</label>
+      <label><input type="checkbox" name="plug" role="switch" value="CHAdeMO">CHAdeMO</label>
+     </div>
+    </fieldset>
+    <p id="plugMessage" role="status"></p>
+    <button type="submit" id="plugSave">Сохранить</button>
+   </form>
+</dialog>
 <dialog id="accountNews" class="account-news" aria-labelledby="accountNewsTitle">
   <form method="dialog" class="news-sheet-heading">
-    <button class="secondary news-close" type="submit" aria-label="Закрыть новости" autofocus>‹</button>
-    <h2 id="accountNewsTitle" tabindex="-1">Новости Bosh Charge<button type="button" data-help="news" aria-label="Справка. Новости" aria-haspopup="dialog"></button></h2>
+    <button class="secondary news-close" type="submit" aria-label="Назад">‹</button>
+    <h2 id="accountNewsTitle" tabindex="-1" autofocus>Новости Bosh Charge<button type="button" data-help="news" aria-label="Справка. Новости" aria-haspopup="dialog"></button></h2>
   </form>
   <div class="news-sheet-content">
     <div class="news-list"></div>
@@ -220,7 +241,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
     <div id="garageStudio" hidden><img id="teslaVehicleArt" width="1040" height="460" alt="" hidden><small id="teslaArtCredit" hidden>© Tesla</small></div>
     <button id="garageAdd" type="button" hidden>Добавить автомобиль</button>
   </section>
-  <button class="garage-row" id="garagePlugs" type="button" hidden>
+  <button class="garage-row" id="garagePlugs" aria-haspopup="dialog" aria-controls="plugDialog" type="button" hidden>
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 9h.5M15.5 9h.5M12 13h.5M8 16h.5M15.5 16h.5" stroke-width="2.5"/></svg>
     <span>Мои разъёмы<small id="garageConnectors"></small></span><span aria-hidden="true">›</span>
   </button>
@@ -268,30 +289,9 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <div class="tesla-vehicle-head"><div><h3 class="tesla-vehicle-name" id="teslaVehicleName">Tesla</h3><p class="tesla-vehicle-status"><span class="tesla-status-dot" id="teslaOnlineDot"></span><span id="teslaVehicleState">Проверка подключения…</span><span id="teslaVin"></span></p></div></div>
  <p class="tesla-vehicle-loading" id="teslaConnectStatus" role="status" aria-live="polite">Получаем данные автомобиля…</p>
  <div id="teslaVehicleDetails" class="hidden">
-  <div class="tesla-energy">
-   <div class="tesla-gauge" id="teslaGauge" style="--tesla-progress:0%"><span class="tesla-energy-label">Заряд батареи</span><span class="tesla-soc" id="teslaBattery">—</span></div>
-  </div>
-  <details class="tesla-more"><summary>Подробнее</summary>
-   <div class="tesla-range-card"><span class="tesla-energy-label">Запас хода</span><div class="tesla-range" id="teslaRange">— км</div><div class="tesla-energy-meta"><span id="teslaInsideTemp">В салоне —</span><span id="teslaOutsideTemp">На улице —</span><span id="teslaOdometer">Пробег —</span></div></div>
-   <p class="tesla-freshness" id="teslaFreshness">Проверяем данные…</p>
+  <details class="tesla-more"><summary>Температура и пробег</summary>
+   <div class="tesla-energy-meta"><span id="teslaInsideTemp"></span><span id="teslaOutsideTemp"></span><span id="teslaOdometer"></span></div>
   </details>
-   <form class="tesla-connectors-form" id="teslaConnectorsForm">
-    <fieldset class="vehicle-connectors">
-     <legend>Разъёмы и переходники Tesla</legend>
-     <p>Укажите разъёмы автомобиля и переходников. Можно выбрать несколько.</p>
-     <div>
-      <label><input type="checkbox" name="teslaConnectors" value="CCS2">CCS2</label>
-      <label><input type="checkbox" name="teslaConnectors" value="GB/T">GB/T</label>
-      <label><input type="checkbox" name="teslaConnectors" value="NACS">NACS</label>
-      <label><input type="checkbox" name="teslaConnectors" value="Type2">Type 2</label>
-      <label><input type="checkbox" name="teslaConnectors" value="CHAdeMO">CHAdeMO</label>
-     </div>
-    </fieldset>
-    <div class="tesla-connector-actions">
-     <button type="submit" id="teslaConnectorsSave">Сохранить разъёмы</button>
-     <span id="teslaConnectorsMsg" role="status" aria-live="polite"></span>
-    </div>
-   </form>
  </div>
  <div class="tesla-privacy" id="teslaPrivacyNotice">
  <div class="tesla-privacy-heading"><span class="tesla-privacy-shield" aria-hidden="true">✓</span><strong>Безопасное подключение через Tesla</strong></div>
@@ -307,7 +307,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <p class="tesla-feedback" id="teslaFeedback" role="status"></p>
 </div>
 </section>
-<section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" value="NACS">NACS</label><label><input type="checkbox" name="connectors" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
+<section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" role="switch" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" role="switch" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" role="switch" value="NACS">NACS</label><label><input type="checkbox" name="connectors" role="switch" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" role="switch" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
 </details>
 </div>
 <section class="card hidden" id="companyPanel" aria-labelledby="businessFormTitle">
@@ -366,7 +366,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
 <script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=10" data-page="account"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
-<script src="/garage.js?v=1"></script>
+<script src="/garage.js?v=2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -650,6 +650,13 @@ $('vehicleCancel').addEventListener('click',()=>{
  closeVehicleForm();$('vehicleMsg').textContent='';
  ($('vehicleAdd').classList.contains('hidden')?$('vehicleList').querySelector('button'):$('vehicleAdd'))?.focus();
 });
+async function saveVehiclePlugs(car,connectors){
+ await api('vehicle_update',{id:Number(car.id),year:car.model_year?Number(car.model_year):null,connectors});
+ if(editingVehicle?.id===car.id){
+  for(const input of connectorInputs)input.checked=connectors.includes(input.value);
+ }
+ await loadVehicles();
+}
 async function loadVehicles(){
  const {vehicles,limit}=await api('vehicles');
  const root=$('vehicleList');
@@ -691,7 +698,7 @@ async function loadVehicles(){
   });
   el.append(heading,edit,details);root.append(el);
  }
- GarageHome.setVehicles(vehicles);
+ GarageHome.setVehicles(vehicles,saveVehiclePlugs);
  vehicleLimitReached=vehicles.length>=limit;
  $('vehicleAdd').classList.toggle('hidden',vehicleLimitReached);
  $('vehicleAdd').disabled=!vehicleMakes.length;
@@ -994,4 +1001,4 @@ if(platform.native){
   });
  });
 }
-</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=13';document.body.append(script);}</script></body></html>
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=14';document.body.append(script);}</script></body></html>

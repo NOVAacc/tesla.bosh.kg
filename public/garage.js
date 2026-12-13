@@ -3,13 +3,65 @@ window.GarageHome = (() => {
   const get = id => document.getElementById(id);
   const select = get('garageSelect'), settings = get('garageSettings');
   let saved = null, linked = [], plugs = [], draw, selected, pending = true;
+  const dialog = get('plugDialog'), form = get('plugForm'), save = get('plugSave');
+  const fields = form.querySelector('fieldset'), message = get('plugMessage');
+  let edit, saveManual, requestTesla, telemetry, reading, loadFailed;
+  const label = value => value === 'Type2' ? 'Type 2' : value;
+  function fill(values) {
+    for (const input of form.elements.plug) input.checked = values.includes(input.value);
+  }
+  async function loadPlugs() {
+    if (reading) return;
+    reading = true;
+    loadFailed = false;
+    try {
+      plugs = await requestTesla();
+    } catch {
+      loadFailed = true;
+    } finally {
+      reading = false;
+      if (dialog.open && edit.live) prepareTesla();
+      render();
+    }
+  }
+  function prepareTesla() {
+    fields.disabled = reading || loadFailed;
+    save.disabled = reading;
+    save.textContent = loadFailed ? 'Повторить' : 'Сохранить';
+    message.textContent = reading ? 'Загружаем…' : loadFailed ? 'Не удалось загрузить разъёмы.' : '';
+    fill(plugs);
+  }
+  get('plugBack').onclick = () => dialog.close();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (save.disabled) return;
+    if (edit.live && loadFailed) {
+      void loadPlugs();
+      prepareTesla();
+      return;
+    }
+    const values = new FormData(form).getAll('plug');
+    fields.disabled = save.disabled = get('plugBack').disabled = true;
+    message.textContent = 'Сохраняем…';
+    try {
+      if (edit.live) plugs = await requestTesla(values);
+      else await saveManual(edit.car, values);
+      render();
+      dialog.close();
+    } catch {
+      message.textContent = 'Ошибка сохранения. Попробуйте ещё раз.';
+    } finally {
+      fields.disabled = save.disabled = get('plugBack').disabled = false;
+    }
+  };
+  dialog.oncancel = event => { if (get('plugBack').disabled) event.preventDefault(); };
   const modelName = car => /^[3syx]$/i.test(car.model)
     ? 'Tesla Model ' + String(car.model).toUpperCase() : car.display_name || 'Tesla';
 
   function render() {
     const cars = [
       ...linked.map((car, i) => ({car, key:'tesla-' + i, name:modelName(car), live:true})),
-      ...(saved || []).map((car, i) => ({car, key:'saved-' + car.id, name:car.make + ' ' + car.model, i}))
+      ...(saved || []).map(car => ({car, key:'saved-' + car.id, name:car.make + ' ' + car.model}))
     ];
     const current = cars.find(item => item.key === selected) || cars[0];
     const loading = !current && (pending || saved === null);
@@ -31,32 +83,32 @@ window.GarageHome = (() => {
     select.value = current.key;
     const {live, car} = current;
     const values = live ? plugs : car.connectors ?? (car.connector ? [car.connector] : []);
-    get('garageConnectors').textContent = values.join(', ') || 'Выбрать разъёмы';
+    get('garageConnectors').textContent = values.map(label).join(', ') || 'Выбрать разъёмы';
     if (live) {
       const charge = get('garageCharge');
-      charge.textContent = get('teslaBattery').textContent;
       charge.hidden = charge.textContent === '—';
       charge.style.setProperty('--level', charge.hidden ? '0%' : charge.textContent);
       const range = get('garageRange');
-      range.textContent = get('teslaRange').textContent;
       range.hidden = range.textContent.startsWith('—');
-      state.textContent = get('teslaVehicleState').textContent + ' · ' + get('teslaFreshness').textContent;
+      state.textContent = telemetry;
     } else {
       state.textContent = [car.model_year, 'Добавлено вручную'].filter(Boolean).join(' · ');
     }
     get('garagePlugs').onclick = () => {
-      settings.open = true;
-      if (live) {
-        get('teslaConnectorsForm').querySelector('input').focus();
-        get('teslaConnectorsForm').scrollIntoView({block:'center'});
-      } else {
-        get('vehicleList').querySelectorAll('.vehicle-edit')[current.i].click();
-      }
+      edit = current;
+      message.textContent = '';
+      save.textContent = 'Сохранить';
+      fields.disabled = save.disabled = false;
+      if (live) prepareTesla();
+      else fill(values);
+      dialog.showModal();
+      get('plugTitle').focus({preventScroll:true});
+      dialog.scrollTop = 0;
     };
   }
   select.onchange = () => {
     selected = select.value;
-    if (select.selectedIndex < linked.length) draw(linked[select.selectedIndex]);
+    if (select.selectedIndex < linked.length) telemetry = draw(linked[select.selectedIndex]);
     render();
   };
   get('garageAdd').onclick = () => {
@@ -65,15 +117,16 @@ window.GarageHome = (() => {
     get('vehicleList').closest('.garage').scrollIntoView({block:'start'});
   };
   return {
-    setVehicles(cars) { saved = cars; render(); },
-    setTesla(cars, paint) {
+    setVehicles(cars, update) { saveManual = update; saved = cars; render(); },
+    setTesla(cars, paint, request) {
       linked = cars;
       draw = paint;
-      if (cars.length) draw(cars.find((_, i) => selected === 'tesla-' + i) || cars[0]);
+      if (cars.length) telemetry = draw(cars.find((_, i) => selected === 'tesla-' + i) || cars[0]);
       else plugs = [];
+      requestTesla = request;
+      if (cars.length) void loadPlugs();
       render();
     },
-    setConnectors(values) { plugs = values; render(); },
     ready() { pending = false; render(); }
   };
 })();
