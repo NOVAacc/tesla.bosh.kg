@@ -74,6 +74,11 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     assert.match(account, /appleid\.cdn-apple\.com\/appleid\/button\?/);
     assert.match(account, /developers\.google\.com\/static\/identity\/images\/g-logo\.png/);
     assert.match(account, /id="vehicleList"/);
+    const plugs = account.match(/<dialog id="plugDialog"[\s\S]*?<\/dialog>/)?.[0];
+    assert.ok(plugs);
+    assert.equal((plugs.match(/role="switch"/g) || []).length, 5);
+    assert.doesNotMatch(plugs, /teslaVehicleName|teslaGauge|teslaDisconnect/);
+    assert.match(account, /id="accountNewsTitle"[^>]*autofocus/);
     for (const asset of ['garage.js', 'garage.css']) {
       assert.ok(account.includes('/' + asset + '?v='));
       assert.equal(await readFile(join(output, asset), 'utf8'), await readFile(new URL('../public/' + asset, import.meta.url), 'utf8'));

@@ -39,14 +39,41 @@ body.account-signed-in .header-end #notificationBell {background:transparent;col
 #garageHome .radar-details a {color:var(--accent)}
 #garageSettings>.card,#garageSettings>.tesla-dashboard {padding:16px 4px;margin:0;border:none;border-top:1px solid var(--line);border-radius:0;background:transparent}
 #garageSettings #settingsTitle {display:none}
-#garageSettings .tesla-energy {display:block}
-#garageHome .vehicle-connectors label {background:var(--surface);color:var(--ink);border:0;border-radius:6px;min-height:42px;padding:8px 12px}
-#garageHome .vehicle-connectors label:has(:checked) {color:var(--canvas);background:var(--ink)}
-#garageHome .vehicle-connectors input {accent-color:var(--canvas)}
 #garageHome .tesla-hero {border:0;padding:0;box-shadow:none}
-#garageHome .tesla-connectors-form {border-color:var(--line)}
 #garageHome .tesla-secondary-action {margin-top:16px}
 #garageHome #teslaDisconnect {color:var(--bad);border-color:var(--line)}
-#garageHome #teslaConnectorsMsg {color:var(--subtle)}
-#garageHome #teslaConnectorsSave,#garageHome #garageAdd {border-radius:6px;min-height:44px}
+#garageHome #garageAdd {border-radius:6px;min-height:44px}
 #garageHome .vehicle-edit::before {transform:rotate(45deg)}
+#accountNewsTitle:focus,#plugTitle:focus {outline:none}
+#plugDialog {
+  width:min(100%,520px);max-width:100%;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+  margin:auto auto 0;padding:0 20px calc(20px + env(safe-area-inset-bottom));
+  background:var(--canvas);color:var(--ink);border:0;border-radius:18px 18px 0 0;
+}
+#plugDialog::backdrop {background:rgba(0,0,0,.56)}
+#plugDialog header {display:grid;grid-template-columns:44px 1fr 44px;margin:0 -10px;padding:12px 0;border:0}
+#plugTitle {margin:0;text-align:center;letter-spacing:-.02em;font-size:19px;color:var(--ink)}
+#plugForm fieldset {margin:0}
+#plugForm legend {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#plugForm fieldset p,#plugMessage {margin:4px 0 14px;font-size:14px;line-height:1.45;color:var(--subtle)}
+#plugMessage:empty {display:none}
+:is(#garageHome,#plugDialog) .vehicle-connectors div {display:block}
+:is(#garageHome,#plugDialog) .vehicle-connectors label {
+  display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;
+  background:none;color:var(--ink);font-size:17px;font-weight:600;border:0;border-radius:0;
+  min-height:58px;padding:6px 0;cursor:pointer;
+}
+:is(#garageHome,#plugDialog) .vehicle-connectors input {
+  appearance:none;-webkit-appearance:none;box-sizing:border-box;cursor:pointer;
+  width:50px;height:28px;padding:3px;border:0;border-radius:20px;background:#88898d;
+}
+:is(#garageHome,#plugDialog) .vehicle-connectors input::before {
+  content:"";display:block;width:22px;height:22px;border-radius:50%;background:white;
+}
+:is(#garageHome,#plugDialog) .vehicle-connectors input:checked {background:#3563ff}
+:is(#garageHome,#plugDialog) .vehicle-connectors input:checked::before {transform:translateX(22px)}
+@media(prefers-reduced-motion:no-preference) {
+  .vehicle-connectors input::before {transition:transform .16s ease}
+}
+#plugSave {width:100%;margin-top:16px;border:0;min-height:48px;border-radius:6px;background:var(--ink);color:var(--canvas);font-weight:600}
+@media(min-width:700px) {#plugDialog {margin:auto;border-radius:16px}}
