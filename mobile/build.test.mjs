@@ -107,3 +107,31 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     await rm(output, { recursive: true, force: true });
   }
 });
+
+test('every app entry point resolves its theme before rendering, including offline help', async () => {
+  const read = path => readFile(new URL('../public/' + path, import.meta.url), 'utf8');
+  const worker = await read('sw.js');
+  for (const page of pages) {
+    const html = await read(page);
+    const head = html.slice(0, html.indexOf('</head>'));
+    for (const asset of ['appearance.js', 'appearance.css']) {
+      assert.ok(assets.includes(asset));
+      assert.ok(worker.includes('/' + asset + '?v=1'));
+      assert.ok(head.includes('/' + asset + '?v=1'), page);
+    }
+    assert.ok(head.includes('<script src="/appearance.js?v=1"></script>'), page);
+    assert.ok(head.includes('<link rel="stylesheet" href="/appearance.css?v=1">'), page);
+  }
+  const code = await read('appearance.js');
+  for (const [value, matches, expected] of [[null,true,'dark'], ['dark',false,'dark'], ['light',true,'light'], ['blocked',false,'light']]) {
+    const root = { dataset:{}, style:{} };
+    const addEventListener = () => {};
+    runInContext(code, createContext({
+      window:{addEventListener}, matchMedia:()=>({matches,addEventListener}),
+      document:{documentElement:root, addEventListener, getElementById:()=>null, querySelectorAll:()=>[]},
+      localStorage:{getItem(){if(value==='blocked')throw new Error('blocked');return value}}
+    }));
+    assert.equal(root.dataset.theme,expected);
+    assert.equal(root.style.colorScheme,expected);
+  }
+});

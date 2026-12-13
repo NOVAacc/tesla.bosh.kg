@@ -1,0 +1,187 @@
+/* Shared surfaces. Keep geometry, JS visibility and gesture transitions in page styles. */
+:root {
+  --canvas:#fafafa; --ink:#171717; --subtle:#606064;
+  --surface:#ededee; --line:#dcdcdf; --accent:#215abe;
+  --good:#107742; --busy:#945400; --bad:#bd3434;
+  accent-color:#3563ff;
+}
+:root[data-theme=dark] {
+  --canvas:#171717; --ink:#f5f5f5; --subtle:#aaa;
+  --surface:#262626; --line:#363636; --accent:#80a8ff;
+  --good:#61da91; --busy:#ffb963; --bad:#ff8787;
+}
+html[data-theme], html:root[data-theme] body,
+:root[data-theme] :is(.app,.toolbar,.main,.station-list-view,.nearby-header,.station-panel,.map-loading,dialog.drive-dialog) {
+  background:var(--canvas); color:var(--ink); border-color:var(--line);
+}
+html[data-theme] body {font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+:root[data-theme] :is(.app,.station-panel,.toolbar) {font-family:inherit}
+:root[data-theme] :is(.sub,.muted,.nearby-location,.nearby-empty,.nearby-card-address,.nearby-card-connectors,
+.nearby-card-status.unknown,.station-address,.station-operator,.station-power,.station-port-price,.station-unavailable,.station-summary) {
+  color:var(--subtle);
+}
+:root[data-theme] :is(.station-panel-header,.station-panel-actions,.sheet-head,.sheet-actions) {border-color:var(--line)}
+:root[data-theme] .sheet-grip::before {background:var(--line)}
+:root[data-theme] :is(.station-panel,.mobile-sheet,#smartDialog) {border-radius:14px 14px 0 0;box-shadow:0 -5px 24px #0001}
+:root[data-theme] :is(.nearby-card,.station-port,.station-dismiss,.station-favorite-button,.station-status) {
+  background:transparent; color:var(--ink); border:0; box-shadow:none; border-radius:0;
+}
+:root[data-theme] .station-favorite-button[aria-pressed=true] {color:var(--bad)}
+:root[data-theme] :is(.nearby-card,.mobile-more-panel a):hover {background:var(--surface)}
+.nearby-entry {margin:0}
+.nearby-content {padding-inline:16px}
+.nearby-card {padding:19px 52px 19px 2px}
+.nearby-entry .station-favorite-button {right:0;top:12px;width:44px;height:44px}
+.nearby-card-title,.station-name {font-weight:650;letter-spacing:-.02em}
+.nearby-card-line {flex-wrap:wrap}
+.nearby-card-status {font-size:14px;font-weight:500}
+.nearby-title {font-size:24px;font-weight:650}
+.station-port {padding:14px 2px;margin:0}
+:root[data-theme] :is(.station-status.available,.station-count,.nearby-card-status.available) {color:var(--good)}
+:root[data-theme] .station-status.occupied {color:var(--busy)}
+:root[data-theme] .station-status.faulted {color:var(--bad)}
+:root[data-theme] :is(.station-charge,.station-action-stack .station-alert-button,.station-action-stack .drive-nav-button,
+.smart-search-display .smart-launch,.mobile-map-refresh,.map-layers,.map-layers>summary,.toolbar .control,.toolbar .chip,#themeToggle,#mapGps) {
+  background:var(--surface);color:var(--ink);border-color:transparent;border-radius:6px;box-shadow:none;
+}
+:root[data-theme] .smart-search-display .smart-launch {animation:none;min-height:44px}
+:root[data-theme] :is(.station-action-stack a.route-2gis,#filterSheet #applyFilters,#smartDialog #smartStart) {
+  background:var(--ink);color:var(--canvas);border:0;border-radius:6px;
+}
+
+html[data-theme=dark] #map .leaflet-tile-pane {filter:grayscale(1) invert(1) contrast(.74) brightness(1.12)}
+html[data-theme] #map {background:var(--surface)}
+html[data-theme] .brand h1 b {color:inherit}
+:root[data-theme] #smartDialog {
+  --smart-surface:var(--canvas); --smart-text:var(--ink); --smart-muted:var(--subtle);
+  --smart-divider:var(--line); --smart-chip:var(--surface); --smart-choice:var(--ink); --smart-choice-text:var(--canvas);
+}
+:root[data-theme] #smartDialog .smart-options button {border-radius:6px}
+:root[data-theme] .mobile-more-panel {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px}
+:root[data-theme] .mobile-more-panel a[aria-current=page] {background:var(--canvas);color:var(--ink)}
+@media(max-width:850px) {
+  :root[data-theme] .mobile-nav {
+    bottom:0;width:100%;max-width:none;height:auto;min-height:64px;border:0;border-top:1px solid var(--line);
+    border-radius:0;box-shadow:none;padding:6px 6px var(--dock-bottom);
+    background:var(--canvas); background:color-mix(in srgb,var(--canvas) 94%,transparent);
+  }
+  :root[data-theme] .mobile-view-switch {background:none;box-shadow:none;border:0;flex:2;padding:0}
+  :root[data-theme] .mobile-view-switch::before {display:none}
+  :root[data-theme] .mobile-nav .mobile-tab {background:none;color:var(--subtle);font-size:11px;min-height:46px}
+  :root[data-theme] .mobile-nav :is(.mobile-tab[aria-current=page],.mobile-tab[aria-expanded=true],.mobile-more[open] summary,
+  .mobile-tab[aria-pressed=true]) {color:var(--ink);font-weight:700}
+  :root[data-theme] .mobile-nav:has(.mobile-tab[aria-expanded=true],.mobile-more[open]) .mobile-tab[aria-pressed=true] {color:var(--subtle)}
+  .main:has(.station-panel.is-open,.station-list-view.is-open,.mobile-sheet.is-open) .leaflet-control-zoom {visibility:hidden}
+  :root[data-theme] #filterSheet {--filter-sheet-surface:var(--canvas);color:var(--ink)}
+  :root[data-theme] #filterSheet :is(.filter-group,.filter-row,.control,.favorite-filter) {
+    background:var(--canvas);color:var(--ink);border-color:var(--line);
+  }
+  #filterSheet .filter-group {border:0;padding:8px 2px}
+  :root[data-theme] #filterSheet :is(.chip,.connector-card) {
+    border:1px solid transparent;background:var(--surface);color:var(--subtle);border-radius:6px;min-height:44px;
+  }
+  :root[data-theme] #filterSheet :is(.filter-networks .chip,.connector-card)[aria-pressed=true] {
+    color:var(--ink);background:var(--surface);border-color:var(--ink);
+  }
+  #filterSheet .connector-cards {grid-auto-flow:row;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));overflow:visible}
+  #filterSheet .connector-card {padding-block:10px}
+  #filterSheet .filter-row {min-height:50px}
+}
+@media(prefers-reduced-transparency:reduce) {
+  :root[data-theme] .mobile-nav {background:var(--canvas);backdrop-filter:none}
+}
+
+/* Same palette from the pending account through to the signed-in dashboard. */
+html[data-theme] body[data-section=account] {
+  --account-bg:var(--canvas); --account-surface:var(--canvas); --account-soft:var(--surface);
+  --account-line:var(--line); --account-ink:var(--ink); --account-muted:var(--subtle);
+  --account-graphite:var(--ink); --account-on-graphite:var(--canvas); --account-radius:8px;
+  --account-accent:var(--accent);
+}
+html[data-theme] body.account-pending .account-header {visibility:hidden}
+html[data-theme] body[data-section=account] :is(.account-panel,dialog,#accountInitials,#finikPilotService,.tesla-gauge) {
+  background:var(--surface);color:var(--ink);border-color:var(--line);
+}
+html[data-theme] body.account-signed-in #finikPilotService :is(summary,p) {color:var(--ink)}
+html[data-theme] body[data-section=account] #notificationDialog {
+  --inbox-bg:var(--canvas);--inbox-unread:var(--surface);--inbox-ink:var(--ink);
+  --inbox-muted:var(--subtle);--inbox-line:var(--line);
+}
+html[data-theme] body[data-section=account] .card {box-shadow:none;border-radius:8px;border-color:var(--line)}
+html[data-theme] body[data-section=account] :is(input,select,textarea) {color:var(--ink);background:var(--surface);border-color:var(--line)}
+/* Help and information pages */
+.help-heading,.help-tabs {display:flex;align-items:center}
+.help-heading {height:64px;justify-content:center;position:relative;font-size:20px}
+.help-heading a {position:absolute;left:0;font-size:32px;width:44px}
+.shell .hero {padding:28px 0 0;max-width:none}
+.shell .hero h1 {font-size:30px;letter-spacing:-.03em}
+.help-tabs {border-bottom:1px solid var(--line);margin:12px 0 18px}
+.help-tabs a {flex:1;text-align:center;padding:16px 0;color:var(--subtle);font-weight:600}
+.help-tabs a[aria-current] {color:var(--ink);border-bottom:2px solid}
+.shell :is(.item,.cat,.search-box,.small-btn) {background:transparent;color:var(--ink);border:0;box-shadow:none;border-radius:6px}
+.shell :is(.search-box,.cat.active,.small-btn) {background:var(--surface)}
+.shell .search-box:focus-within {outline:2px solid var(--accent)}
+.shell :is(.answer,.footer,.empty,.aside-title,.result-heading p,.cat span:last-child) {color:var(--subtle)}
+.shell :is(.item summary,.answer) {padding-inline:0}
+.shell :is(.search-box input,.help-heading a) {color:inherit;text-decoration:none}
+.shell .item {border-bottom:1px solid var(--line);border-radius:0}
+.shell .layout,.shell .questions {min-width:0;width:100%}
+html[data-theme] .legal-page {--legal-text:var(--ink);--legal-bg:var(--canvas);--legal-link:var(--accent);--legal-border:var(--line)}
+.with-mobile-nav main :is(.hero,.features,.feature-list li,.contact),.with-mobile-nav main:has(.action) section {
+  background:transparent;color:var(--ink);box-shadow:none;border:0;border-radius:0;padding-inline:0;
+}
+.with-mobile-nav main :is(.brand,.feature-list strong) {color:var(--ink)}
+.with-mobile-nav main :is(.intro,.app-version,.contact p,.feature-list p,.muted) {color:var(--subtle)}
+.with-mobile-nav main :is(.button,.action) {background:var(--ink);color:var(--canvas);border-radius:6px}
+.with-mobile-nav main :is(.text-action,.back-link,.action.secondary) {background:transparent;color:var(--accent)}
+
+/* Dynamic controls stay absent until the corresponding feature is available. */
+#filterSheet .filter-networks [hidden], .toolbar .chip[hidden] {display:none}
+:root[data-theme] .main:has(.station-list-view.is-open) .leaflet-control-zoom {visibility:hidden}
+:root[data-theme] body[data-section=account] .account-wordmark span {color:inherit}
+:root[data-theme=dark] body[data-section=account] .account-intro-art img {
+  mix-blend-mode:normal;mask-image:radial-gradient(ellipse 53% 41%,black 38%,transparent 96%);
+}
+:root[data-theme] body[data-section=account] .account-intro {border:0;background:var(--canvas);padding-inline:0}
+:root[data-theme] body[data-section=account] .heading {letter-spacing:-.03em;font-weight:650}
+.with-mobile-nav main:has(.button) p {color:var(--subtle)}
+.with-mobile-nav main:has(.action) a:not(.action) {color:var(--accent)}
+.shell .cat {min-height:44px;align-items:center;font-size:14px}
+.shell .cat.active {font-weight:650}
+.shell .cat span:last-child {opacity:1}
+.shell .faq-items {gap:0}
+.shell .item summary {font-size:16px;font-weight:600}
+.shell .answer {font-size:15px}
+.shell .small-btn {min-height:44px;font-size:13px}
+.shell .hero h1 {margin-top:0}
+@media(max-width:760px) {
+  .shell .category-nav {display:grid;grid-template-columns:1fr;gap:0}
+  .shell .cat {padding-inline:10px}
+  .shell .sidebar:has(.cat:not(:only-child)) {max-height:32dvh;overflow:auto}
+  .shell .layout {align-items:stretch}
+}
+
+html[data-theme] body[data-section=account] .tesla-dashboard :is(.tesla-privacy,.tesla-privacy p,.tesla-vehicle-status,.tesla-vehicle-loading,.tesla-disconnect-hint,.vehicle-connectors p) {color:var(--subtle)}
+html[data-theme] body[data-section=account] .tesla-dashboard :is(.tesla-privacy-heading,.tesla-range,.vehicle-connectors legend,.tesla-soc) {color:var(--ink)}
+html[data-theme] body[data-section=account] :is(.tesla-more>summary,.account-shortcut) {color:var(--ink);background:var(--surface);border:0;border-radius:6px;font-weight:600}
+html[data-theme] body[data-section=account] :is(#deleteAccount,#vehicleDelete) {color:var(--bad)}
+html[data-theme] body.account-signed-in .tesla-dashboard .tesla-gauge::after {background:linear-gradient(90deg,var(--good) var(--tesla-progress,0%),var(--line) 0)}
+
+@media(min-width:851px) {
+  :root[data-theme] .mobile-more summary,
+  :root[data-theme] .toolbar .filters .favorite-filter,
+  :root[data-theme] .toolbar .connector-picker-options {
+    color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:none;
+  }
+  :root[data-theme] .toolbar .filters .filter-networks .chip[aria-pressed] {
+    color:var(--subtle);background:transparent;border:1px solid var(--line);
+  }
+  :root[data-theme] .toolbar .filters .filter-networks .chip[aria-pressed=true],
+  :root[data-theme] .toolbar .connector-picker-option[aria-pressed=true] {
+    color:var(--ink);background:var(--surface);border-color:var(--subtle);
+  }
+  .toolbar .filter-networks .chip[aria-pressed=true]::before {
+    content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--network-color);
+  }
+  :root[data-theme] .station-panel {border-radius:12px}
+}
