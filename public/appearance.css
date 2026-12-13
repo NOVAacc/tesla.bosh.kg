@@ -276,3 +276,46 @@ body[data-section=account] #notificationDialog #notificationList time {font-size
   html[data-theme] body[data-section=account] #notificationDialog {padding-top:0;border-radius:0}
   #notificationDialog .notification-header {padding-top:calc(8px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
 }
+
+/* Keep the alert and its independent help target on one continuous surface. */
+.station-action-stack > .help-action {
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0;
+  background:var(--surface);border-radius:8px;
+}
+:root[data-theme] .station-action-stack > .help-action .station-alert-button {
+  min-height:48px;padding:10px 6px 10px 12px;white-space:normal;
+  font-size:clamp(13px,3.6vw,16px);line-height:1.35;background:transparent;
+}
+.station-action-stack .help-action button[data-help="alert"] {
+  margin:0;width:44px;height:44px;color:var(--subtle);
+}
+a.drive-nav-button.route-2gis {gap:9px}
+.route-2gis img {display:block;flex:none;border-radius:5px}
+:root[data-theme] .station-action-stack a.route-2gis {
+  min-height:48px;font-size:clamp(14px,3.6vw,16px);padding:10px 12px;border-radius:8px;
+}
+.station-action-stack :is(.station-alert-button,.route-2gis):active {opacity:.76}
+
+/* Give initial dialog focus to the heading. Tab still highlights the help button. */
+#smartDialog #smartTitle {outline:none}
+#smartDialog #smartTitle button[data-help] {
+  border:0;background:none;box-shadow:none;color:var(--subtle);border-radius:50%;
+}
+#smartDialog #smartTitle button[data-help]:focus-visible {outline:2px solid var(--accent);outline-offset:-7px}
+#smartDialog .station-dismiss.smart-close {background:transparent;color:var(--ink)}
+
+:root[data-theme] .mobile-more-panel a {
+  color:var(--ink);border-radius:7px;overflow-wrap:anywhere;
+  -webkit-tap-highlight-color:transparent;
+}
+:root[data-theme] .mobile-more-panel a span:last-child {color:var(--subtle)}
+:root[data-theme] .mobile-more-panel a:is(:active,:focus-visible,[aria-current=page]) {
+  background:var(--canvas);color:var(--ink);
+}
+@media(hover:hover) {
+  :root[data-theme] .mobile-more-panel a:hover {background:var(--canvas);color:var(--ink)}
+}
+@media(max-width:850px) {
+  :root[data-theme] .mobile-nav:has(.mobile-more[open]) .mobile-tab:not(summary) {color:var(--subtle)}
+  :root[data-theme] .mobile-more[open] summary.mobile-tab {background:none;color:var(--ink)}
+}

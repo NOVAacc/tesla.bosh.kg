@@ -1,7 +1,7 @@
-const CACHE_NAME = 'ev-map-pwa-v15';
+const CACHE_NAME = 'ev-map-pwa-v16';
 const OFFLINE = '/offline.html';
 const FAQ_API = '/api/faq.php';
-const STATIC = [OFFLINE, '/appearance.js?v=1', '/appearance.css?v=2', '/context-help.js?v=1', '/context-help.css?v=1', '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=5', '/mobile-nav.js?v=9',
+const STATIC = [OFFLINE, '/appearance.js?v=1', '/appearance.css?v=3', '/context-help.js?v=1', '/context-help.css?v=1', '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=5', '/mobile-nav.js?v=10',
   '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png', '/pwa.js'];
 
 self.addEventListener('install', event => {
