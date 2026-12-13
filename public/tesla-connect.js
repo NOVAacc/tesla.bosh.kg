@@ -9,6 +9,7 @@
   let csrf='';
   const result=new URLSearchParams(location.search).get('tesla_result');
   if(result){
+    el('garageSettings').open=true;
     feedback.textContent=({
       connected:'Tesla-аккаунт подключён.',cancelled:'Подключение отменено.',
       expired:'Сессия подключения истекла.',invalid_code:'Неверный ответ Tesla.',
@@ -78,6 +79,7 @@
       const data=await response.json();
       const chosen=new Set(data.connectors||[]);
       for(const input of connectorInputs)input.checked=chosen.has(input.value);
+      GarageHome.setConnectors([...chosen]);
       connectorMsg.textContent='';
     }catch{
       connectorMsg.textContent='Не удалось загрузить разъёмы.';
@@ -95,6 +97,7 @@
         body:JSON.stringify({csrf,connectors:connectorInputs.filter(input=>input.checked).map(input=>input.value)})
       });
       if(!response.ok)throw new Error('save');
+      GarageHome.setConnectors(connectorInputs.filter(i=>i.checked).map(i=>i.value));
       connectorMsg.textContent='Сохранено. Разъёмы учтутся в автофильтре карты.';
     }catch{
       connectorMsg.textContent='Ошибка сохранения. Попробуйте ещё раз.';
@@ -125,11 +128,13 @@
         link.textContent='Подключить Tesla';
         return;
       }
-      draw(car);
+      GarageHome.setTesla(data.vehicles,draw);
       await loadConnectors();
       if(data.cache_source==='server_stale')feedback.textContent='Показана последняя сохранённая сводка.';
     }catch{
       status.textContent='Данные Tesla временно недоступны.';
+    }finally{
+      GarageHome.ready();
     }
   }
   disconnect.addEventListener('click',async()=>{
@@ -148,6 +153,7 @@
       if(!response.ok || !data.disconnected)throw new Error('disconnect_failed');
       details.classList.add('hidden');
       connectorForm.reset();
+      GarageHome.setTesla([],draw);
       connectorMsg.textContent='';
       status.classList.remove('hidden');
       status.textContent='Tesla не подключена.';
