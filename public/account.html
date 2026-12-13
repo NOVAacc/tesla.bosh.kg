@@ -120,7 +120,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 [hidden]{display:none!important}
 </style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=4" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 
-<link rel="stylesheet" href="/appearance.css?v=1">
+<link rel="stylesheet" href="/appearance.css?v=2">
 </head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
@@ -146,7 +146,11 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </div></header>
 <dialog id="notificationDialog" aria-labelledby="notificationTitle">
   <form method="dialog">
-    <div class="notification-header"><button class="secondary notification-back" type="submit" autofocus aria-label="Закрыть уведомления">‹</button><h2 id="notificationTitle">Уведомления<button type="button" data-help="history" aria-label="Справка. Уведомления" aria-haspopup="dialog"></button> <span id="notificationUnread" hidden></span></h2></div>
+    <div class="notification-header">
+      <button class="secondary notification-back" type="submit" aria-label="Закрыть уведомления">‹</button>
+      <h2 id="notificationTitle" tabindex="-1" autofocus>Уведомления <span id="notificationUnread" hidden></span></h2>
+      <button type="button" data-help="history" aria-label="Справка. Уведомления" aria-haspopup="dialog"></button>
+    </div>
   </form>
   <button type="button" id="enableIosPush" class="secondary" hidden>Включить push-уведомления</button>
   <p id="pushStatus" class="message" role="status"></p>
