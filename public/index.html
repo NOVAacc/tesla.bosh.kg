@@ -358,14 +358,10 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
 .station-action-stack .station-alert-button svg{flex:none}
 .station-action-stack .drive-nav-button{margin:0;width:100%;min-width:0;min-height:46px;text-align:center;white-space:normal}
 .station-action-stack a.route-2gis{margin:0;background:#157648;color:#fff}
-.station-action-row{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.station-action-row .station-report-actions{margin:0;min-width:0;display:flex}
-.station-action-row :is(.drive-nav-button,.station-report-link){display:flex;align-items:center;justify-content:center;min-width:0;width:100%;max-width:100%;min-height:46px;margin:0;padding:8px 5px;border-radius:12px;font:600 12px/1.3 system-ui,sans-serif;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .station-action-stack :is(button,a):focus-visible{outline:2px solid #2563eb;outline-offset:2px}
 @media(min-width:851px){
  .station-panel-actions .station-action-stack{margin:0}
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
- .station-panel-actions .station-action-row :is(.drive-nav-button,.station-report-link){font-size:15px;min-height:48px}
 }
 </style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=9"></script><script>
 async function fetchMapStations(){
@@ -394,7 +390,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 @media(min-width:900px){#mapPromo{bottom:80px}}
 </style><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 
-<link rel="stylesheet" href="/appearance.css?v=2">
+<link rel="stylesheet" href="/appearance.css?v=3">
 </head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
@@ -457,7 +453,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 </div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть фильтры"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры<button type="button" data-help="filters" aria-label="Справка. Фильтры" aria-haspopup="dialog"></button></strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
-    <h2 id="smartTitle">Умный поиск<button type="button" data-help="smart" aria-label="Справка. Умный поиск" aria-haspopup="dialog"></button></h2>
+    <h2 id="smartTitle" tabindex="-1" autofocus>Умный поиск<button type="button" data-help="smart" aria-label="Справка. Умный поиск" aria-haspopup="dialog"></button></h2>
     <p id="smartDescription">Ищет ближайшую станцию со свободным разъёмом. Выберите разъёмы, зарядные компании и радиус поиска.</p>
   </div>
   <form method="dialog"><button class="station-dismiss smart-close" aria-label="Закрыть">×</button></form>
@@ -487,7 +483,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в Bosh Charge</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
-<dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=9" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
+<dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=10" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
 const platform=window.TeslaMapPlatform;
 if(platform.native)document.querySelectorAll('[data-web-download]').forEach(link=>link.remove());
 let nativeSessionReady;
@@ -1664,13 +1660,16 @@ function route2gisLink({lat,lng}){
  link.href='https://2gis.kg/directions/tab/car/points/%7C'+Number(lng)+','+Number(lat);
  link.target='_blank';
  link.rel='noopener noreferrer';
- link.textContent='Проложить маршрут в 2ГИС';
+ const icon=document.createElement('img');
+ icon.src='/icons/2gis.png';
+ icon.alt='';
+ icon.width=icon.height=22;
+ link.append(icon,'Проложить маршрут в 2ГИС');
  return link;
 }
 function stationNavigationActions(s){
-  const teslaButton='<button class="drive-nav-button" type="button" data-drive-nav="'+esc(s.id)+'">➤ В навигатор Tesla</button>';
   const route=route2gisLink(s)?.outerHTML??'';
-  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+'<div class="station-action-row"><div class="help-action">'+teslaButton+'<button type="button" data-help="nav" aria-label="Справка. Навигатор Tesla" aria-haspopup="dialog"></button></div></div></div>';
+  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+'</div>';
 }
 (function(){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;
@@ -1738,18 +1737,6 @@ $('grant').addEventListener('click',function(){if(platform.native||!target)retur
 
 $('closeNav').onclick=function(){$('navigate').close();};$('send').onclick=function(){if(!target||!$('vehicles').value)return;if(!confirm('Отправить маршрут в выбранную Tesla? Текущий маршрут будет заменён.'))return;$('send').disabled=true;$('navState').textContent='Отправляем…';api('tesla.php?action=drive_navigate',{vin:$('vehicles').value,lat:target.lat,lng:target.lng}).then(function(){$('navState').textContent='Маршрут отправлен в Tesla.';}).catch(function(e){$('navState').textContent=navError(e.message);if(e.message==='reauthorize_tesla'||e.message==='tesla_permission_denied')$('grant').hidden=false;}).finally(function(){$('send').disabled=false;});};
 
-document.addEventListener('click',async function(event){
- const button=event.target.closest('[data-drive-nav]');
- if(!button)return;
- const station=stations.find(item=>String(item.id)===button.dataset.driveNav);
- if(!station)return;
- await stateReady;
- if(!csrf){
-  try{await state()}
-  catch{alert('Не удалось подключиться. Повторите попытку.');return}
- }
- openNav(station);
-});
 $('login').disabled=true;
 var stateReady=state().then(function(){if(platform.native)loadMapAccount();}).catch(function(){
  $('login').textContent='Авторизация недоступна';
@@ -1772,7 +1759,7 @@ window.evRestoreDriveNavigation=function(){
    if(result!=='connected'){var msg=({scope_missing:'Tesla не предоставила разрешение на навигацию. Повторите подключение и подтвердите все права.',cancelled:'Подключение Tesla отменено.',expired:'Запрос подключения истёк. Повторите попытку.',token_failed:'Tesla не выдала токен. Повторите подключение.'})[result]||'Не удалось завершить подключение Tesla.';alert(msg);return;}
    if(!signed){alert('Войдите в Bosh Charge, чтобы отправить маршрут.');return;}
    var station=pending&&Date.now()-pending.at<900000?stations.find(function(s){return String(s.id)===pending.id}):null;
-   if(station){openNav(station);}else{alert('Подключение Tesla завершено. Выберите зарядную станцию и нажмите «В навигатор Tesla».');}
+   if(station){openNav(station);}else{alert('Подключение Tesla завершено.');}
  });
 };
 })();

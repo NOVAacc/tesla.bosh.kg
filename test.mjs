@@ -306,3 +306,14 @@ test('context help topics match map, account and admin triggers', () => {
   assert.ok(used.has('radar'));
   assert.doesNotMatch(source, /\d+\s*сом/iu);
 });
+
+test('Station actions, smart search focus and More menu theme', () => {
+  const html = fs.readFileSync('public/index.html','utf8');
+  const actions = html.slice(html.indexOf('function route2gisLink'), html.indexOf('(function(){', html.indexOf('function stationNavigationActions')));
+  assert.match(actions, /connectorAlertButton\(s\)/);
+  assert.match(actions, /2gis\.kg\/directions/);
+  assert.match(actions, /icons\/2gis\.png/);
+  assert.doesNotMatch(html, /data-drive-nav|data-help="nav"|В навигатор Tesla/);
+  assert.match(html, /id="smartTitle" tabindex="-1" autofocus/);
+  assert.doesNotMatch(renderMobileNav('map'), /class="mobile-more-panel" style=/);
+});
