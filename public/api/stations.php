@@ -22,6 +22,10 @@ function graphql(string $url, string $query, array $variables, array $headers = 
     }
     $result = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
     if (!empty($result['errors']) || !is_array($result['data'] ?? null)) {
+        if ($url === 'https://charge24.app/graphql') {
+            $code = $result['errors'][0]['extensions']['code'] ?? null;
+            error_log('Charge24 pullPoint GraphQL code=' . (is_numeric($code) ? (int) $code : 'unknown'));
+        }
         throw new RuntimeException('Ошибка ответа GraphQL');
     }
     return $result['data'];
@@ -665,10 +669,16 @@ function readMapStationProvider(string $network): array
         $cached['stations'] = sparkSnapshot();
         if ($cached['stations']) $cached['source'] = 'snapshot';
     }
+    return stationAvailabilitySnapshot($network, $cached);
+}
+
+function stationAvailabilitySnapshot(string $network, array $cached): array
+{
     // Cron checks once per minute. Keep locations visible when live status expires.
     $maxAge = $network === 'redpay' ? REDPAY_MAX_AGE : 360;
     $observed = strtotime($cached['updatedAt'] ?? '') ?: 0;
     if ($cached['stations'] && ($cached['error'] || time() - $observed > $maxAge)) {
+        if ($network === 'charge24') $cached['error'] = 'Данные временно недоступны';
         $cached['stations'] = clearStationAvailability($cached['stations']);
         if ($cached['source'] === 'live') $cached['source'] = 'cache';
     }
@@ -722,6 +732,7 @@ $catalogStarted = hrtime(true);
 $providerLoader = $cacheOnlyMap ? 'readMapStationProvider' : 'loadStationProvider';
 $spark = $providerLoader('spark');
 $charge = $providerLoader('charge24');
+if (!$cacheOnlyMap) $charge = stationAvailabilitySnapshot('charge24', $charge);
 $weway = $providerLoader('weway');
 $evion = $providerLoader('evion');
 $tazatok = $providerLoader('tazatok');
@@ -754,6 +765,7 @@ foreach ([&$spark, &$charge, &$weway, &$evion, &$tazatok] as &$provider) {
     }
 }
 unset($provider);
+if (!empty($charge['error'])) $charge['error'] = 'Статусы временно недоступны. Проверьте разъём в Charge24.';
 if (!empty($spark['connectorTypesError'])) {
     $spark['connectorTypesError'] = 'Данные временно недоступны';
 }
