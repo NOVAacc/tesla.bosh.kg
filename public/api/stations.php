@@ -17,8 +17,13 @@ function graphql(string $url, string $query, array $variables, array $headers = 
     ]);
     $body = curl_exec($curl);
     $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    return stationGraphqlResponse($url, $status, $body);
+}
+
+function stationGraphqlResponse(string $url, int $status, string|false $body): array
+{
     if ($body === false || $status !== 200) {
-        throw new RuntimeException("Ошибка подключения (HTTP $status)");
+        throw new RuntimeException("Ошибка подключения (HTTP $status)", $status);
     }
     $result = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
     if (!empty($result['errors']) || !is_array($result['data'] ?? null)) {
@@ -26,7 +31,7 @@ function graphql(string $url, string $query, array $variables, array $headers = 
             $code = $result['errors'][0]['extensions']['code'] ?? null;
             error_log('Charge24 pullPoint GraphQL code=' . (is_numeric($code) ? (int) $code : 'unknown'));
         }
-        throw new RuntimeException('Ошибка ответа GraphQL');
+        throw new UnexpectedValueException('Ошибка ответа GraphQL', is_numeric($code ?? null) ? (int) $code : 0);
     }
     return $result['data'];
 }
