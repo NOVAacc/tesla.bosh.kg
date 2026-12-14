@@ -105,8 +105,22 @@ function sparkStations(array $rows, array $ccs2 = []): array
     return $stations;
 }
 
+function charge24Headers(): array
+{
+    // Only for an operator-issued server credential. No browser session cookies.
+    $token = getenv('CHARGE24_API_TOKEN');
+    if ($token === false || $token === '') {
+        return [];
+    }
+    if (!preg_match('/\\A[A-Za-z0-9._~+\\/-]+=*\\z/', $token)) {
+        throw new RuntimeException('Некорректный формат токена Charge24');
+    }
+    return ['Authorization: Bearer ' . $token];
+}
+
 function chargeStations(): array
 {
+    $headers = charge24Headers();
     $query = <<<'GRAPHQL'
 query PullPoint($checkpoint: PointInputCheckpoint!, $limit: Int!) {
   pullPoint(checkpoint: $checkpoint, limit: $limit) {
@@ -124,7 +138,7 @@ GRAPHQL;
     $stations = [];
     $deadline = microtime(true) + 32;
     for ($page = 0; $page < 200 && microtime(true) < $deadline; $page++) {
-        $data = graphql('https://charge24.app/graphql', $query, ['checkpoint' => $cursor, 'limit' => 25])['pullPoint'] ?? [];
+        $data = graphql('https://charge24.app/graphql', $query, ['checkpoint' => $cursor, 'limit' => 25], $headers)['pullPoint'] ?? [];
         $rows = $data['documents'] ?? null;
         if (!is_array($rows)) {
             break;
