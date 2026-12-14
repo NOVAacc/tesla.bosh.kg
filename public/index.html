@@ -658,7 +658,9 @@ function canon(value){
  return statusAliases.get(key)??'UNKNOWN';
 }
 const busyStatuses=new Set(['OCCUPIED','PREPARING','FINISHING','RESERVED']);
+function charge24StatusUnknown(device){return device.operator==='Charge24' && Boolean(meta.charge24?.error)}
 function connectorStatus({device,connector}){
+ if(charge24StatusUnknown(device))return 'UNKNOWN';
  if(device.operator==='RedPay'&&(meta.redpay?.error||Date.now()-Date.parse(meta.redpay?.updatedAt)>90000))return 'UNKNOWN';
  if(!active(device))return 'UNAVAILABLE';
  const reported=canon(connector.status);
@@ -709,7 +711,7 @@ function stationAvailability(site){
  let kind='unknown';
  if(free)kind='available';
  else if(states.some(status=>busyStatuses.has(status)))kind='occupied';
- else if(!active(site)||(states.length&&states.every(status=>availabilityKind(status)==='faulted')))kind='faulted';
+ else if((!active(site)&&!charge24StatusUnknown(site))||(states.length&&states.every(status=>availabilityKind(status)==='faulted')))kind='faulted';
  return {kind,free,total:ports.length};
 }
 function availabilityText({kind,free,total}){
@@ -731,7 +733,7 @@ function chargingPercentage(connector,status=canon(connector.status)){
 function active(d){return d.active!==false&&!d.blocked}
 function isFree(port){return connectorStatus(port)==='AVAILABLE'}
 function searchText(s){return [s.name,s.address,...(s.devices||[]).map(d=>d.name)].join(' ').toLocaleLowerCase()}
-function matches(s){if($('favoritesOnly').checked&&!favoriteStations.has(s.id))return false;if(s.operator==='SPARK KG'&&!filter.spark||s.operator==='Charge24'&&!filter.charge24||s.operator==='WeWay'&&!filter.weway||s.operator==='EVION'&&!filter.evion||s.operator==='TazaTok'&&!filter.tazatok||s.operator==='RedPay'&&!filter.redpay)return false;const q=$('search').value.trim().toLocaleLowerCase();if(q&&!searchText(s).includes(q))return false;const p=flatten(s),relevant=relevantPorts(s),free=relevant.filter(isFree).length,occupied=relevant.filter(x=>busyStatuses.has(connectorStatus(x))).length;const a=$('availability').value;if(a==='free'&&!free||a==='occupied'&&!occupied||a==='allfree'&&(!relevant.length||free!==relevant.length)||a==='nofree'&&free>0)return false;const devices=s.devices||[s];const st=$('station').value;if(st==='active'&&!devices.some(active)||st==='inactive'&&!devices.some(d=>!active(d)))return false;const cur=$('current').value;if(cur!=='all'&&!devices.some(d=>cur==='unknown'?!current(d):current(d)===cur))return false;const pow=$('power').value;if(pow!=='all'&&!devices.some(d=>pow==='unknown'?power(d)===null:power(d)!==null&&power(d)>=Number(pow)))return false;const connectors=vehicleConnectorTypes??selectedConnectorTypes;if((vehicleConnectorTypes!==null||connectors.size)&&![...connectors].some(conn=>(conn!=='unknown'&&(s.supportedConnectorTypes||[]).includes(conn))||p.some(x=>conn==='unknown'?!type(x.connector)&&!(x.device.supportedConnectorTypes||[]).length:type(x.connector)===conn)))return false;const ps=$('portstatus').value;if(ps!=='all'&&!relevant.some(x=>connectorStatus(x)===ps))return false;const ex=$('extras').value;if(ex==='pending'&&!p.some(x=>x.connector.pending)||ex==='finished'&&!p.some(x=>x.connector.chargingFinished)||ex==='percentage'&&!relevant.some(x=>chargingPercentage(x.connector,connectorStatus(x))!==null))return false;return true}
+function matches(s){if($('favoritesOnly').checked&&!favoriteStations.has(s.id))return false;if(s.operator==='SPARK KG'&&!filter.spark||s.operator==='Charge24'&&!filter.charge24||s.operator==='WeWay'&&!filter.weway||s.operator==='EVION'&&!filter.evion||s.operator==='TazaTok'&&!filter.tazatok||s.operator==='RedPay'&&!filter.redpay)return false;const q=$('search').value.trim().toLocaleLowerCase();if(q&&!searchText(s).includes(q))return false;const p=flatten(s),relevant=relevantPorts(s),free=relevant.filter(isFree).length,occupied=relevant.filter(x=>busyStatuses.has(connectorStatus(x))).length;const a=$('availability').value;if(a==='free'&&!free||a==='occupied'&&!occupied||a==='allfree'&&(!relevant.length||free!==relevant.length)||a==='nofree'&&free>0)return false;const devices=s.devices||[s];const st=$('station').value;if(st==='active'&&!devices.some(d=>!charge24StatusUnknown(d)&&active(d))||st==='inactive'&&!devices.some(d=>!charge24StatusUnknown(d)&&!active(d)))return false;const cur=$('current').value;if(cur!=='all'&&!devices.some(d=>cur==='unknown'?!current(d):current(d)===cur))return false;const pow=$('power').value;if(pow!=='all'&&!devices.some(d=>pow==='unknown'?power(d)===null:power(d)!==null&&power(d)>=Number(pow)))return false;const connectors=vehicleConnectorTypes??selectedConnectorTypes;if((vehicleConnectorTypes!==null||connectors.size)&&![...connectors].some(conn=>(conn!=='unknown'&&(s.supportedConnectorTypes||[]).includes(conn))||p.some(x=>conn==='unknown'?!type(x.connector)&&!(x.device.supportedConnectorTypes||[]).length:type(x.connector)===conn)))return false;const ps=$('portstatus').value;if(ps!=='all'&&!relevant.some(x=>connectorStatus(x)===ps))return false;const ex=$('extras').value;if(ex==='pending'&&!p.some(x=>x.connector.pending)||ex==='finished'&&!p.some(x=>x.connector.chargingFinished)||ex==='percentage'&&!relevant.some(x=>chargingPercentage(x.connector,connectorStatus(x))!==null))return false;return true}
 const connectorPins={
  'GB/T':[[10,11],[22,11],[16,16],[10,21],[22,21]],
  CCS2:[[12,9],[20,9],[16,14],[11,25],[21,25]],
@@ -1087,7 +1089,7 @@ function popup(s){
   let html=`<div class="station-favorite-header"><strong>${esc(s.name)}</strong>${favoriteButton(s.id)}</div><div class="station-favorite-message" data-favorite-status="${esc(s.id)}" role="status">${favoriteNotice(s.id)}</div><div>${esc(s.address||'Адрес не указан')}</div><div class="muted">${esc(s.operator)} · ${availabilityIcon(availability.kind)} ${esc(availabilityText(availability))}<button type="button" data-help="online" aria-label="Справка. Онлайн-статусы" aria-haspopup="dialog"></button></div>`;if(s.restricted)html+='<div class="spark-detail-note">Ограниченный доступ к станции</div>';if(s.operator==='Charge24'&&s.price!==undefined&&s.price!==null&&s.price!=='')html+=`<div class="muted">Стоимость: ${esc(s.price)} сом (данные Charge24)${hint('tariff')}</div>`;
   for(const d of s.devices||[s]){
     const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
-    html+=`<div class="device"><b>${esc(d.name)}</b>${unresolvedTypes.length?' · <small>На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</small>':''}<span class="muted"> · ${esc(current(d)||'?')} ${power(d)??'?'} кВт${power(d)&&!d.powerKw?' (по названию)':''}${!active(d)?' · неактивна':''}</span><div>`;
+    html+=`<div class="device"><b>${esc(d.name)}</b>${unresolvedTypes.length?' · <small>На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</small>':''}<span class="muted"> · ${esc(current(d)||'?')} ${power(d)??'?'} кВт${power(d)&&!d.powerKw?' (по названию)':''}${!active(d)&&!charge24StatusUnknown(d)?' · неактивна':''}</span><div>`;
     for(const c of d.connectors||[]){
       const status=connectorStatus({device:d,connector:c});
       const percentage=chargingPercentage(c,status),price=tariffText(c.tariff);
@@ -1149,7 +1151,7 @@ function stationPanelMarkup(site){
   if(site.restricted)html+='<p class="station-detail-note">Ограниченный доступ к станции</p>';
   for(const d of site.devices||[site]){
     const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
-    html+=`<section class="station-device"><div class="station-device-title"><span>${esc(d.name||site.name)}</span><span class="station-power">${esc(current(d)||'')} ${power(d)??'—'} кВт${!active(d)?' · неактивна':''}</span></div>${unresolvedTypes.length?'<p class="station-unavailable">На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</p>':''}`;
+    html+=`<section class="station-device"><div class="station-device-title"><span>${esc(d.name||site.name)}</span><span class="station-power">${esc(current(d)||'')} ${power(d)??'—'} кВт${!active(d)&&!charge24StatusUnknown(d)?' · неактивна':''}</span></div>${unresolvedTypes.length?'<p class="station-unavailable">На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</p>':''}`;
     for(const c of d.connectors||[]){
       const status=connectorStatus({device:d,connector:c}),pct=chargingPercentage(c,status);
       const price=tariffText(c.tariff);
