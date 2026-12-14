@@ -112,19 +112,27 @@ function sparkStations(array $rows, array $ccs2 = []): array
 
 function charge24Headers(): array
 {
-    // Only for an operator-issued server credential. No browser session cookies.
-    $token = getenv('CHARGE24_API_TOKEN');
-    if ($token === false || $token === '') {
-        return [];
+    // Only an operator-issued server credential for this exact GraphQL endpoint.
+    $authorization = trim((string) (getenv('CHARGE24_AUTHORIZATION') ?: (ev_config()['CHARGE24_AUTHORIZATION'] ?? '')));
+    if ($authorization === '') {
+        $token = getenv('CHARGE24_API_TOKEN');
+        if ($token === false || $token === '') {
+            return [];
+        }
+        if (!preg_match('/\\A[A-Za-z0-9._~+\\/-]+=*\\z/', $token)) {
+            throw new RuntimeException('Некорректный формат токена Charge24');
+        }
+        return ['Authorization: Bearer ' . $token];
     }
-    if (!preg_match('/\\A[A-Za-z0-9._~+\\/-]+=*\\z/', $token)) {
-        throw new RuntimeException('Некорректный формат токена Charge24');
+    if (preg_match('/[[:cntrl:]]/', $authorization)) {
+        throw new RuntimeException('Invalid Charge24 configuration');
     }
-    return ['Authorization: Bearer ' . $token];
+    return ['Authorization: ' . $authorization];
 }
 
-function chargeStations(): array
+function chargeStations(?callable $request = null): array
 {
+    $request ??= 'graphql';
     $headers = charge24Headers();
     $query = <<<'GRAPHQL'
 query PullPoint($checkpoint: PointInputCheckpoint!, $limit: Int!) {
@@ -143,7 +151,7 @@ GRAPHQL;
     $stations = [];
     $deadline = microtime(true) + 32;
     for ($page = 0; $page < 200 && microtime(true) < $deadline; $page++) {
-        $data = graphql('https://charge24.app/graphql', $query, ['checkpoint' => $cursor, 'limit' => 25], $headers)['pullPoint'] ?? [];
+        $data = $request('https://charge24.app/graphql', $query, ['checkpoint' => $cursor, 'limit' => 25], $headers)['pullPoint'] ?? [];
         $rows = $data['documents'] ?? null;
         if (!is_array($rows)) {
             break;
@@ -181,13 +189,13 @@ GRAPHQL;
             ], $connectors);
         }
         $next = $data['checkpoint'] ?? null;
-        if (count($rows) < 25 || !$next) {
+        if (count($rows) < 25) {
             if ($stations) {
                 return array_values($stations);
             }
             break;
         }
-        if (!isset($next['id']) || !is_numeric($next['updatedAt'] ?? null)) {
+        if (!isset($next['id']) || (string) $next['id'] === '' || !is_numeric($next['updatedAt'] ?? null)) {
             break;
         }
         $cursor = ['id' => (string) $next['id'], 'updatedAt' => (float) $next['updatedAt']];
@@ -551,6 +559,8 @@ function loadCached(string $key, callable $loader, ?callable $fallback = null, i
             $stations = $cached === null && $fallback !== null ? $fallback() : [];
             $result = $cached ?? ['stations' => $stations, 'source' => $stations ? 'snapshot' : 'none', 'updatedAt' => null];
             $result['error'] = $error instanceof RedPayException ? $error->getMessage() : 'Данные временно недоступны';
+            if ($key === 'charge24' && $error->getCode() === 517) $result['retryDelay'] = 300;
+            elseif ($key === 'charge24') unset($result['retryDelay']);
             if ($error instanceof RedPayException) $result['retryDelay'] = $error->retryDelay;
         }
         $result['checkedAt'] = time();
@@ -708,6 +718,24 @@ function stationAvailabilitySnapshot(string $network, array $cached): array
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__ && defined('EV_STATIONS_LIBRARY')) return;
 if (PHP_SAPI === 'cli') {
     if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') !== __FILE__) return;
+    if (($argv[1] ?? '') === '--check-charge24') {
+        // Bypass the cache in both directions, including on partial failures.
+        try {
+            $points = chargeStations();
+            $ports = $known = 0;
+            foreach ($points as $point) {
+                foreach ($point['connectors'] as $port) {
+                    $ports++;
+                    if (!in_array(strtoupper(trim($port['status'])), ['', 'UNKNOWN'], true)) $known++;
+                }
+            }
+            printf("Charge24 stations=%d connectors=%d known=%d\n", count($points), $ports, $known);
+            exit($known ? 0 : 1);
+        } catch (Throwable $error) {
+            fwrite(STDERR, $error->getCode() === 517 ? "Charge24 GraphQL 517\n" : "Charge24 check failed\n");
+            exit(1);
+        }
+    }
     if (($argv[1] ?? '') === '--refresh-provider') {
         $network = $argv[2] ?? '';
         if (!in_array($network, ['spark', 'charge24', 'weway', 'evion', 'tazatok', 'redpay'], true)) exit(2);
