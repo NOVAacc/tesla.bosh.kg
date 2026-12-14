@@ -51,4 +51,37 @@ foreach (['HTTP 401', 'HTTP 403', 'GraphQL 517', null] as $failure) {
             && $port['ocppStatus'] === 'UNKNOWN' && $port['percentage'] === null, 'stale status');
     }
 }
+$url = 'https://charge24.app/graphql';
+$success = '{"data":{"pullPoint":{"documents":[]}}}';
+checkCharge24(stationGraphqlResponse($url, 200, $success)['pullPoint']['documents'] === [], 'success');
+foreach ([
+    [401, 'private-test', 401],
+    [403, 'private-test', 403],
+    [200, '{"data":{"pullPoint":{}},"errors":[{"message":"private-test","extensions":{"code":517}}]}', 517],
+] as [$http, $body, $expected]) {
+    // Use a unique test key, never the production Charge24 cache.
+    $key = 'test-charge24-' . bin2hex(random_bytes(8));
+    $path = cachePath($key);
+    try {
+        file_put_contents($path, json_encode($live + ['checkedAt' => 0], JSON_THROW_ON_ERROR));
+        $observed = null;
+        loadCached($key, static function () use ($url, $http, $body, &$observed): array {
+            try {
+                return stationGraphqlResponse($url, $http, $body);
+            } catch (RuntimeException $e) {
+                $observed = $e->getCode();
+                throw $e;
+            }
+        });
+        checkCharge24($observed === $expected, 'upstream error code');
+        $saved = readCache($path);
+        checkCharge24(!str_contains(json_encode($saved), 'private-test'), 'response leak');
+        $map = stationAvailabilitySnapshot('charge24', $saved);
+        checkCharge24($map['stations'][0]['connectors'][0]['status'] === 'UNKNOWN'
+            && $map['stations'][0]['availableConnectors'] === 0, 'cached failure on map');
+    } finally {
+        @unlink($path);
+        @unlink($path . '.lock');
+    }
+}
 echo "Charge24 offline tests passed\n";
