@@ -17,7 +17,25 @@ try {
 }
 try {
     $stations = chargeStations();
-    echo 'Charge24 catalog OK, stations=' . count($stations) . PHP_EOL;
+    $total = $known = 0;
+    foreach ($stations as $station) {
+        foreach ($station['connectors'] as $connector) {
+            ++$total;
+            // Offline points receive a synthetic Unavailable during normalization.
+            if (!$station['active']) continue;
+            $status = strtolower(trim((string) $connector['status']));
+            if (in_array($status, [
+                'available', 'free', 'occupied', 'charging', 'preparing', 'finishing',
+                'suspendedev', 'suspendedevse', 'reserved', 'unavailable', 'faulted',
+            ], true)) ++$known;
+        }
+    }
+    echo 'Charge24 stations=' . count($stations) . " connectors=$total recognized_active_statuses=$known" . PHP_EOL;
+    if (!$known) {
+        fwrite(STDERR, "No recognized connector statuses on active points\n");
+        exit(3);
+    }
+    echo "Catalog received. Account authentication not verified.\n";
     exit(0);
 } catch (UnexpectedValueException $e) {
     $reason = 'GraphQL ' . ($e->getCode() ?: 'unknown');
