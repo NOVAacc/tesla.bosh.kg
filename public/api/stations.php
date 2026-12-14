@@ -17,17 +17,21 @@ function graphql(string $url, string $query, array $variables, array $headers = 
     ]);
     $body = curl_exec($curl);
     $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    return stationGraphqlResponse($url, $status, $body);
+}
+
+function stationGraphqlResponse(string $url, int $status, string|false $body): array
+{
     if ($body === false || $status !== 200) {
-        throw new RuntimeException("Ошибка подключения (HTTP $status)");
+        throw new RuntimeException("Ошибка подключения (HTTP $status)", $status);
     }
     $result = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
     if (!empty($result['errors']) || !is_array($result['data'] ?? null)) {
         if ($url === 'https://charge24.app/graphql') {
             $code = $result['errors'][0]['extensions']['code'] ?? null;
             error_log('Charge24 pullPoint GraphQL code=' . (is_numeric($code) ? (int) $code : 'unknown'));
-            if ($code === 517 || $code === '517') throw new RuntimeException('Charge24 GraphQL 517', 517);
         }
-        throw new RuntimeException('Ошибка ответа GraphQL');
+        throw new UnexpectedValueException('Ошибка ответа GraphQL', is_numeric($code ?? null) ? (int) $code : 0);
     }
     return $result['data'];
 }
@@ -110,7 +114,16 @@ function charge24Headers(): array
 {
     // Only an operator-issued server credential for this exact GraphQL endpoint.
     $authorization = trim((string) (getenv('CHARGE24_AUTHORIZATION') ?: (ev_config()['CHARGE24_AUTHORIZATION'] ?? '')));
-    if ($authorization === '') return [];
+    if ($authorization === '') {
+        $token = getenv('CHARGE24_API_TOKEN');
+        if ($token === false || $token === '') {
+            return [];
+        }
+        if (!preg_match('/\\A[A-Za-z0-9._~+\\/-]+=*\\z/', $token)) {
+            throw new RuntimeException('Некорректный формат токена Charge24');
+        }
+        return ['Authorization: Bearer ' . $token];
+    }
     if (preg_match('/[[:cntrl:]]/', $authorization)) {
         throw new RuntimeException('Invalid Charge24 configuration');
     }
