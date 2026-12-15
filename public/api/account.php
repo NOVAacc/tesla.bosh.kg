@@ -142,6 +142,7 @@ try {
     if (!is_string($id) || strlen($id)>1024 || !preg_match('/\A(?:spark|charge24|weway|evion|tazatok|redpay):[^\p{Cc}]+\z/u',$id) || !is_bool($favorite)) {
       ev_response(422,['error'=>'invalid_favorite']);
     }
+    if ($favorite && str_starts_with($id, 'charge24:')) ev_response(422,['error'=>'operator_disabled']);
     $db = ev_db();
     $query = $favorite
       ? $db->prepare('INSERT INTO user_station_favorites (user_id,station_hash,station_id) VALUES (?,UNHEX(SHA2(?,256)),?) ON DUPLICATE KEY UPDATE station_id=VALUES(station_id)')
@@ -179,7 +180,7 @@ try {
     } elseif (!array_key_exists('automatic',$data) && isset($data['filters']) && is_array($data['filters']) && !array_is_list($data['filters'])) {
       $filters = $data['filters'];
       $clean = [];
-      foreach (['spark','charge24','weway','evion','tazatok','redpay','favoritesOnly'] as $key) {
+      foreach (['spark','weway','evion','tazatok','redpay','favoritesOnly'] as $key) {
         if (is_bool($filters[$key] ?? null)) $clean[$key] = $filters[$key];
       }
       foreach (['availability','current','power','station','portstatus','extras'] as $key) {
