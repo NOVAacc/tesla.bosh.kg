@@ -129,13 +129,16 @@ final class BoshIOSOperatorLauncherPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func open(_ call: CAPPluginCall) {
         guard let scheme = call.getString("scheme"),
-              ["spark://"].contains(scheme),
+              ["spark://", "evion://", "tazatok://", "https://users.weway.tech/", "https://pay.namba.kg/"].contains(scheme),
               let url = URL(string: scheme) else {
             call.reject("Unknown operator application")
             return
         }
         DispatchQueue.main.async {
-            UIApplication.shared.open(url, options: [:]) { opened in
+            // Do not open a payment/API website in Safari if the Universal Link fails.
+            let options: [UIApplication.OpenExternalURLOptionsKey: Any] =
+                url.scheme == "https" ? [.universalLinksOnly: true] : [:]
+            UIApplication.shared.open(url, options: options) { opened in
                 call.resolve(["opened": opened])
             }
         }
