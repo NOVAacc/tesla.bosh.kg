@@ -166,8 +166,8 @@ if ($dsn) {
   $body->amount = 100;
   check(finik_confirm($db, $body, $config) === 200, '100-som radar payment confirmed');
   require_once __DIR__.'/../public/api/connector-alerts.php';
-  check(ev_connector_alert_plan($db, 2) === ['maxActive'=>10, 'durationMinutes'=>30], 'paid user gets ten 30-minute station alerts');
-  check(ev_connector_alert_plan($db, 1) === ['maxActive'=>1, 'durationMinutes'=>15], 'free user gets one 15-minute station alert');
+  check(ev_connector_alert_plan($db, 2) === ['maxActive'=>null, 'durationMinutes'=>120], 'paid user gets unlimited 120-minute station alerts');
+  check(ev_connector_alert_plan($db, 1) === ['maxActive'=>3, 'durationMinutes'=>30], 'free user gets three 30-minute station alert');
   check(finik_pilot_service_payment($db, 2)['status'] === 'paid', 'pilot active for its owner');
   check(finik_pilot_service_payment($db, 1) === null, 'pilot payment isolated by account');
   check(finik_create_test($db, 2, finik_uuid(), $config, false, true) === $pilotId, 'active service cannot be purchased again');

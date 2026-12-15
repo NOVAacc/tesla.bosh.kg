@@ -388,7 +388,7 @@ let earlyStationRequest=fetchMapStations().catch(()=>null);
 html[data-theme=dark] #mapPromo{background:#20242bf5;color:white}
 body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list-view.is-open,#mapLayers[open],.mobile-more[open],.connector-picker.is-open,#donationCard:not([hidden]) #donationDetails:not([hidden]),#map .leaflet-popup) #mapPromo{display:none}
 @media(min-width:900px){#mapPromo{bottom:80px}}
-</style><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
+</style><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=2"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
 </head><body>
@@ -989,13 +989,13 @@ document.addEventListener('click',async event=>{
   account.href='/account.html#notifications';
   account.textContent='Открыть уведомления в Кабинете';
   const needsPushSetup=platform.native&&!data.pushReady;
-  const duration=data.durationMinutes ?? 15;
-  const maxActive=data.maxActive ?? 1;
+  const duration=data.durationMinutes ?? 30;
+  const maxActive=data.unlimited ? Infinity : (data.maxActive ?? 3);
   const active=data.active ?? [];
   account.hidden=!needsPushSetup;
   status.textContent=needsPushSetup?'Чтобы подписаться на освобождение разъёма, включите push-уведомления в Кабинете.':
-   `Ожидание действует ${duration} мин. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.`+
-   (maxActive>1?` Радар зарядок · ${active.length} из ${maxActive} станций.`:'');
+   `Ожидание действует ${duration===120?"2 часа":duration+" мин"}. Когда разъём освободится, сообщение появится в уведомлениях Кабинета.`+
+   (data.unlimited?` Радар зарядок · Без лимита станций. Выбрано: ${active.length}.`:` Станций: ${active.length} из ${maxActive}.`);
   clearInterval(timer);
   const current=active.find(alert=>alert.stationId===stationId) ?? (maxActive===1?active[0]:null);
   countdown.hidden=!current;
@@ -1006,7 +1006,7 @@ document.addEventListener('click',async event=>{
    const tick=()=>{
     const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
     const digits=value=>String(value).padStart(2,'0');
-    countdown.textContent='Ожидание · '+currentLabel+' · '+current.type+' · '+digits(Math.floor(seconds/60))+':'+digits(seconds%60);
+    countdown.textContent='Ожидание · '+currentLabel+' · '+current.type+' · '+(seconds>=3600?Math.floor(seconds/3600)+':':'')+digits(Math.floor(seconds/60)%60)+':'+digits(seconds%60);
     if(!seconds){
      clearInterval(timer);
      load().catch(error=>{if(!stop.signal.aborted)status.textContent=error.message;});
