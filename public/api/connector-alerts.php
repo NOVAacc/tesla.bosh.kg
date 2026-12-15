@@ -14,7 +14,7 @@ function ev_connector_alert_plan(PDO $db, int $userId): array
 }
 
 const EV_ALERT_CACHE_KEYS = [
-    'spark' => 'spark-v4', 'charge24' => 'charge24', 'weway' => 'weway',
+    'spark' => 'spark-v4', 'weway' => 'weway',
     'evion' => 'evion', 'tazatok' => 'tazatok', 'redpay' => 'redpay',
 ];
 
@@ -136,7 +136,7 @@ function ev_connector_alert_account(string $method, array $input): never
     $id = $input['stationId'] ?? null;
     $summary = $method === 'GET' && $id === null;
     if (!$summary && (!is_string($id) || strlen($id) > 1024 ||
-        !preg_match('/\A(spark|charge24|weway|evion|tazatok|redpay):[^\p{Cc}]+\z/u', $id, $parts))) {
+        !preg_match('/\A(spark|weway|evion|tazatok|redpay):[^\p{Cc}]+\z/u', $id, $parts))) {
         ev_response(400, ['error'=>'Некорректная станция.']);
     }
     $snapshot = $summary ? null : readCache(cachePath(EV_ALERT_CACHE_KEYS[$parts[1]]));
@@ -148,7 +148,7 @@ function ev_connector_alert_account(string $method, array $input): never
     $ports = ev_alert_observed_at($snapshot) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
     if ($method === 'GET') {
         $query = $db->prepare('SELECT id, station_id, connector_type, expires_at FROM connector_alerts
-            WHERE user_id=? AND expires_at>? ORDER BY created_at DESC, id DESC');
+            WHERE user_id=? AND expires_at>? AND network<>\'charge24\' ORDER BY created_at DESC, id DESC');
         $now = time();
         $query->execute([$user['id'], $now]);
         $active = array_map(static fn(array $alert): array => [
