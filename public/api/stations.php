@@ -116,7 +116,80 @@ function chargeStations(?callable $request = null): array
     return [];
 }
 
-function evionActivePercentages(): array
+// EVION catalog IDs and transaction IDs may be from different namespaces.
+function evionSocText($value): string
+{
+    if (!is_string($value) && !is_int($value)) return '';
+    $value = trim((string) $value);
+    return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+}
+
+function evionSocMatchKey(array $location, $reference, $standard): ?string
+{
+    $parts = [
+        evionSocText($location['name'] ?? null),
+        evionSocText($location['address'] ?? null),
+        evionSocText($reference),
+        evionSocText($standard),
+    ];
+    return in_array('', $parts, true) ? null : json_encode($parts, JSON_THROW_ON_ERROR);
+}
+
+function evionMatchPercentages(array $rows, array $sessions): array
+{
+    $byId = $byPhysical = [];
+    foreach ($rows as $location) {
+        if (!is_array($location)) continue;
+        $locationId = $location['_id'] ?? null;
+        if (!is_string($locationId) || $locationId === '') continue;
+        foreach ($location['evses'] ?? [] as $evse) {
+            foreach ($evse['connectors'] ?? [] as $connector) {
+                $connectorId = $connector['_id'] ?? null;
+                if (!is_string($connectorId) || $connectorId === '') continue;
+                $id = $locationId . ':' . $connectorId;
+                $byId[$id][] = $id;
+                $key = evionSocMatchKey($location, $evse['physicalReference'] ?? null, $connector['standard'] ?? null);
+                if ($key !== null) $byPhysical[$key][] = $id;
+            }
+        }
+    }
+    $percentages = $seen = [];
+    foreach ($sessions as $session) {
+        if (!is_array($session) || ($session['completed'] ?? null) !== false) continue;
+        $location = $session['location'] ?? [];
+        $connector = $session['connector'] ?? [];
+        if (!is_array($location) || !is_array($connector)) continue;
+        $locationId = $location['_id'] ?? null;
+        $connectorId = $connector['_id'] ?? null;
+        $direct = is_string($locationId) && is_string($connectorId)
+            ? ($byId[$locationId . ':' . $connectorId] ?? []) : [];
+        if ($direct) {
+            $candidates = $direct;
+        } else {
+            $evseRef = evionSocText($session['evse']['physicalReference'] ?? null);
+            $pointRef = evionSocText($session['chargePoint']['physicalReference'] ?? null);
+            if ($evseRef !== '' && $pointRef !== '' && $evseRef !== $pointRef) continue;
+            $key = evionSocMatchKey($location, $evseRef !== '' ? $evseRef : $pointRef, $connector['standard'] ?? null);
+            $candidates = $key !== null ? ($byPhysical[$key] ?? []) : [];
+        }
+        // Never assume the array order equals the transaction connector number.
+        if (count($candidates) !== 1) continue;
+        $id = $candidates[0];
+        if (count($byId[$id]) !== 1) continue;
+        if (isset($seen[$id])) {
+            unset($percentages[$id]); // Conflicting active sessions: fail closed.
+            continue;
+        }
+        $seen[$id] = true;
+        $soc = $session['soc'] ?? $session['socEnd'] ?? null;
+        if (is_numeric($soc) && is_finite((float) $soc) && (float) $soc >= 0 && (float) $soc <= 100) {
+            $percentages[$id] = (float) $soc;
+        }
+    }
+    return $percentages;
+}
+
+function evionActivePercentages(array $rows): array
 {
     $curl = curl_init('https://electrifly.ru/api/transaction/active/list');
     curl_setopt_array($curl, [
@@ -141,25 +214,7 @@ function evionActivePercentages(): array
     if (!is_array($sessions) || !array_is_list($sessions)) {
         throw new RuntimeException('EVION: некорректные данные активных сессий');
     }
-    $percentages = [];
-    foreach ($sessions as $session) {
-        if (!is_array($session) || ($session['completed'] ?? null) !== false) {
-            continue;
-        }
-        $connectorId = $session['connector']['_id'] ?? null;
-        $locationId = $session['location']['_id'] ?? null;
-        $soc = $session['soc'] ?? $session['socEnd'] ?? null;
-        if (!is_string($connectorId) || $connectorId === '' || !is_string($locationId) || $locationId === ''
-            || !is_numeric($soc) || (float) $soc < 0 || (float) $soc > 100) {
-            continue;
-        }
-        $key = $locationId . ':' . $connectorId;
-        $startedAt = is_numeric($session['startTime'] ?? null) ? (float) $session['startTime'] : 0;
-        if (!isset($percentages[$key]) || $startedAt > $percentages[$key]['start']) {
-            $percentages[$key] = ['start' => $startedAt, 'percent' => (float) $soc];
-        }
-    }
-    return $percentages;
+    return evionMatchPercentages($rows, $sessions);
 }
 
 function evionStations(): array
@@ -192,7 +247,7 @@ function evionStations(): array
     }
     // Session endpoint may be unavailable independently; station statuses still load.
     try {
-        $activePercentages = evionActivePercentages();
+        $activePercentages = evionActivePercentages($rows);
     } catch (Throwable $error) {
         $activePercentages = [];
     }
@@ -224,9 +279,8 @@ function evionStations(): array
                     'type' => $connector['standard'] ?? null,
                     'status' => $emergency ? 'UNAVAILABLE' : ($ocppStatus === 'FINISHING' ? 'FINISHING' : ($ocppStatus === 'PREPARING' ? 'PREPARING' : $status)),
                     'ocppStatus' => $connector['ocppStatus'] ?? null,
-                    'percentage' => in_array($status, ['CHARGING', 'OCCUPIED'], true) && !$emergency
-                        && isset($activePercentages[(string) ($row['_id'] ?? '') . ':' . (string) ($connector['_id'] ?? '')])
-                        ? $activePercentages[(string) ($row['_id'] ?? '') . ':' . (string) ($connector['_id'] ?? '')]['percent'] : null,
+                    'percentage' => in_array($status, ['CHARGING', 'OCCUPIED'], true) && $ocppStatus === 'CHARGING' && !$emergency
+                        ? ($activePercentages[(string) ($row['_id'] ?? '') . ':' . (string) ($connector['_id'] ?? '')] ?? null) : null,
                     'powerKw' => is_numeric($connector['power'] ?? null) ? (float) $connector['power'] : null,
                     'tariff' => $tariffs ? implode(', ', $tariffs) : null,
                     'available' => $available,
@@ -827,6 +881,24 @@ if (PHP_SAPI === 'cli') {
             echo "WeWay enabled\n";
         }
         exit(0);
+    }
+    if (($argv[1] ?? '') === '--check-evion') {
+        try {
+            $stations = evionStations();
+            $ports = $charging = $soc = 0;
+            foreach ($stations as $station) {
+                foreach ($station['connectors'] as $port) {
+                    $ports++;
+                    if (strtoupper((string) ($port['ocppStatus'] ?? '')) === 'CHARGING') $charging++;
+                    if ($port['percentage'] !== null) $soc++;
+                }
+            }
+            printf("EVION stations=%d ports=%d charging=%d SOC=%d\n", count($stations), $ports, $charging, $soc);
+            exit($soc > 0 ? 0 : 1);
+        } catch (Throwable $error) {
+            fwrite(STDERR, "EVION check failed\n");
+            exit(1);
+        }
     }
     if (($argv[1] ?? '') === '--refresh-provider') {
         $network = $argv[2] ?? '';
