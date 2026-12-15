@@ -1,34 +1,25 @@
 <?php
 declare(strict_types=1);
 
-// Only use explicitly identified stations. OCPP IDs repeat across stations.
+// WeWay returns a full array in repeated identities= query order.
 function wewayEvent(array $event, array &$snapshots): void
 {
-    if (isset($event[0])) {
-        foreach ($event as $row) {
-            if (is_array($row) && !isset($row[0])) wewayEvent($row, $snapshots);
-        }
-        return;
+    if (count($event) !== count($snapshots)) return;
+    $next = [];
+    foreach (array_keys($snapshots) as $index => $identity) {
+        $row = $event[$index] ?? null;
+        if (!is_array($row) || !is_bool($row['online'] ?? null)
+            || ($row['identity'] ?? $identity) !== $identity) return;
+        $next[$identity] = $row;
     }
-    $data = $event['updated_data'] ?? $event;
-    if (!is_array($data)) return;
-    $identity = $event['identity'] ?? $event['station_identity'] ?? $data['identity'] ?? null;
-    if (is_string($identity)) {
-        if (array_key_exists($identity, $snapshots)) $snapshots[$identity] = $data;
-        return;
-    }
-    foreach ($data as $id => $row) {
-        if (array_key_exists($id, $snapshots) && is_array($row)) {
-            $snapshots[$id] = $row;
-        }
-    }
+    $snapshots = $next;
 }
 
 function wewayPercentage(array $data, $id, string $status, bool $active): ?float
 {
     if (!$active || $status !== 'CHARGING' || !is_numeric($id)
         || !in_array($data['online'] ?? true, [true, 1, '1', 'true'], true)
-        || !in_array($data[$id] ?? 'Charging', ['Charging', 'CHARGING'], true)) return null;
+        || !in_array($data[$id] ?? null, ['Charging', 'CHARGING'], true)) return null;
     $value = $data[$id . '_percentage'] ?? null;
     return is_numeric($value) && $value >= 0 && $value <= 100 ? (float) $value : null;
 }
@@ -59,6 +50,11 @@ function wewaySnapshots(array $rows): array
     $code = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
     curl_close($curl);
     if ($code !== 200) return [];
+    return wewayParseStream($buffer, $snapshots, (bool) $complete);
+}
+
+function wewayParseStream(string $buffer, array $snapshots, bool $complete = false): array
+{
     if ($complete && is_array($json = json_decode($buffer, true))) {
         wewayEvent($json, $snapshots);
     } else {
