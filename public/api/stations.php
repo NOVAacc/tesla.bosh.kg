@@ -286,7 +286,7 @@ function wewayPercentage(array $data, $id, string $status, bool $active): ?float
     return is_numeric($value) && $value >= 0 && $value <= 100 ? (float) $value : null;
 }
 
-function wewaySnapshots(array $rows): array
+function wewaySnapshots(array $rows, bool $diagnose = false): array
 {
     $token = wewayToken();
     if ($token === '' || preg_match('/[\r\n]/', $token)) return [];
@@ -298,21 +298,48 @@ function wewaySnapshots(array $rows): array
     $query = implode('&', array_map(static fn ($id) => 'identities=' . rawurlencode((string) $id), array_keys($snapshots)));
     $curl = curl_init('https://users.weway.tech/api/v1/stations/connector-statuses/?' . $query);
     $buffer = '';
+    $received = null;
     curl_setopt_array($curl, [
         CURLOPT_HTTPHEADER => ['Accept: text/event-stream', 'Authorization: Bearer ' . $token],
-        CURLOPT_CONNECTTIMEOUT_MS => 1200,
-        CURLOPT_TIMEOUT_MS => 3000,
-        CURLOPT_WRITEFUNCTION => static function ($handle, $chunk) use (&$buffer) {
+        CURLOPT_CONNECTTIMEOUT_MS => $diagnose ? 4000 : 2000,
+        CURLOPT_TIMEOUT_MS => $diagnose ? 10000 : 4500,
+        CURLOPT_WRITEFUNCTION => static function ($handle, $chunk) use (&$buffer, &$received, $snapshots) {
             if (strlen($buffer) + strlen($chunk) > 524288) return 0;
             $buffer .= $chunk;
+            if (preg_match('/\r?\n\r?\n/', $buffer)) {
+                $parsed = wewayParseStream($buffer, $snapshots);
+                if (!in_array(null, $parsed, true)) {
+                    $received = $parsed;
+                    return 0; // Stop the persistent SSE connection at the first valid snapshot.
+                }
+            }
             return strlen($chunk);
         },
     ]);
     $complete = curl_exec($curl);
     $code = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    $errno = curl_errno($curl);
     curl_close($curl);
-    if ($code !== 200) return [];
-    return wewayParseStream($buffer, $snapshots, (bool) $complete);
+    $parsed = $code === 200 ? ($received ?? wewayParseStream($buffer, $snapshots, (bool) $complete)) : [];
+    $valid = $parsed && !in_array(null, $parsed, true);
+    if ($diagnose) {
+        // No response bodies, URLs or headers in terminal output.
+        $reason = match (true) {
+            $valid => 'OK',
+            $code === 401 => 'authentication rejected',
+            $code === 403 => 'access denied',
+            $code === 422 => 'request rejected',
+            $code === 429 => 'rate limited',
+            $code !== 0 && $code !== 200 => 'HTTP error',
+            $errno === 28 && !$buffer => 'timeout before data',
+            !$buffer => 'empty response',
+            default => 'no complete matching snapshot',
+        };
+        printf("WeWay HTTP %d | %s | bytes=%d | stations=%d/%d | curl=%d\n",
+            $code, $reason, strlen($buffer), $valid ? count($parsed) : 0, count($snapshots),
+            $received !== null && $errno === 23 ? 0 : $errno);
+    }
+    return $valid ? $parsed : [];
 }
 
 function wewayParseStream(string $buffer, array $snapshots, bool $complete = false): array
@@ -766,11 +793,18 @@ if (PHP_SAPI === 'cli') {
             exit(2);
         }
         $rows = wewayCatalog();
-        $first = wewaySnapshots($rows);
-        $second = wewaySnapshots(array_reverse($rows));
+        $first = wewaySnapshots($rows, true);
+        if (!$first) exit(1);
+        $second = wewaySnapshots(array_reverse($rows), true);
+        if (!$second) exit(1);
         if (!wewayOrderCheck($first, $second)) {
-            fwrite(STDERR, "WeWay order unverified. Check token, SSE availability and status changes.\n");
-            exit(1);
+            fwrite(STDERR, "WeWay snapshots differ or order is ambiguous. Retrying once.\n");
+            $first = wewaySnapshots($rows, true);
+            if (!$first || !wewayOrderCheck($first, $second)) {
+                fwrite(STDERR, "WeWay order still unverified. Token not saved.\n");
+                exit(1);
+            }
+            $second = $first;
         }
         $count = 0;
         foreach (wewayNormalize($rows, $second) as $station) {
