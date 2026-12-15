@@ -399,7 +399,7 @@ html[data-theme=dark] .station-action-stack a.operator-app-link{background:#282d
  .station-panel-actions .station-action-stack{margin:0}
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=11"></script><script>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=12"></script><script>
 async function fetchMapStations(){
  const signal=window.AbortSignal?.timeout?.(45000);
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal,cache:'no-store'});

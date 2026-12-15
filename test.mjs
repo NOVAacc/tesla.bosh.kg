@@ -326,22 +326,23 @@ test('Operator app links use official storefront IDs and Android launcher',async
   return {api:window.TeslaMapPlatform,nav,launch};
  }
  for(const [name,id,pkg] of cases){
+  const scheme={'SPARK KG':'spark://',EVION:'evion://',TazaTok:'tazatok://'}[name];
+  const universal={WeWay:'https://users.weway.tech/',RedPay:'https://pay.namba.kg/'}[name];
+  const store='https://apps.apple.com/kg/app/id'+id;
   for(const os of ['web','ios','safari']){
    const {api,nav,launch}=setup(os,true);
-   const direct=name==='SPARK KG'&&os!=='web';
-   const store='https://apps.apple.com/kg/app/id'+id;
-   assert.equal(api.operatorApp(name).href,direct?'spark://':store);
+   const direct=scheme&&os!=='web';
+   assert.equal(api.operatorApp(name).href,direct?scheme:store);
    await api.openOperatorApp(name);
-   if(direct&&os==='ios'){assert.deepEqual(launch,['spark://']);assert.deepEqual(nav,[]);}
-   else assert.deepEqual(nav,[direct?'spark://':store]);
+   if(os==='ios'&&(scheme||universal)){
+    assert.deepEqual(launch,[scheme||universal]);assert.deepEqual(nav,[]);
+   } else assert.deepEqual(nav,[direct?scheme:store]);
   }
-  if(name==='SPARK KG'){
-   const missing=setup('ios',false);
-   await missing.api.openOperatorApp(name);
-   assert.deepEqual(missing.launch,['spark://']);
-   assert.deepEqual(missing.nav,['https://apps.apple.com/kg/app/id'+id]);
-   assert.equal(setup('safari',false).api.operatorApp(name).showStoreLink,true);
-  }
+  const missing=setup('ios',false);
+  await missing.api.openOperatorApp(name);
+  assert.deepEqual(missing.launch,[scheme||universal]);
+  assert.deepEqual(missing.nav,[store]);
+  assert.equal(setup('safari',false).api.operatorApp(name).showStoreLink,!!scheme);
   const installed=setup('android',true);
   assert.equal(installed.api.operatorApp(name).href,'https://play.google.com/store/apps/details?id='+pkg);
   await installed.api.openOperatorApp(name);
