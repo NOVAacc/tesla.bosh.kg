@@ -135,8 +135,99 @@ function evionSocMatchKey(array $location, $reference, $standard): ?string
     return in_array('', $parts, true) ? null : json_encode($parts, JSON_THROW_ON_ERROR);
 }
 
-function evionMatchPercentages(array $rows, array $sessions): array
+// Only dual GB/T blocks with stable catalog order and live numbering evidence.
+function evionDualGroups(array $rows): array
 {
+    $groups = [];
+    foreach ($rows as $location) {
+        foreach ($location['evses'] ?? [] as $evse) {
+            $key = evionSocMatchKey($location, $evse['physicalReference'] ?? null, 'GBT_DC');
+            if ($key === null) continue;
+            $ports = $evse['connectors'] ?? [];
+            if (count($ports) !== 1) {
+                $groups[$key][] = null;
+                continue;
+            }
+            $port = reset($ports);
+            $lid = $location['_id'] ?? null;
+            $pid = $port['_id'] ?? null;
+            if (!is_string($lid) || $lid === '' || !is_string($pid) || $pid === ''
+                || evionSocText($port['standard'] ?? null) !== 'gbt_dc') {
+                $groups[$key][] = null;
+                continue;
+            }
+            $groups[$key][] = [
+                'id' => $lid . ':' . $pid,
+                'state' => !empty($evse['emergency']) ? 'emergency' : evionSocText($port['ocppStatus'] ?? null),
+            ];
+        }
+    }
+    return array_filter($groups, static fn ($ports) => count($ports) === 2
+        && !in_array(null, $ports, true) && $ports[0]['id'] !== $ports[1]['id']);
+}
+
+function evionSessionDualKey(array $session): ?string
+{
+    $location = $session['location'] ?? null;
+    if (!is_array($location) || evionSocText($session['connector']['standard'] ?? null) !== 'gbt_dc') return null;
+    $evseRef = evionSocText($session['evse']['physicalReference'] ?? null);
+    $pointRef = evionSocText($session['chargePoint']['physicalReference'] ?? null);
+    if ($evseRef !== '' && $pointRef !== '' && $evseRef !== $pointRef) return null;
+    return evionSocMatchKey($location, $evseRef !== '' ? $evseRef : $pointRef, 'GBT_DC');
+}
+
+function evionSessionSequence(array $session): ?int
+{
+    $seq = $session['connector']['sequentialNumber'] ?? null;
+    return in_array($seq, [1, 2, '1', '2'], true) ? (int) $seq : null;
+}
+
+function evionVerifiedDualGroups(array $rows, array $sessions, array $confirmation): array
+{
+    $first = evionDualGroups($rows);
+    $second = evionDualGroups($confirmation);
+    $active = [];
+    foreach ($sessions as $session) {
+        if (!is_array($session) || ($session['completed'] ?? null) !== false) continue;
+        $key = evionSessionDualKey($session);
+        if ($key !== null) $active[$key][] = $session;
+    }
+    $verified = [];
+    $witnesses = 0;
+    foreach ($first as $key => $ports) {
+        $after = $second[$key] ?? [];
+        if (array_column($ports, 'id') !== array_column($after, 'id')) continue;
+        $charging = [];
+        foreach ($ports as $i => $port) {
+            if ($port['state'] === 'charging' && $after[$i]['state'] === 'charging') $charging[] = $i;
+        }
+        $ss = $active[$key] ?? [];
+        if (count($ss) === 1 && count($charging) === 1) {
+            $other = 1 - $charging[0];
+            if ($ports[$other]['state'] === 'available' && $after[$other]['state'] === 'available') {
+                if (evionSessionSequence($ss[0]) !== $charging[0] + 1) return [];
+                $witnesses++;
+            }
+        }
+        $seen = [];
+        foreach ($ss as $session) {
+            $seq = evionSessionSequence($session);
+            if ($seq === null || isset($seen[$seq])) continue 2;
+            $seen[$seq] = true;
+        }
+        foreach (array_keys($seen) as $seq) {
+            if (!in_array($seq - 1, $charging, true)) continue 2;
+        }
+        foreach ($charging as $i) {
+            if (isset($seen[$i + 1])) $verified[$key][$i + 1] = $ports[$i]['id'];
+        }
+    }
+    return $witnesses > 0 ? $verified : [];
+}
+
+function evionMatchPercentages(array $rows, array $sessions, array $confirmation = []): array
+{
+    $dual = evionVerifiedDualGroups($rows, $sessions, $confirmation);
     $byId = $byPhysical = [];
     foreach ($rows as $location) {
         if (!is_array($location)) continue;
@@ -172,8 +263,14 @@ function evionMatchPercentages(array $rows, array $sessions): array
             $key = evionSocMatchKey($location, $evseRef !== '' ? $evseRef : $pointRef, $connector['standard'] ?? null);
             $candidates = $key !== null ? ($byPhysical[$key] ?? []) : [];
         }
-        // Never assume the array order equals the transaction connector number.
-        if (count($candidates) !== 1) continue;
+        if (count($candidates) !== 1) {
+            if ($direct || count($candidates) !== 2) continue;
+            $dualKey = evionSessionDualKey($session);
+            $seq = evionSessionSequence($session);
+            $candidate = $dualKey !== null && $seq !== null ? ($dual[$dualKey][$seq] ?? null) : null;
+            if ($candidate === null || !in_array($candidate, $candidates, true)) continue;
+            $candidates = [$candidate];
+        }
         $id = $candidates[0];
         if (count($byId[$id]) !== 1) continue;
         if (isset($seen[$id])) {
@@ -214,10 +311,15 @@ function evionActivePercentages(array $rows): array
     if (!is_array($sessions) || !array_is_list($sessions)) {
         throw new RuntimeException('EVION: некорректные данные активных сессий');
     }
-    return evionMatchPercentages($rows, $sessions);
+    try {
+        $confirmation = evionCatalog(8);
+    } catch (Throwable $error) {
+        $confirmation = [];
+    }
+    return evionMatchPercentages($rows, $sessions, $confirmation);
 }
 
-function evionStations(): array
+function evionCatalog(int $timeout = 15): array
 {
     $curl = curl_init('https://electrifly.ru/api/location/list');
     curl_setopt_array($curl, [
@@ -230,7 +332,7 @@ function evionStations(): array
         ],
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 4,
-        CURLOPT_TIMEOUT => 15,
+        CURLOPT_TIMEOUT => $timeout,
     ]);
     $body = curl_exec($curl);
     $httpStatus = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
@@ -245,6 +347,12 @@ function evionStations(): array
     if (!$rows) {
         throw new RuntimeException('EVION: пустой каталог');
     }
+    return $rows;
+}
+
+function evionStations(): array
+{
+    $rows = evionCatalog();
     // Session endpoint may be unavailable independently; station statuses still load.
     try {
         $activePercentages = evionActivePercentages($rows);
