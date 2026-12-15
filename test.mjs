@@ -311,3 +311,40 @@ test('Active waits use server deadlines, count active alerts and format two-hour
  assert.match(html,/setInterval\(tickActiveWaits,1000\)/);
  assert.match(html,/if\(!document.hidden&&activeWaitsSignedIn!==false\)/);
 });
+
+test('Operator app links use official storefront IDs and Android launcher',async()=>{
+ const vm=await import('node:vm');
+ const src=fs.readFileSync('public/map-platform.js','utf8');
+ const cases=[['SPARK KG','1616519803','kg.spark.main'],['WeWay','6502956216','tech.weway.app.kg'],['EVION','6477153670','kg.evion.app'],['TazaTok','6769729889','com.aits.tazatok'],['RedPay','1645905176','kg.redpay']];
+ function setup(os,opened){
+  const nav=[],launch=[];
+  const native=os!=='web';
+  const location={href:'https://tesla.bosh.kg/',origin:'https://tesla.bosh.kg',assign:url=>nav.push(url)};
+  const window={Capacitor:{isNativePlatform:()=>native,getPlatform:()=>os,isPluginAvailable:name=>name==='BoshOperatorLauncher',Plugins:{BoshOperatorLauncher:{open:async ({packageName})=>{launch.push(packageName);return {opened};}}}}};
+  const document={documentElement:{classList:{add(){}}},addEventListener(){}};
+  vm.runInNewContext(src,{window,document,location,navigator:{},URL,console});
+  return {api:window.TeslaMapPlatform,nav,launch};
+ }
+ for(const [name,id,pkg] of cases){
+  for(const os of ['web','ios']){
+   const {api,nav}=setup(os,true);
+   assert.equal(api.operatorApp(name).href,'https://apps.apple.com/kg/app/id'+id);
+   await api.openOperatorApp(name);
+   assert.deepEqual(nav,['https://apps.apple.com/kg/app/id'+id]);
+  }
+  const installed=setup('android',true);
+  assert.equal(installed.api.operatorApp(name).href,'https://play.google.com/store/apps/details?id='+pkg);
+  await installed.api.openOperatorApp(name);
+  assert.deepEqual(installed.launch,[pkg]);assert.deepEqual(installed.nav,[]);
+  const fallback=setup('android',false);
+  await fallback.api.openOperatorApp(name);
+  assert.deepEqual(fallback.nav,['https://play.google.com/store/apps/details?id='+pkg]);
+ }
+ assert.equal(setup('web',false).api.operatorApp('Charge24'),null);
+ const html=fs.readFileSync('public/index.html','utf8');
+ assert.match(html,/operatorAppLink\(s.operator\)/);
+ assert.match(html,/route\+app/);
+ const java=fs.readFileSync('mobile/android-operator-apps/BoshOperatorLauncherPlugin.java','utf8');
+ for(const [, ,pkg] of cases)assert.ok(java.includes('"'+pkg+'"'));
+ assert.match(java,/getLaunchIntentForPackage/);
+});
