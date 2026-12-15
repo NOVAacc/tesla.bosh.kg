@@ -20,4 +20,7 @@ $rows[0]['online'] = false;
 wewayEvent($rows, $stations);
 assert(wewayPercentage($stations['A'], 1, 'CHARGING', true) === null);
 assert(wewayPercentage($stations['Z'], 1, 'CHARGING', true) === null);
+assert(wewayOrderCheck($stations, array_reverse($stations, true)));
+assert(!wewayOrderCheck($stations, array_combine(array_reverse(array_keys($stations)), array_values($stations))));
+assert(!wewayOrderCheck([], []));
 echo "OK\n";

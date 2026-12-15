@@ -256,7 +256,7 @@ function evionStations(): array
 
 require_once __DIR__ . '/weway-soc.php';
 
-function wewayStations(): array
+function wewayCatalog(): array
 {
     $curl = curl_init('https://users.weway.tech/api/v1/stations/?page=1&size=100');
     curl_setopt_array($curl, [
@@ -278,7 +278,18 @@ function wewayStations(): array
         || count($rows) !== $payload['total'] || ($payload['pages'] ?? null) !== 1) {
         throw new RuntimeException('WeWay: неполный каталог');
     }
+    return $rows;
+}
+
+function wewayStations(): array
+{
+    $rows = wewayCatalog();
     $snapshots = wewaySnapshots($rows);
+    return wewayNormalize($rows, $snapshots);
+}
+
+function wewayNormalize(array $rows, array $snapshots): array
+{
     $stations = [];
     foreach ($rows as $row) {
         $lat = $row['latitude'] ?? null;
@@ -649,6 +660,27 @@ if (PHP_SAPI === 'cli') {
             fwrite(STDERR, $error->getCode() === 517 ? "Charge24 GraphQL 517\n" : "Charge24 check failed\n");
             exit(1);
         }
+    }
+    if (($argv[1] ?? '') === '--check-weway') {
+        if (trim((string) getenv('WEWAY_API_TOKEN')) === '') {
+            fwrite(STDERR, "WEWAY_API_TOKEN missing\n");
+            exit(2);
+        }
+        $rows = wewayCatalog();
+        $first = wewaySnapshots($rows);
+        $second = wewaySnapshots(array_reverse($rows));
+        if (!wewayOrderCheck($first, $second)) {
+            fwrite(STDERR, "WeWay order unverified. Check token, SSE availability and status changes.\n");
+            exit(1);
+        }
+        $count = 0;
+        foreach (wewayNormalize($rows, $second) as $station) {
+            foreach ($station['connectors'] as $port) {
+                if ($port['percentage'] !== null) ++$count;
+            }
+        }
+        echo "WeWay order OK. Connectors with SOC: $count\n";
+        exit($count ? 0 : 1);
     }
     if (($argv[1] ?? '') === '--refresh-provider') {
         $network = $argv[2] ?? '';

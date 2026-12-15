@@ -68,3 +68,21 @@ function wewayParseStream(string $buffer, array $snapshots, bool $complete = fal
     }
     return $snapshots;
 }
+
+// Compare two permutations before enabling a new server configuration.
+// Neither the token nor station/session details are printed.
+function wewayOrderCheck(array $first, array $second): bool
+{
+    if (count($first) < 2 || array_keys($first) !== array_reverse(array_keys($second))) return false;
+    $signatures = [];
+    foreach ($first as $id => $row) {
+        if (!is_array($row) || !is_array($second[$id] ?? null)) return false;
+        $a = array_filter($row, 'is_int', ARRAY_FILTER_USE_KEY);
+        $b = array_filter($second[$id], 'is_int', ARRAY_FILTER_USE_KEY);
+        ksort($a);
+        ksort($b);
+        if (!$a || $a !== $b) return false;
+        $signatures[] = $a;
+    }
+    return $signatures !== array_reverse($signatures);
+}
