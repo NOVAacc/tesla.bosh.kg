@@ -300,7 +300,7 @@ function wewaySnapshots(array $rows, bool $diagnose = false): array
     $buffer = '';
     $received = null;
     curl_setopt_array($curl, [
-        CURLOPT_HTTPHEADER => ['Accept: text/event-stream', 'Authorization: Bearer ' . $token],
+        CURLOPT_HTTPHEADER => ['Accept: text/event-stream', 'Authorization: bearer ' . $token],
         CURLOPT_CONNECTTIMEOUT_MS => $diagnose ? 4000 : 2000,
         CURLOPT_TIMEOUT_MS => $diagnose ? 10000 : 4500,
         CURLOPT_WRITEFUNCTION => static function ($handle, $chunk) use (&$buffer, &$received, $snapshots) {
