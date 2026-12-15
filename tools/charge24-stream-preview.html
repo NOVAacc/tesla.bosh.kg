@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bosh Charge — Charge24 snapshot</title>
+<style>
+:root{color-scheme:light dark;font:15px system-ui}body{max-width:800px;margin:24px auto;padding:0 16px}h1{font-size:24px}small,p{color:gray}article{border:1px solid #8885;border-radius:14px;padding:16px;margin:12px 0}.line{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:10px}progress{flex:1;max-width:140px;accent-color:#25845c}.free{color:#25845c}button,input{font:inherit}#notice{font-weight:600}
+</style>
+<h1>Bosh Charge · Charge24</h1>
+<p id="notice">Архивный снимок. Не данные в реальном времени.</p>
+<label>Импорт сообщения streamPoint: <input type="file" accept=".json,.txt,application/json"></label>
+<p id="summary" role="status"></p><main id="cards"></main>
+<script>
+"use strict";
+const states=new Map();
+const text=(tag,value,parent,cls)=>{const el=document.createElement(tag);el.textContent=value;if(cls)el.className=cls;parent.append(el);return el};
+function importFrame(frame){
+ const rows=frame?.payload?.data?.streamPoint?.documents;
+ if(frame?.type!=="next"||frame.payload.errors?.length||!Array.isArray(rows))throw Error("Ожидается сообщение next / streamPoint");
+ const next=new Map(states);
+ for(const row of rows){
+  if(typeof row.id!=="string"||!row.id||typeof row.updatedAt!=="number"||!Number.isFinite(row.updatedAt))throw Error("Некорректная запись станции");
+  if((next.get(row.id)?.updatedAt??-1)>row.updatedAt)continue;
+  if(!row.deleted&&(!Array.isArray(row.connectors)||typeof row.name!=="string"))throw Error("Неполная запись станции");
+  next.set(row.id,row);
+ }
+ states.clear();for(const [key,value] of next)states.set(key,value);
+}
+function render(){
+ const cards=document.querySelector("#cards");cards.replaceChildren();
+ const rows=[...states.values()].filter(r=>r.deleted!==true);
+ let free=0,total=0;
+ for(const row of rows){
+  const active=row.status==="active"&&row.isOpen===true;
+  const article=document.createElement("article");cards.append(article);
+  text("h2",row.name,article);
+  text("p",[row.data?.address,row.data?.tariffPower!=null?row.data.tariffPower+" кВт":"",row.data?.tariffPrice!=null?row.data.tariffPrice+" сом/кВт·ч":""].filter(Boolean).join(" · "),article);
+  text("small","Данные на "+new Date(row.updatedAt).toLocaleString("ru-RU",{timeZone:"Asia/Bishkek"}),article);
+  for(const c of [...row.connectors].sort((a,b)=>Number(a.connectorId)-Number(b.connectorId))){
+   total++;
+   const status=active?String(c.status):"Unavailable";
+   const line=document.createElement("div");line.className="line";article.append(line);
+   text("span",(c.data?.name==="GBT"?"GB/T":c.data?.name||"Разъём")+" №"+c.connectorId,line);
+   const percent=c.data?.percentage;
+   if(status==="Charging"&&typeof percent==="number"&&percent>=0&&percent<=100){const bar=document.createElement("progress");bar.max=100;bar.value=percent;line.append(bar);text("span",percent+"%",line)}
+   if(status==="Available")free++;
+   text("span",({Available:"Свободен",Charging:"Заряжается",Preparing:"Подготовка",Unavailable:"Недоступен",Faulted:"Ошибка",Finishing:"Завершение",Reserved:"Зарезервирован"})[status]||"Неизвестно",line,status==="Available"?"free":"");
+  }
+ }
+ document.querySelector("#summary").textContent=rows.length+" станций · "+total+" разъёмов · "+free+" свободных на момент снимка";
+}
+document.querySelector("input").addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>5000000)throw Error("Файл слишком большой");importFrame(JSON.parse(await file.text()));render()}catch(err){document.querySelector("#summary").textContent=err.message}finally{e.target.value=""}});
+</script>
+</html>
