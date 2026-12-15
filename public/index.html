@@ -186,6 +186,37 @@
 .station-favorite-message a{font-weight:650}
 .favorite-filter{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;cursor:pointer}
 .favorite-filter input{width:17px;height:17px;accent-color:#171717}
+
+/* Active connector waits, separate from the notification inbox. */
+#activeWaitsButton{position:absolute;z-index:920;top:12px;right:64px;width:46px;height:46px;display:grid;place-items:center;border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26;cursor:pointer;padding:0}
+#activeWaitsButton[hidden]{display:none!important}
+#activeWaitsButton:focus-visible{outline:2px solid #2675bd;outline-offset:3px}
+#activeWaitsCount{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;border:2px solid #fff;border-radius:12px;background:#167c55;color:#fff;font-size:11px;font-weight:750;font-variant-numeric:tabular-nums}
+#activeWaitsDialog{width:min(430px,calc(100% - 32px));max-height:85dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;border:1px solid #dce2e9;border-radius:20px;padding:18px;background:#fff;color:#171717}
+#activeWaitsDialog::backdrop{background:#0007}
+#activeWaitsDialog h2{margin:0;font-size:20px;letter-spacing:-.3px}
+.active-waits-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.active-waits-status{font-size:13px;color:#64748b;margin:8px 0}
+.active-waits-row{width:100%;display:flex;align-items:center;gap:12px;padding:15px 12px;margin:8px 0;border:1px solid #e4e9ef;border-radius:14px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.active-waits-row:disabled{cursor:default;opacity:1}
+.active-waits-info{flex:1;min-width:0;display:grid;gap:4px}
+.active-waits-info strong,.active-waits-info span{overflow-wrap:anywhere}
+.active-waits-info strong{font-size:15px;font-weight:700}
+.active-waits-info span{font-size:12px;color:#64748b}
+.active-waits-time{display:grid;gap:4px;text-align:right;flex:none}
+.active-waits-time time{font-size:17px;font-weight:750;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:#157d51}
+.active-waits-time small{font-size:11px;color:#64748b}
+html[data-theme=dark] :is(#activeWaitsButton,#activeWaitsDialog){background:#282d35;color:#edf0f5;border-color:#414852}
+html[data-theme=dark] #activeWaitsCount{border-color:#282d35}
+html[data-theme=dark] .active-waits-row{border-color:#414852}
+html[data-theme=dark] :is(.active-waits-info span,.active-waits-time small,.active-waits-status){color:#b6c1cf}
+html[data-theme=dark] .active-waits-time time{color:#70d5a5}
+@media(max-width:850px){
+ #activeWaitsButton{right:max(14px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)));top:calc(12px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
+ .main:has(#activeWaitsButton:not([hidden])) .nearby-header{padding-right:76px}
+ #activeWaitsDialog{margin:auto 0 0;width:100%;max-width:none;max-height:80dvh;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+}
+
 #connectorAlertDialog{width:min(430px,calc(100% - 32px));max-height:85dvh;box-sizing:border-box;border:1px solid #dce2e9;border-radius:18px;padding:18px;background:#fff;color:#171717}
 #connectorAlertDialog::backdrop{background:#0007}
 #connectorAlertDialog h2{font-size:19px;margin:0}
@@ -412,7 +443,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 <label class="filter-row"><span>Станция</span><select class="control" id="station" aria-label="Состояние устройства"><option value="all">Любые станции</option><option value="active">Только активные</option><option value="inactive">Неактивные / заблокированные</option></select></label>
 <label class="filter-row"><span>Статус порта</span><select class="control" id="portstatus" aria-label="Статус порта"><option value="all">Любой статус порта</option><option value="AVAILABLE">Свободен</option><option value="OCCUPIED">Занят / зарядка</option><option value="FAULTED">Неисправен</option><option value="UNAVAILABLE">Недоступен</option><option value="FINISHING">Завершение</option><option value="RESERVED">Зарезервирован</option><option value="PREPARING">Подключение</option><option value="UNKNOWN">Неизвестный статус</option></select></label>
 <label class="filter-row"><span>Дополнительно</span><select class="control" id="extras" aria-label="Дополнительный фильтр"><option value="all">Без доп. условий</option><option value="pending">Ожидает подключения</option><option value="finished">Зарядка завершена</option><option value="percentage">Показан % заряда</option></select></label>
-</div></div><div class="summary" id="summary" hidden></div></div><div class="main"><div id="map"></div><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
+</div></div><div class="summary" id="summary" hidden></div></div><div class="main"><div id="map"></div><button id="activeWaitsButton" type="button" aria-label="Активные ожидания" aria-haspopup="dialog" aria-controls="activeWaitsDialog" hidden><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="activeWaitsCount" aria-hidden="true">0</span></button><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
 <details class="map-layers" id="mapLayers">
   <summary class="map-layer-icon" aria-label="Слои карты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
   <div class="map-layer-options"><button type="button" data-help="layers" aria-label="Справка. Слои карты" aria-haspopup="dialog"></button>
@@ -479,7 +510,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 <p id="connectorAlertCountdown" hidden></p>
 <div id="connectorAlertTypes"></div>
 <a id="connectorAlertAccount" href="/account.html" hidden>Открыть Кабинет</a>
-</dialog><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
+</dialog><dialog id="activeWaitsDialog" aria-labelledby="activeWaitsTitle"><header class="active-waits-header"><h2 id="activeWaitsTitle">Активные ожидания</h2><form method="dialog"><button class="station-dismiss" aria-label="Закрыть">×</button></form></header><p id="activeWaitsStatus" class="active-waits-status" role="status">Ожидания зарядок</p><div id="activeWaitsList"></div></dialog><dialog id="stationCommentsDialog" aria-labelledby="stationCommentsTitle">
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в Bosh Charge</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
@@ -918,7 +949,83 @@ const connectorAlertUrl='/api/account.php?action=connector_alerts';
 const connectorActivity=window.Capacitor?.getPlatform?.()==='ios'&&
  window.Capacitor.isPluginAvailable?.('BoshConnectorActivity')?window.Capacitor.Plugins.BoshConnectorActivity:null;
 let connectorActivityCsrf,connectorActivityQueue=Promise.resolve();
+const activeWaitsButton=$('activeWaitsButton'),activeWaitsDialog=$('activeWaitsDialog');
+let activeWaits=[],activeWaitsRevision=0,activeWaitsRequest=null,activeWaitsSignedIn=null;
+function activeWaitsStation(id){
+ return stations.find(site=>site.id===id||site.devices?.some(device=>device.id===id));
+}
+function activeWaitsRemaining(deadline,now=Date.now()){
+ return Math.max(0,Math.ceil((deadline-now)/1000));
+}
+function activeWaitsTime(seconds){
+ const digits=value=>String(value).padStart(2,'0');
+ return (seconds>=3600?Math.floor(seconds/3600)+':':'')+digits(Math.floor(seconds/60)%60)+':'+digits(seconds%60);
+}
+function renderActiveWaits(){
+ const count=activeWaits.length;
+ activeWaitsButton.hidden=!count;
+ $('activeWaitsCount').textContent=String(count);
+ activeWaitsButton.setAttribute('aria-label','Активные ожидания: '+count);
+ if(!activeWaitsDialog.open)return;
+ $('activeWaitsStatus').textContent=count?'Станций в ожидании: '+count:'Нет активных ожиданий.';
+ const list=$('activeWaitsList');
+ list.replaceChildren();
+ for(const alert of activeWaits){
+  const site=activeWaitsStation(alert.stationId);
+  const row=document.createElement('button');
+  row.className='active-waits-row';row.type='button';row.disabled=!site;
+  const info=document.createElement('span'),name=document.createElement('strong'),address=document.createElement('span'),type=document.createElement('span');
+  info.className='active-waits-info';
+  name.textContent=site?.name||alert.stationId;
+  address.textContent=site?.address||'';address.hidden=!address.textContent||address.textContent===name.textContent;
+  type.textContent=[site?.operator,alert.type].filter(Boolean).join(' · ');
+  info.append(name,address,type);
+  const right=document.createElement('span'),label=document.createElement('small'),timer=document.createElement('time');
+  right.className='active-waits-time';label.textContent='Осталось';
+  timer.dataset.waitId=alert.id;
+  timer.textContent=activeWaitsTime(activeWaitsRemaining(alert.deadline));
+  right.append(label,timer);
+  row.append(info,right);
+  row.addEventListener('click',()=>{
+   const current=activeWaitsStation(alert.stationId);if(!current)return;
+   activeWaitsDialog.close();notificationStationId=current.id;
+   setListMode(false);openStationPanel(current);
+   setTimeout(()=>{map.invalidateSize();map.setView([current.lat,current.lng],Math.max(map.getZoom(),15));},100);
+  });
+  list.append(row);
+ }
+}
+function syncActiveWaits(data){
+ activeWaitsRevision++;
+ if(!Array.isArray(data.active)){activeWaitsSignedIn=false;activeWaits=[];}
+ else{
+  activeWaitsSignedIn=true;
+  const now=Date.now(),server=Number(data.serverTime);
+  activeWaits=data.active.filter(a=>a&&a.id!=null&&typeof a.stationId==='string'&&Number.isFinite(Number(a.expiresAt))&&Number.isFinite(server))
+   .map(a=>({...a,id:String(a.id),deadline:now+(Number(a.expiresAt)-server)*1000}))
+   .filter(a=>activeWaitsRemaining(a.deadline,now)>0).sort((a,b)=>a.deadline-b.deadline);
+ }
+ renderActiveWaits();
+}
+function tickActiveWaits(){
+ const now=Date.now(),count=activeWaits.length;
+ activeWaits=activeWaits.filter(a=>activeWaitsRemaining(a.deadline,now)>0);
+ if(activeWaits.length!==count){renderActiveWaits();if(!document.hidden)void refreshConnectorActivity().catch(console.warn);return;}
+ if(!activeWaitsDialog.open)return;
+ for(const timer of $('activeWaitsList').querySelectorAll('time[data-wait-id]')){
+  const alert=activeWaits.find(a=>a.id===timer.dataset.waitId);
+  if(alert)timer.textContent=activeWaitsTime(activeWaitsRemaining(alert.deadline,now));
+ }
+}
+activeWaitsButton.addEventListener('click',()=>{
+ if(activeWaitsDialog.open)return;
+ activeWaitsDialog.showModal();renderActiveWaits();
+ void refreshConnectorActivity().catch(()=>{$('activeWaitsStatus').textContent='Не удалось обновить ожидания. Показаны последние данные.';});
+});
+setInterval(tickActiveWaits,1000);
+
 function syncConnectorActivity(data){
+ syncActiveWaits(data);
  if(!connectorActivity)return;
  connectorActivityCsrf=data.csrf;
  const active=data.active?.[0];
@@ -928,9 +1035,16 @@ function syncConnectorActivity(data){
  connectorActivityQueue=connectorActivityQueue.then(()=>connectorActivity.sync(payload)).catch(console.warn);
 }
 async function refreshConnectorActivity(){
- const response=await platform.fetchData(connectorAlertUrl,{cache:'no-store'});
- if(response.ok)syncConnectorActivity(await response.json());
- if(response.status===401)syncConnectorActivity({});
+ if(activeWaitsRequest)return activeWaitsRequest;
+ const revision=activeWaitsRevision;
+ activeWaitsRequest=(async()=>{
+  const response=await platform.fetchData(connectorAlertUrl,{cache:'no-store'});
+  if(response.status===401){if(revision===activeWaitsRevision)syncConnectorActivity({});return;}
+  if(!response.ok)throw Error('Не удалось обновить ожидания.');
+  const data=await response.json();
+  if(revision===activeWaitsRevision)syncConnectorActivity(data);
+ })();
+ try{await activeWaitsRequest;}finally{activeWaitsRequest=null;}
 }
 if(connectorActivity){
  void registerConnectorActivityTokens().catch(console.warn);
@@ -1396,6 +1510,7 @@ async function refresh(){
   stations=[...(data.sites||[]).filter(x=>x.operator!=='Charge24'&&!String(x.id).startsWith('charge24:')),...(data.stations||[]).filter(x=>
    x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];
   refreshTypes();
+  if(activeWaitsDialog.open)renderActiveWaits();
   const openId=selectedStation?.id;
   const panelScroll=$('stationPanelBody').scrollTop;
   draw();
@@ -1783,12 +1898,13 @@ function openConnectorNotification(){
  setTimeout(()=>{map.invalidateSize();map.setView([site.lat,site.lng],Math.max(map.getZoom(),15));},100);
 }
 const initialStations = refresh().then(function(){window.evRestoreDriveNavigation?.();openConnectorNotification()});
-if(connectorActivity){
- Promise.allSettled([initialStations,nativeSessionReady]).then(refreshConnectorActivity).catch(console.warn);
- document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden)void refreshConnectorActivity().catch(console.warn);
- });
-}
+Promise.allSettled([initialStations,nativeSessionReady]).then(refreshConnectorActivity).catch(console.warn);
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)void refreshConnectorActivity().catch(console.warn);
+});
+setInterval(()=>{
+ if(!document.hidden&&activeWaitsSignedIn!==false)void refreshConnectorActivity().catch(console.warn);
+},30000);
 smartSearch = window.setupSmartSearch?.({
  map, platform, distance: distanceKm, markers: () => visibleMarkers,
  stationById: id => stations.find(site => site.id === id),
