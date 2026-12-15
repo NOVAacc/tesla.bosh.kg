@@ -4,38 +4,12 @@ import {loadEvion,loadEvionActive,normalizeEvion,attachEvionPercentages} from '.
 const data=JSON.parse(fs.readFileSync('data/spark-snapshot.json','utf8'));
 test('SPARK: все 388 устройства',()=>assert.equal(normalizeAll(data).length,388));
 test('SPARK: площадки',()=>assert.ok(groupSites(normalizeAll(data)).length>100));
-test('Charge24: координаты, статус и процент',()=>{const n=normalizeCharge24([{id:'1',name:'Test',lat:42.8,lng:74.6,connectors:[{connectorId:1,status:'Charging',data:{name:'GBT',percentage:55}}]}]);assert.equal(n.length,1);assert.equal(n[0].connectors[0].percentage,55)});
-
-test('Charge24: удалённые устройства исключаются из каталога', () => {
- const point = { lat: 42.8, lng: 74.6 };
- const stations = normalizeCharge24([
-  { ...point, id: '672' },
-  { ...point, id: '672', deleted: true },
-  { ...point, id: '999', deleted: true },
-  { ...point, id: '1218', deleted: false, status: 'off' },
-  { ...point, id: '1219', isOpen: false },
- ]);
- assert.deepEqual(stations.map(({ id, active }) => [id, active]), [
-  ['charge24:1218', false],
-  ['charge24:1219', false],
- ]);
-});
-
-test('Charge24: первый запрос передаёт обязательный непустой checkpoint',async()=>{let input;const fetcher=async(_u,opts)=>{input=JSON.parse(opts.body);return {ok:true,json:async()=>({data:{pullPoint:{documents:[],checkpoint:null}}})}};await loadCharge24({fetcher});assert.equal(input.variables.checkpoint.id,'0');assert.equal(input.variables.checkpoint.updatedAt,0);assert.equal(typeof input.variables.checkpoint.updatedAt,'number');assert.match(input.query,/PointInputCheckpoint!/);assert.match(input.query,/\bdeleted\b/)});
-
-
-test('Charge24: курсор следующей страницы сохраняет числовой updatedAt',async()=>{
- const requests=[];
- const fetcher=async(_u,opts)=>{
-  const b=JSON.parse(opts.body);requests.push(b);
-  const data=requests.length===1
-   ? {documents:Array(25).fill({id:'x'}),checkpoint:{id:'abc',updatedAt:1730000000}}
-   : {documents:[],checkpoint:null};
-  return {ok:true,json:async()=>({data:{pullPoint:data}})};
- };
- await loadCharge24({fetcher});
- assert.equal(requests[1].variables.checkpoint.updatedAt,1730000000);
- assert.equal(requests[1].variables.checkpoint.id,'abc');
+test('Charge24 stays offline even with legacy data',async()=>{
+ let calls=0;
+ assert.deepEqual(await loadCharge24({fetcher:()=>{calls++;}}),[]);
+ assert.equal(calls,0);
+ assert.deepEqual(normalizeCharge24([{id:'1',lat:42.8,lng:74.6}]),[]);
+ assert.doesNotMatch(fs.readFileSync('public/index.html','utf8'),/meta\.charge24/i);
 });
 
 test('SPARK: распознаём CCS2 на уровне станции через подтверждённый GraphQL-фильтр',async()=>{
@@ -270,17 +244,6 @@ test('Account startup renders only the loading state until the session is known'
  assert.match(startup, /\$\('accountRetry'\)\.hidden=false/);
 });
 
-test('Charge24: отключение станции имеет приоритет над Available на портах',()=>{
- const point={id:1392,lat:42.826521,lng:74.61051,isOpen:true,status:'on',
-   connectors:['GBT','CCS2'].map((name,i)=>({connectorId:i+1,status:'Available',data:{name}}))};
- for(const flags of [{status:'off'},{status:' OFF '},{isOpen:false}]){
-   const [station]=normalizeCharge24([{...point,...flags}]);
-   assert.equal(station.active,false);
-   assert.equal(station.availableConnectors,0);
-   assert.ok(station.connectors.every(c=>!c.available && c.status==='Unavailable'));
- }
- assert.equal(normalizeCharge24([point])[0].availableConnectors,2);
-});
 
 test('map promotion editor and controls use isolated private settings', async t => {
   const {spawnSync,execFileSync} = await import('node:child_process');

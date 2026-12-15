@@ -33,9 +33,6 @@ function summarize(stations) {
   for (const station of stations) {
     counts[stationStatus(station)]++;
     const prices = new Set((station.connectors ?? []).map(port => tariffLabel(port.tariff)).filter(Boolean));
-    if (station.operator === 'Charge24' && station.price != null && String(station.price).trim()) {
-      prices.add(String(station.price).trim() + ' сом');
-    }
     if (prices.size) priced++;
     for (const price of prices) tariffs.set(price, (tariffs.get(price) ?? 0) + 1);
   }
