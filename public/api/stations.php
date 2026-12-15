@@ -850,8 +850,12 @@ GRAPHQL;
     return $connectors;
 }
 
+// The worker runs every minute; leave room for request latency between ticks.
+const EVION_CACHE_TTL = 45;
+
 function loadStationProvider(string $network, int $ttl = 300): array
 {
+    if ($network === 'evion') $ttl = min($ttl, EVION_CACHE_TTL);
     if ($network === 'charge24') return ['stations' => [], 'source' => 'disabled', 'updatedAt' => null, 'error' => null];
     if ($network === 'redpay') {
         $token = redpay_token();
