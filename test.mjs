@@ -173,7 +173,7 @@ test('WeWay: production PHP and frontend include operator',()=>{
  assert.match(php,/'weway' => \$weway/);
  assert.match(html,/id="weway"/);
  assert.match(html,/filter\.weway/);
- assert.match(html,/x\.operator==='Charge24'\|\|x\.operator==='WeWay'/);
+ assert.match(html,/x\.operator==='WeWay'\|\|x\.operator==='EVION'/);
 });
 
 test('EVION: public location list, live availability, tariffs and emergency flag',async()=>{
