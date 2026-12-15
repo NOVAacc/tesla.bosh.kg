@@ -11,10 +11,10 @@
   // Official storefront identifiers, independent of station identifiers.
   const operatorApps = Object.freeze({
     'SPARK KG': { name: 'SPARK KG', appStoreId: '1616519803', packageName: 'kg.spark.main', iosScheme: 'spark://' },
-    'WeWay': { name: 'WeWay', appStoreId: '6502956216', packageName: 'tech.weway.app.kg' },
-    'EVION': { name: 'EVION', appStoreId: '6477153670', packageName: 'kg.evion.app' },
-    'TazaTok': { name: 'TazaTok', appStoreId: '6769729889', packageName: 'com.aits.tazatok' },
-    'RedPay': { name: 'RedPay', appStoreId: '1645905176', packageName: 'kg.redpay' }
+    'WeWay': { name: 'WeWay', appStoreId: '6502956216', packageName: 'tech.weway.app.kg', iosUniversal: 'https://users.weway.tech/' },
+    'EVION': { name: 'EVION', appStoreId: '6477153670', packageName: 'kg.evion.app', iosScheme: 'evion://' },
+    'TazaTok': { name: 'TazaTok', appStoreId: '6769729889', packageName: 'com.aits.tazatok', iosScheme: 'tazatok://' },
+    'RedPay': { name: 'RedPay', appStoreId: '1645905176', packageName: 'kg.redpay', iosUniversal: 'https://pay.namba.kg/' }
   });
 
   const iosBrowser = !native && (/iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
@@ -22,13 +22,16 @@
 
   function operatorApp(operator) {
     if (!Object.hasOwn(operatorApps, operator)) return null;
-    const { name, appStoreId, packageName, iosScheme } = operatorApps[operator];
+    const { name, appStoreId, packageName, iosScheme, iosUniversal } = operatorApps[operator];
     const storeHref = android ? 'https://play.google.com/store/apps/details?id=' + packageName
       : 'https://apps.apple.com/kg/app/id' + appStoreId;
+    // Universal-link root candidates are attempted only by the native OS,
+    // without opening the websites if their association/path is not supported.
     const direct = !!iosScheme && (ios || iosBrowser);
-    return { name, packageName, iosScheme, storeHref,
+    const nativeUniversal = ios && !!iosUniversal && capacitor.isPluginAvailable?.('BoshIOSOperatorLauncher');
+    return { name, packageName, iosScheme, iosUniversal, storeHref,
       href: direct ? iosScheme : storeHref,
-      label: android || direct ? 'Открыть ' + name : name + ' в App Store',
+      label: android || direct || nativeUniversal ? 'Открыть ' + name : name + ' в App Store',
       showStoreLink: direct && iosBrowser
     };
   }
@@ -36,15 +39,15 @@
   async function openOperatorApp(operator) {
     const app = operatorApp(operator);
     if (!app) return;
-    if (ios && app.iosScheme) {
+    if (ios && (app.iosScheme || app.iosUniversal)) {
       if (capacitor.isPluginAvailable?.('BoshIOSOperatorLauncher')) {
         try {
-          const result = await capacitor.Plugins.BoshIOSOperatorLauncher.open({ scheme: app.iosScheme });
+          const result = await capacitor.Plugins.BoshIOSOperatorLauncher.open({ scheme: app.iosScheme || app.iosUniversal });
           if (result?.opened) return;
         } catch (error) {
           console.warn('iOS operator launcher unavailable', error);
         }
-      } else {
+      } else if (app.iosScheme) {
         // Older native bundles lack the launcher; try the registered scheme.
         location.assign(app.iosScheme);
         return;
