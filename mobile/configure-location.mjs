@@ -89,6 +89,37 @@ if (platform === 'ios') {
   const updatedPurpose = currentPlist.replace(/(<key>NSLocationWhenInUseUsageDescription<\/key>\s*<string>)[^<]*(<\/string>)/, (_, start, end) => start + locationPurpose + end);
   if (updatedPurpose !== currentPlist) await writeFile(plist, updatedPurpose);
 } else if (platform === 'android') {
+  // Register the small native launcher in generated Capacitor projects.
+  const packages = ['kg.spark.main', 'tech.weway.app.kg', 'kg.evion.app', 'com.aits.tazatok', 'kg.redpay'];
+  const manifest = 'android/app/src/main/AndroidManifest.xml';
+  let manifestXml = await readFile(manifest, 'utf8');
+  const missingPackages = packages.filter(name => !manifestXml.includes('android:name="' + name + '"'));
+  if (missingPackages.length) {
+    const entries = missingPackages.map(name => '        <package android:name="' + name + '" />').join('\n');
+    if (manifestXml.includes('</queries>')) {
+      manifestXml = manifestXml.replace('</queries>', entries + '\n    </queries>');
+    } else {
+      manifestXml = manifestXml.replace('</manifest>', '    <queries>\n' + entries + '\n    </queries>\n</manifest>');
+    }
+    await writeFile(manifest, manifestXml);
+  }
+  const javaDir = 'android/app/src/main/java/kg/bosh/tesla';
+  const activityFile = javaDir + '/MainActivity.java';
+  let activityJava = await readFile(activityFile, 'utf8');
+  if (!activityJava.includes('registerPlugin(BoshOperatorLauncherPlugin.class)')) {
+    const existing = /(void\s+onCreate\s*\(\s*(?:android\.os\.)?Bundle\s+\w+\s*\)\s*\{)/;
+    const classBody = /(class\s+MainActivity\s+extends\s+BridgeActivity\s*\{)/;
+    if (existing.test(activityJava)) {
+      activityJava = activityJava.replace(existing, '$1\n        registerPlugin(BoshOperatorLauncherPlugin.class);');
+    } else if (classBody.test(activityJava)) {
+      activityJava = activityJava.replace(classBody, '$1\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(BoshOperatorLauncherPlugin.class);\n        super.onCreate(savedInstanceState);\n    }\n');
+    } else {
+      throw new Error('Unexpected MainActivity structure');
+    }
+    await writeFile(activityFile, activityJava);
+  }
+  const launcher = await readFile(new URL('./android-operator-apps/BoshOperatorLauncherPlugin.java', import.meta.url), 'utf8');
+  await writeFile(javaDir + '/BoshOperatorLauncherPlugin.java', launcher);
   const strings = 'android/app/src/main/res/values/strings.xml';
   const xml = await readFile(strings, 'utf8');
   const renamed = xml.replace(/(<string name="(?:app_name|title_activity_main)">)[^<]*(<\/string>)/g, '$1Bosh Charge$2');
