@@ -7,6 +7,39 @@
   // Keep commerce disabled in the iOS app independently of the web and Android.
   const ios = native && capacitor?.getPlatform?.() === 'ios';
   const commerceEnabled = !ios;
+  const android = native && capacitor?.getPlatform?.() === 'android';
+  // Official storefront identifiers, independent of station identifiers.
+  const operatorApps = Object.freeze({
+    'SPARK KG': { name: 'SPARK KG', appStoreId: '1616519803', packageName: 'kg.spark.main' },
+    'WeWay': { name: 'WeWay', appStoreId: '6502956216', packageName: 'tech.weway.app.kg' },
+    'EVION': { name: 'EVION', appStoreId: '6477153670', packageName: 'kg.evion.app' },
+    'TazaTok': { name: 'TazaTok', appStoreId: '6769729889', packageName: 'com.aits.tazatok' },
+    'RedPay': { name: 'RedPay', appStoreId: '1645905176', packageName: 'kg.redpay' }
+  });
+
+  function operatorApp(operator) {
+    if (!Object.hasOwn(operatorApps, operator)) return null;
+    const { name, appStoreId, packageName } = operatorApps[operator];
+    return { name, packageName,
+      href: android ? 'https://play.google.com/store/apps/details?id=' + packageName
+        : 'https://apps.apple.com/kg/app/id' + appStoreId,
+      label: android ? 'Открыть ' + name : name + ' в App Store'
+    };
+  }
+
+  async function openOperatorApp(operator) {
+    const app = operatorApp(operator);
+    if (!app) return;
+    if (android && capacitor.isPluginAvailable?.('BoshOperatorLauncher')) {
+      try {
+        const result = await capacitor.Plugins.BoshOperatorLauncher.open({ packageName: app.packageName });
+        if (result?.opened) return;
+      } catch (error) {
+        console.warn('Operator app launcher unavailable', error);
+      }
+    }
+    openSite(app.href);
+  }
   const iosPages = new Map([
     ['/faq', '/faq.html'],
     ['/faq.html', '/faq.html'],
@@ -106,6 +139,11 @@
     document.addEventListener('click', event => {
       const link = event.target.closest('a[href]');
       if (!link || event.defaultPrevented) return;
+      if (link.hasAttribute('data-operator-app')) {
+        event.preventDefault();
+        void openOperatorApp(link.dataset.operatorApp);
+        return;
+      }
       const path = link.getAttribute('href');
       if (/^\/(?!\/)|^https:\/\/|^tel:/i.test(path)) {
         const destination = new URL(path, location.href);
@@ -157,7 +195,7 @@
     };
   }
 
-  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation };
+  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation, operatorApp, openOperatorApp };
 
   if (ios) void connectLiveActivity().catch(console.warn);
 
