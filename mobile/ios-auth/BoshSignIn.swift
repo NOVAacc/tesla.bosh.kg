@@ -1,11 +1,13 @@
 // BEGIN BOSH SIGN IN
 import AuthenticationServices
+import UIKit
 
 final class BoshBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(BoshSignInPlugin())
         bridge?.registerPluginInstance(BoshConnectorActivityPlugin())
+        bridge?.registerPluginInstance(BoshIOSOperatorLauncherPlugin())
     }
 }
 
@@ -115,6 +117,28 @@ final class BoshSignInPlugin: CAPPlugin, CAPBridgedPlugin,
 
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         bridge?.viewController?.view.window ?? ASPresentationAnchor(frame: .zero)
+    }
+}
+@objc(BoshIOSOperatorLauncherPlugin)
+final class BoshIOSOperatorLauncherPlugin: CAPPlugin, CAPBridgedPlugin {
+    let identifier = "BoshIOSOperatorLauncherPlugin"
+    let jsName = "BoshIOSOperatorLauncher"
+    let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func open(_ call: CAPPluginCall) {
+        guard let scheme = call.getString("scheme"),
+              ["spark://"].contains(scheme),
+              let url = URL(string: scheme) else {
+            call.reject("Unknown operator application")
+            return
+        }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(url, options: [:]) { opened in
+                call.resolve(["opened": opened])
+            }
+        }
     }
 }
 // END BOSH SIGN IN
