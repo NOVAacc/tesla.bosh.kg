@@ -192,7 +192,9 @@ test('EVION active session matches exact connector and correct location, no cust
 });
 test('EVION production backend matches charging sessions without exposing personal data',()=>{
  const php=fs.readFileSync('public/api/stations.php','utf8');
- assert.match(php,/function evionActivePercentages\(\)/);
+ assert.match(php,/function evionActivePercentages\(array \$rows\)/);
+ assert.match(php,/evionMatchPercentages\(\$rows, \$sessions, \$confirmation\)/);
+ assert.match(php,/function evionVerifiedDualGroups\(/);
  assert.match(php,/electrifly.ru\/api\/transaction\/active\/list/);
  assert.match(php,/\$activePercentages/);
  assert.doesNotMatch(php,/'owner' => |'account' => /);
