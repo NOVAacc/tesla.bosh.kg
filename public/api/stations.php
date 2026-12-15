@@ -254,6 +254,8 @@ function evionStations(): array
     return $stations;
 }
 
+require_once __DIR__ . '/weway-soc.php';
+
 function wewayStations(): array
 {
     $curl = curl_init('https://users.weway.tech/api/v1/stations/?page=1&size=100');
@@ -276,6 +278,7 @@ function wewayStations(): array
         || count($rows) !== $payload['total'] || ($payload['pages'] ?? null) !== 1) {
         throw new RuntimeException('WeWay: неполный каталог');
     }
+    $snapshots = wewaySnapshots($rows);
     $stations = [];
     foreach ($rows as $row) {
         $lat = $row['latitude'] ?? null;
@@ -292,7 +295,9 @@ function wewayStations(): array
                     'id' => (string) ($connector['ocpp_16_id'] ?? ''),
                     'connectorId' => $connector['ocpp_16_id'] ?? null,
                     'type' => $group['connector_type'] ?? null,
-                    'status' => $portStatus, 'percentage' => null,
+                    'status' => $portStatus,
+                    'percentage' => wewayPercentage($snapshots[$row['identity'] ?? ''] ?? [],
+                        $connector['ocpp_16_id'] ?? null, $portStatus, $active),
                     'powerKw' => is_numeric($connector['power'] ?? null) ? (float) $connector['power'] : null,
                     'position' => $connector['position'] ?? null,
                     'available' => $active && $portStatus === 'AVAILABLE',
