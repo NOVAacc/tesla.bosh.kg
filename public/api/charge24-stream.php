@@ -9,7 +9,7 @@ function charge24ApplyStream(array $cached, array $records, int $nowMs): array
     $latest = 0;
     foreach ($records as $record) {
         $row = $record['row'] ?? null;
-        if (!is_array($row) || !is_string($row['id'] ?? null) || $row['id'] === ''
+        if (!is_array($record) || !is_array($row) || !is_string($row['id'] ?? null) || $row['id'] === ''
             || !is_numeric($row['updatedAt'] ?? null) || !is_numeric($record['observedAt'] ?? null)) continue;
         $updated = (float) $row['updatedAt'];
         $observed = (float) $record['observedAt'];
@@ -19,7 +19,7 @@ function charge24ApplyStream(array $cached, array $records, int $nowMs): array
         // Do not replace a newer successful HTTP catalog snapshot.
         $catalogTime = (strtotime($cached['updatedAt'] ?? '') ?: 0) * 1000;
         if (($cached['source'] ?? null) === 'live' && empty($cached['error'])
-            && $catalogTime > $updated && isset($stations[$id])) continue;
+            && $catalogTime > $observed && isset($stations[$id])) continue;
         if (($row['deleted'] ?? false) === true) {
             // A partial subscription cannot establish full catalog membership.
             // Keep the existing location, but never advertise a deleted point as free.
@@ -37,7 +37,8 @@ function charge24ApplyStream(array $cached, array $records, int $nowMs): array
         $active = ($row['isOpen'] ?? null) === true && strtolower((string) ($row['status'] ?? '')) === 'active';
         $ports = [];
         foreach ($row['connectors'] as $port) {
-            if (!isset($port['connectorId']) || !is_scalar($port['connectorId'])) continue;
+            if (!is_array($port) || !isset($port['connectorId']) || !is_scalar($port['connectorId'])) continue;
+            if (!is_string($port['status'] ?? null)) continue;
             $status = $active ? (string) ($port['status'] ?? 'UNKNOWN') : 'Unavailable';
             $percent = $port['data']['percentage'] ?? null;
             $ports[(string) $port['connectorId']] = [
