@@ -2,6 +2,7 @@
 declare(strict_types=1);
 ini_set('display_errors', '0');
 require_once __DIR__ . '/station-cache.php';
+require_once __DIR__ . '/charge24-stream.php';
 require_once __DIR__ . '/redpay.php';
 
 function graphql(string $url, string $query, array $variables, array $headers = []): array
@@ -780,6 +781,7 @@ $providerLoader = $cacheOnlyMap ? 'readMapStationProvider' : 'loadStationProvide
 $spark = $providerLoader('spark');
 $charge = $providerLoader('charge24');
 if (!$cacheOnlyMap) $charge = stationAvailabilitySnapshot('charge24', $charge);
+$charge = charge24ReadStream($charge);
 $weway = $providerLoader('weway');
 $evion = $providerLoader('evion');
 $tazatok = $providerLoader('tazatok');
