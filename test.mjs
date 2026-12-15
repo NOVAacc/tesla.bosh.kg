@@ -287,3 +287,27 @@ test('Station actions, smart search focus and More menu theme', () => {
   assert.match(html, /id="smartTitle" tabindex="-1" autofocus/);
   assert.doesNotMatch(renderMobileNav('map'), /class="mobile-more-panel" style=/);
 });
+
+test('Active waits use server deadlines, count active alerts and format two-hour timers',()=>{
+ const html=fs.readFileSync('public/index.html','utf8');
+ const extract=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to));
+ const script=extract('function activeWaitsRemaining(', 'function renderActiveWaits(')+extract('function syncActiveWaits(', 'function tickActiveWaits(');
+ let now=200000,activeWaits=[],activeWaitsRevision=0,activeWaitsSignedIn=null,renders=0;
+ const renderActiveWaits=()=>renders++;
+ const clock={now:()=>now};
+ const run=new Function('Date','renderActiveWaits', 'let activeWaits=[],activeWaitsRevision=0,activeWaitsSignedIn=null;'+script+';return {sync:syncActiveWaits,remaining:activeWaitsRemaining,time:activeWaitsTime,state:()=>({activeWaits,activeWaitsSignedIn,activeWaitsRevision})}');
+ const model=run(clock,renderActiveWaits);
+ model.sync({serverTime:1000,active:[{id:'1',stationId:'spark:a',expiresAt:8200,type:'CCS2'},{id:'2',stationId:'evion:b',expiresAt:2800,type:'GB/T'},{id:'3',stationId:'evion:c',expiresAt:999,type:'GB/T'}]});
+ assert.deepEqual(model.state().activeWaits.map(a=>a.id),['2','1']);
+ assert.equal(model.time(model.remaining(model.state().activeWaits[1].deadline)),'2:00:00');
+ now+=1000;
+ assert.equal(model.time(model.remaining(model.state().activeWaits[0].deadline)),'29:59');
+ model.sync({});
+ assert.equal(model.state().activeWaits.length,0);
+ assert.equal(model.state().activeWaitsSignedIn,false);
+ assert.equal(renders,2);
+ assert.match(html,/id="activeWaitsButton"[^>]+hidden/);
+ assert.match(html,/id="activeWaitsCount"/);
+ assert.match(html,/setInterval\(tickActiveWaits,1000\)/);
+ assert.match(html,/if\(!document.hidden&&activeWaitsSignedIn!==false\)/);
+});
