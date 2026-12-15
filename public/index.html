@@ -366,7 +366,7 @@ html[data-theme=dark] .station-action-stack .station-alert-button{background:#65
 </style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=9"></script><script>
 async function fetchMapStations(){
  const signal=window.AbortSignal?.timeout?.(45000);
- return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal});
+ return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal,cache:'no-store'});
 }
 let earlyStationRequest=fetchMapStations().catch(()=>null);
 </script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=4"></script>
@@ -1412,7 +1412,7 @@ async function refresh(){
    providerStatus('EVION',meta.evion),
    providerStatus('TazaTok',meta.tazatok),
    ...(meta.redpay?.source==='disabled'||!meta.redpay?[]:[providerStatus('RedPay',meta.redpay)]),
-  ].join(' · ')+' <span class="refresh-note">· Кэш 5 мин</span>';
+  ].join(' · ')+' <span class="refresh-note">· EVION ~1 мин · остальные до 5 мин</span>';
   status.classList.add('provider-status');
   stationsLoaded=true;
   $('summary').hidden=false;
@@ -1797,6 +1797,11 @@ smartSearch = window.setupSmartSearch?.({
  openStation: site => { setListMode(false); openStationPanel(site); },
  closeStation: closeStationPanel
 });
-setInterval(()=>{if(!document.hidden)refresh()},60000);
+// Keep the normal map cadence; refresh an open EVION card on intermediate ticks.
+let mapRefreshTick=0;
+setInterval(()=>{
+ mapRefreshTick++;
+ if(!document.hidden&&(mapRefreshTick%2===0||selectedStation?.operator==='EVION'))refresh();
+},30000);
 if(platform.native)document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 </script></body></html>
