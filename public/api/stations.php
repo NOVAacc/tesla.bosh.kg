@@ -110,102 +110,10 @@ function sparkStations(array $rows, array $ccs2 = []): array
     return $stations;
 }
 
-function charge24Headers(): array
-{
-    // Only an operator-issued server credential for this exact GraphQL endpoint.
-    $authorization = trim((string) (getenv('CHARGE24_AUTHORIZATION') ?: (ev_config()['CHARGE24_AUTHORIZATION'] ?? '')));
-    if ($authorization === '') {
-        $token = getenv('CHARGE24_API_TOKEN');
-        if ($token === false || $token === '') {
-            return [];
-        }
-        if (!preg_match('/\\A[A-Za-z0-9._~+\\/-]+=*\\z/', $token)) {
-            throw new RuntimeException('Некорректный формат токена Charge24');
-        }
-        return ['Authorization: Bearer ' . $token];
-    }
-    if (preg_match('/[[:cntrl:]]/', $authorization)) {
-        throw new RuntimeException('Invalid Charge24 configuration');
-    }
-    return ['Authorization: ' . $authorization];
-}
-
+// Charge24 is retired. Retain an empty compatibility entry for older callers.
 function chargeStations(?callable $request = null): array
 {
-    $request ??= 'graphql';
-    $headers = charge24Headers();
-    $query = <<<'GRAPHQL'
-query PullPoint($checkpoint: PointInputCheckpoint!, $limit: Int!) {
-  pullPoint(checkpoint: $checkpoint, limit: $limit) {
-    documents { id name status isOpen lat lng deleted
-      locationGroup { id name address data { latitude longitude } }
-      data { latitude longitude address tariffPower tariffPrice }
-      connectors { connectorId status data { name percentage } }
-    }
-    checkpoint { id updatedAt }
-  }
-}
-GRAPHQL;
-    $cursor = ['id' => '0', 'updatedAt' => 0];
-    $seen = [];
-    $stations = [];
-    $deadline = microtime(true) + 32;
-    for ($page = 0; $page < 200 && microtime(true) < $deadline; $page++) {
-        $data = $request('https://charge24.app/graphql', $query, ['checkpoint' => $cursor, 'limit' => 25], $headers)['pullPoint'] ?? [];
-        $rows = $data['documents'] ?? null;
-        if (!is_array($rows)) {
-            break;
-        }
-        foreach ($rows as $row) {
-            if (($row['deleted'] ?? false) === true) {
-                unset($stations[$row['id']]);
-                continue;
-            }
-            $lat = $row['lat'] ?? $row['data']['latitude'] ?? $row['locationGroup']['data']['latitude'] ?? null;
-            $lng = $row['lng'] ?? $row['data']['longitude'] ?? $row['locationGroup']['data']['longitude'] ?? null;
-            if (!is_numeric($lat) || !is_numeric($lng) || $lat < 39 || $lat > 44 || $lng < 69 || $lng > 81) {
-                continue;
-            }
-            // Charge24 may retain Available on every port while the point is offline.
-            $active = ($row['isOpen'] ?? true) !== false
-                && strtolower(trim((string) ($row['status'] ?? ''))) !== 'off';
-            $connectors = [];
-            foreach ($row['connectors'] ?? [] as $connector) {
-                $status = $active ? ($connector['status'] ?? 'UNKNOWN') : 'Unavailable';
-                $connectors[] = [
-                    'id' => (string) ($connector['connectorId'] ?? ''),
-                    'type' => $connector['data']['name'] ?? null, 'status' => $status,
-                    'percentage' => $active ? ($connector['data']['percentage'] ?? null) : null,
-                    'available' => in_array(strtolower($status), ['available', 'free'], true),
-                ];
-            }
-            $stations[$row['id']] = stationWithConnectors([
-                'id' => 'charge24:' . $row['id'], 'operator' => 'Charge24',
-                'name' => $row['name'] ?: 'Зарядная станция',
-                'address' => $row['data']['address'] ?? $row['locationGroup']['address'] ?? '',
-                'lat' => (float) $lat, 'lng' => (float) $lng, 'active' => $active,
-                'blocked' => false, 'powerKw' => $row['data']['tariffPower'] ?? null,
-                'price' => $row['data']['tariffPrice'] ?? null,
-            ], $connectors);
-        }
-        $next = $data['checkpoint'] ?? null;
-        if (count($rows) < 25) {
-            if ($stations) {
-                return array_values($stations);
-            }
-            break;
-        }
-        if (!isset($next['id']) || (string) $next['id'] === '' || !is_numeric($next['updatedAt'] ?? null)) {
-            break;
-        }
-        $cursor = ['id' => (string) $next['id'], 'updatedAt' => (float) $next['updatedAt']];
-        $key = json_encode($cursor);
-        if (isset($seen[$key])) {
-            break;
-        }
-        $seen[$key] = true;
-    }
-    throw new RuntimeException('Получен неполный список Charge24');
+    return [];
 }
 
 function evionActivePercentages(): array
@@ -646,6 +554,7 @@ GRAPHQL;
 
 function loadStationProvider(string $network, int $ttl = 300): array
 {
+    if ($network === 'charge24') return ['stations' => [], 'source' => 'disabled', 'updatedAt' => null, 'error' => null];
     if ($network === 'redpay') {
         $token = redpay_token();
         if (!redpay_enabled() || $token === '') {
@@ -690,7 +599,7 @@ function clearStationAvailability(array $stations): array
 function readMapStationProvider(string $network): array
 {
     $empty = ['stations' => [], 'source' => 'none', 'updatedAt' => null, 'error' => null];
-    if ($network === 'redpay' && (!redpay_enabled() || redpay_token() === '')) {
+    if ($network === 'charge24' || ($network === 'redpay' && (!redpay_enabled() || redpay_token() === ''))) {
         return array_replace($empty, ['source' => 'disabled']);
     }
     $cached = (readCache(cachePath($network === 'spark' ? 'spark-v4' : $network)) ?? []) + $empty;
@@ -738,7 +647,7 @@ if (PHP_SAPI === 'cli') {
     }
     if (($argv[1] ?? '') === '--refresh-provider') {
         $network = $argv[2] ?? '';
-        if (!in_array($network, ['spark', 'charge24', 'weway', 'evion', 'tazatok', 'redpay'], true)) exit(2);
+        if (!in_array($network, ['spark', 'weway', 'evion', 'tazatok', 'redpay'], true)) exit(2);
         loadStationProvider($network);
         exit;
     }
@@ -778,8 +687,7 @@ $cacheOnlyMap = $mapView && stationSharedCacheDirectory() !== null;
 $catalogStarted = hrtime(true);
 $providerLoader = $cacheOnlyMap ? 'readMapStationProvider' : 'loadStationProvider';
 $spark = $providerLoader('spark');
-$charge = $providerLoader('charge24');
-if (!$cacheOnlyMap) $charge = stationAvailabilitySnapshot('charge24', $charge);
+$charge = ['stations' => [], 'source' => 'disabled', 'updatedAt' => null, 'error' => null];
 $weway = $providerLoader('weway');
 $evion = $providerLoader('evion');
 $tazatok = $providerLoader('tazatok');
