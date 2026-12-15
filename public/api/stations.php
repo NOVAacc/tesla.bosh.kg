@@ -36,8 +36,10 @@ function stationGraphqlResponse(string $url, int $status, string|false $body): a
     return $result['data'];
 }
 
-function sparkRows(bool $ccs2): array
+function sparkRows(bool $ccs2, ?callable $request = null): array
 {
+    $request ??= 'graphql';
+    $retried = false;
     $query = $ccs2
         ? 'query ChargingStationsList($page: Page, $connectors: ConnectorType) { ChargingStationsList(page: $page, connectors: $connectors) { count rows { id } } }'
         : 'query ChargingStationsList($page: Page) { ChargingStationsList(page: $page) { count rows { id seqNo name active address blacklisted forceBlocked coordinates { latitude longitude } evses { id connectors { id type status pending chargingFinished activeTransactionBrief { percentage } } } } } }';
@@ -49,14 +51,24 @@ function sparkRows(bool $ccs2): array
         if ($ccs2) {
             $variables['connectors'] = ['type' => ['in' => ['C_CCS2']]];
         }
-        $data = graphql('https://api.itcharge.ru/graphql/v1', $query, $variables, [
-            'tenant: spark', 'x-application-version: 2.3.3-ios',
-        ])['ChargingStationsList'] ?? [];
+        $headers = ['tenant: spark', 'x-application-version: 2.3.3-ios'];
+        try {
+            $data = $request('https://api.itcharge.ru/graphql/v1', $query, $variables, $headers)['ChargingStationsList'] ?? [];
+        } catch (RuntimeException | JsonException $error) {
+            $code = $error->getCode();
+            $transient = $error instanceof JsonException || $code === 0 || $code === 408 || ($code >= 500 && $code <= 599);
+            if ($retried || !$transient || microtime(true) + 8.5 >= $deadline) throw $error;
+            $retried = true;
+            error_log('SPARK catalog page retry: page=' . $page . ' code=' . $code);
+            usleep(400000);
+            $data = $request('https://api.itcharge.ru/graphql/v1', $query, $variables, $headers)['ChargingStationsList'] ?? [];
+        }
         if (!is_int($data['count'] ?? null) || !is_array($data['rows'] ?? null)
             || ($total !== null && $total !== $data['count'])) {
             break;
         }
         $total = $data['count'];
+        if (!$ccs2 && $total === 0) throw new RuntimeException('SPARK catalog unexpectedly empty');
         foreach ($data['rows'] as $row) {
             $rows[(string) $row['id']] = $row;
         }
@@ -762,6 +774,7 @@ function loadCached(string $key, callable $loader, ?callable $fallback = null, i
         try {
             $result = $loader() + ['source' => 'live', 'updatedAt' => gmdate(DATE_ATOM), 'error' => null];
         } catch (Throwable $error) {
+            if ($key === 'spark-v4') error_log('SPARK catalog refresh failed: ' . get_class($error) . ' code=' . (int) $error->getCode());
             $stations = $cached === null && $fallback !== null ? $fallback() : [];
             $result = $cached ?? ['stations' => $stations, 'source' => $stations ? 'snapshot' : 'none', 'updatedAt' => null];
             $result['error'] = $error instanceof RedPayException ? $error->getMessage() : 'Данные временно недоступны';
@@ -852,6 +865,7 @@ GRAPHQL;
 
 // The worker runs every minute; leave room for request latency between ticks.
 const EVION_CACHE_TTL = 45;
+const SPARK_CACHE_TTL = 105;
 
 function loadStationProvider(string $network, int $ttl = 300): array
 {
@@ -865,6 +879,7 @@ function loadStationProvider(string $network, int $ttl = 300): array
         return loadCached('redpay', static fn (): array => redpay_stations($token), null, REDPAY_MIN_INTERVAL);
     }
     if ($network === 'spark') {
+        $ttl = min($ttl, SPARK_CACHE_TTL);
         return loadCached('spark-v4', static function (): array {
             $rows = sparkRows(false);
             try {
