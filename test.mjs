@@ -195,6 +195,11 @@ test('EVION production backend matches charging sessions without exposing person
  assert.match(php,/function evionActivePercentages\(array \$rows\)/);
  assert.match(php,/evionMatchPercentages\(\$rows, \$sessions, \$confirmation\)/);
  assert.match(php,/function evionVerifiedDualGroups\(/);
+ assert.match(php,/const EVION_CACHE_TTL = 45;/);
+ assert.match(php,/if \(\$network === 'evion'\) \$ttl = min\(\$ttl, EVION_CACHE_TTL\);/);
+ const html=fs.readFileSync('public/index.html','utf8');
+ assert.match(html,/mapRefreshTick%2===0\|\|selectedStation\?\.operator==='EVION'/);
+ assert.match(html,/fetchData\('\/api\/stations\?view=map',\{signal,cache:'no-store'\}\)/);
  assert.match(php,/electrifly.ru\/api\/transaction\/active\/list/);
  assert.match(php,/\$activePercentages/);
  assert.doesNotMatch(php,/'owner' => |'account' => /);
