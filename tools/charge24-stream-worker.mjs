@@ -4,6 +4,8 @@ import { mkdir, writeFile, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 const env=process.env;
 const query=`subscription onStream($headers: PointInputHeaders) {
  streamPoint(headers:$headers) {
@@ -42,11 +44,27 @@ async function run(){
  const dir=join(homedir(),'.tesla-station-cache');
  await mkdir(dir,{recursive:true,mode:0o700});
  const file=join(dir,'charge24-stream.json');
+ let retries=0;
+ while(true){
+ const result=await connect(url,authorization,values,file);
+ if(result.fatal)throw Error('Subscription ended or access rejected');
+ if(result.received)retries=0;
+ if(++retries>5)throw Error('Reconnect limit reached');
+ await delay(Math.min(60000,2000*2**(retries-1)));
+ }
+}
+function connect(url,authorization,values,file){
+ return new Promise(resolve=>{
  const id=randomUUID();
  const socket=new WebSocket(url,'graphql-transport-ws');
- let acknowledged=false,failed=false,queue=Promise.resolve();
- const stop=()=>{failed=true;clearTimeout(timeout);process.exitCode=1;socket.close();};
- const timeout=setTimeout(stop,15000);
+ let acknowledged=false,failed=false,received=false,settled=false,queue=Promise.resolve();
+ const finish=fatal=>{
+  if(settled)return;
+  settled=true;failed=true;clearTimeout(timeout);
+  try{socket.close();}catch{}
+  queue.finally(()=>resolve({fatal,received}));
+ };
+ const timeout=setTimeout(()=>finish(false),15000);
  async function persist(records){
   const tmp=file+'.'+randomUUID()+'.tmp';
   try{await writeFile(tmp,JSON.stringify({version:1,records}),{mode:0o600,flag:'wx'});await rename(tmp,file);}
@@ -64,13 +82,14 @@ async function run(){
     return;
    }
    if(frame.id!==id)return;
-   if(frame.type==='next'){await persist(ingest(frame));return;}
+   if(frame.type==='next'){await persist(ingest(frame));received=true;return;}
    if(frame.type==='error'||frame.type==='complete')throw Error('Subscription rejected or ended');
-  }).catch(()=>{console.error('Charge24 stream stopped; verify approved access');stop();});
+  }).catch(()=>{console.error('Charge24 stream stopped; verify approved access');finish(true);});
  });
- socket.addEventListener('error',()=>{console.error('Charge24 stream connection failed');stop();});
- socket.addEventListener('close',()=>{clearTimeout(timeout);process.exitCode=1;});
+ socket.addEventListener('error',()=>{console.error('Charge24 stream transport error');});
+ socket.addEventListener('close',event=>finish(![1006,1011,1012,1013].includes(event.code)));
+ });
 }
-if(process.argv[1]&&import.meta.url===new URL('file:'+process.argv[1]).href){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  run().catch(()=>{console.error('Charge24 stream configuration or connection failed');process.exitCode=1;});
 }
