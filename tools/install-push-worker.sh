@@ -30,7 +30,8 @@ if ! LC_ALL=C crontab -l >"$old_cron" 2>"$cron_error"; then
     exit 1
   fi
 fi
-awk '!/# tesla-bosh-push-worker$/' "$old_cron" >"$new_cron"
+# Remove managed jobs and any standalone Charge24 Python worker schedule.
+awk '!/# tesla-bosh-push-worker$/ && !($0 !~ /^[[:space:]]*#/ && $0 ~ /charge24-worker[.]py([[:space:]]|$)/)' "$old_cron" >"$new_cron"
 printf '* * * * * %s %s/current/dispatch-push.php >> %s/dispatch.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 printf '* * * * * %s %s/current/dispatch-smart-search.php >> %s/dispatch.log 2>&1 %s\n' \
@@ -40,7 +41,7 @@ printf '* * * * * %s %s/current/dispatch-finik-webhooks.php >> %s/finik-webhooks
 printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-analytics.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 # Availability history collection is paused; live connector alerts stay scheduled.
-for network in spark charge24 weway evion tazatok redpay; do
+for network in spark weway evion tazatok redpay; do
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
     "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
   printf '* * * * * %s %s/current/stations.php --refresh-provider %s >> %s/stations.log 2>&1 %s\n' \
@@ -54,6 +55,15 @@ if ! cmp -s "$old_cron" "$new_cron"; then
   crontab "$new_cron"
 fi
 installed_cron="$(crontab -l)"
+# Stop only this hosting account's dedicated retired Python worker, if present.
+if command -v pkill >/dev/null; then
+  pkill -TERM -u "$(id -u)" -f '(^|[[:space:]/])charge24-worker[.]py([[:space:]]|$)' || { rc=$?; [[ "$rc" == 1 ]] || exit "$rc"; }
+fi
+if grep -Eq '^[[:space:]]*[^#[:space:]].*(charge24-worker[.]py|(--refresh-provider|dispatch-connector-alerts[.]php)[[:space:]]+charge24)([[:space:]]|$)' <<<"$installed_cron"; then
+  echo 'Retired Charge24 job still scheduled.' >&2
+  exit 1
+fi
+echo 'Charge24 worker cron removed.'
 if grep -Eq '^[[:space:]]*[^#[:space:]].*collect-station-availability[.]php' <<<"$installed_cron"; then
   echo 'Availability history collector is still scheduled.' >&2
   exit 1

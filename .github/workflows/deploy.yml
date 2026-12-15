@@ -59,6 +59,7 @@ jobs:
           php -l public/root-ios-analytics.php
           php -l tools/collect-station-availability.php
           php tests/station-availability-test.php
+          php tests/charge24-auth-test.php
           php tests/redpay-test.php
           php -l tools/sync-ios-downloads.php
           php tests/ios-downloads-test.php
@@ -197,9 +198,9 @@ jobs:
             cmp "public/$asset" "$published"
           done
           curl --fail --silent --show-error --retry 2 --max-time 90 https://tesla.bosh.kg/api/stations |
-            jq -e '(.stations | length) > 0 and (.meta.spark != null) and (.meta.charge24 != null)' > /dev/null
+            jq -e '(.stations | length) > 0 and (.meta.spark != null) and (.meta.charge24.source == "disabled") and ([.stations[] | select(.operator == "Charge24" or (.id | startswith("charge24:")))] | length) == 0' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 90 'https://tesla.bosh.kg/api/stations?view=map' |
-            jq -e '(.sites | length) > 0 and (.stations | length) > 0 and ([.stations[] | select(.operator == "SPARK KG")] | length) == 0 and (.meta | keys) == ["charge24", "evion", "redpay", "spark", "tazatok", "weway"]' > /dev/null
+            jq -e '(.sites | length) > 0 and (.stations | length) > 0 and ([.stations[] | select(.operator == "SPARK KG")] | length) == 0 and (.meta | keys) == ["charge24", "evion", "redpay", "spark", "tazatok", "weway"] and (.meta.charge24.source == "disabled") and ([.stations[] | select(.operator == "Charge24" or (.id | startswith("charge24:")))] | length) == 0' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/account.php?action=vehicle_catalog' |
             jq -e 'any(.makes[]; .name == "Tesla" and any(.models[]; .name == "Model 3")) and any(.makes[]; .name == "BYD" and any(.models[]; .name == "Song Plus DM-i"))' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/account.php?action=smart_search' |

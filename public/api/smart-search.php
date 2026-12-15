@@ -14,7 +14,7 @@ function smart_settings(PDO $db): array
 
 function smart_catalog(): array
 {
-    $labels = ['spark'=>'SPARK', 'charge24'=>'Charge24', 'weway'=>'Weway', 'evion'=>'Evion', 'tazatok'=>'TazaTok', 'redpay'=>'RedPay'];
+    $labels = ['spark'=>'SPARK', 'weway'=>'Weway', 'evion'=>'Evion', 'tazatok'=>'TazaTok', 'redpay'=>'RedPay'];
     $operators = [];
     $types = ['GB/T (DC)', 'GB/T (AC)', 'CCS2', 'NACS', 'Type 2', 'CHAdeMO', 'GB/T', 'Type 1'];
     foreach (EV_ALERT_CACHE_KEYS as $network=>$key) {
@@ -51,6 +51,7 @@ function smart_candidates(array $networks, int $maxAge): array
 
 function smart_snapshot_candidates(string $network, ?array $snapshot, int $maxAge, int $now): array
 {
+    if (!isset(EV_ALERT_CACHE_KEYS[$network])) return [];
     $candidates = [];
     if ($network === 'redpay') {
         if (!redpay_enabled() || redpay_token() === '') return [];

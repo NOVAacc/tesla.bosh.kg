@@ -1,6 +1,5 @@
 const operators = [
   ['spark', 'SPARK KG'],
-  ['charge24', 'Charge24'],
   ['weway', 'WeWay'],
   ['evion', 'EVION'],
   ['tazatok', 'TazaTok'],

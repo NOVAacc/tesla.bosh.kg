@@ -30,11 +30,13 @@ expect(count($candidates) === 3,'Only fresh, available, healthy connectors may b
 expect(!smart_snapshot_candidates('spark',$live,90,$now+91),'Expired observations must be ignored');
 expect(!smart_snapshot_candidates('spark',['error'=>'offline']+$live,90,$now),'Provider outages must be ignored');
 expect(!smart_snapshot_candidates('spark',['source'=>'snapshot']+$live,90,$now),'Snapshots must be ignored');
-$candidates = array_merge($candidates,smart_snapshot_candidates('charge24',
-    ['stations'=>[$station('charge24:closer',42.8008,['type'=>'CCS2','status'=>'FREE']+$free)]]+$live,90,$now));
-$criteria = ['types'=>['GB/T (DC)','CCS2'],'operators'=>['spark','charge24'],'radius'=>3];
+expect(!smart_snapshot_candidates('charge24',
+    ['stations'=>[$station('charge24:retired',42.8007,['type'=>'CCS2','status'=>'FREE']+$free)]]+$live,90,$now), 'Retired Charge24 cannot match even with fresh cache');
+$candidates = array_merge($candidates,smart_snapshot_candidates('weway',
+    ['stations'=>[$station('weway:closer',42.8008,['type'=>'CCS2','status'=>'FREE']+$free)]]+$live,90,$now));
+$criteria = ['types'=>['GB/T (DC)','CCS2'],'operators'=>['spark','weway'],'radius'=>3];
 $match = smart_find($candidates,$criteria,$origin,74.6);
-expect($match['station']['id'] === 'charge24:closer','Closest eligible station wins across multiple operators and types');
+expect($match['station']['id'] === 'weway:closer','Closest eligible station wins across multiple operators and types');
 $criteria['operators'] = ['spark'];
 $match = smart_find($candidates,$criteria,$origin,74.6);
 expect($match['station']['id'] === 'spark:site:spark:closest' && $match['type'] === 'GB/T (DC)','Match grouped SPARK sites and their exact connector');
@@ -51,8 +53,8 @@ foreach (SMART_RADII as $radius) {
 }
 expect(!smart_find($candidates,$criteria,null,null,'spark:site:spark:closest'),'A reopened result must still have a selected connector free');
 expect(smart_find($candidates,$criteria,null,null,'spark:site:spark:farther') !== null,'Revalidate a result without requiring GPS again');
-$radar = ['operators'=>['spark','charge24'],'types'=>['CCS2'],'radarStations'=>['spark:site:spark:farther']];
+$radar = ['operators'=>['spark','weway'],'types'=>['CCS2'],'radarStations'=>['spark:site:spark:farther']];
 expect(smart_find($candidates,$radar,null,null)['station']['id'] === 'spark:site:spark:farther',
     'Radar only matches selected stations and does not require geolocation');
-expect(!smart_find($candidates,$radar,null,null,'charge24:closer'), 'Radar cannot reopen an unselected station');
+expect(!smart_find($candidates,$radar,null,null,'weway:closer'), 'Radar cannot reopen an unselected station');
 echo "Smart search matching checks passed\n";

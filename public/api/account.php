@@ -65,7 +65,7 @@ try {
     if ($action === 'station_favorites') {
       $user = ev_user();
       if (!$user) ev_response(200,['signedIn'=>false]);
-      $query = ev_db()->prepare('SELECT station_id FROM user_station_favorites WHERE user_id=?');
+      $query = ev_db()->prepare('SELECT station_id FROM user_station_favorites WHERE user_id=? AND station_id NOT LIKE \'charge24:%\'');
       $query->execute([$user['id']]);
       ev_response(200,['signedIn'=>true,'csrf'=>$_SESSION['csrf'],'stations'=>$query->fetchAll(PDO::FETCH_COLUMN)]);
     }

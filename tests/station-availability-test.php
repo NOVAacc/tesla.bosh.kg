@@ -32,8 +32,10 @@ $s['stations'] = [
     array_replace($remote,['id'=>'spark:other','address'=>'same site','lat'=>42.85]),
 ];
 check(ev_availability_sample($s,$t), []);
-foreach (['charge24','weway','evion','tazatok'] as $network) {
-    $status = $network === 'charge24' ? 'free' : 'AVAILABLE';
+$s['stations'] = [array_replace($remote, ['id'=>'charge24:12','connectors'=>[$port('CCS2','FREE',true)]])];
+check(ev_availability_sample($s,$t,'charge24'), []);
+foreach (['weway','evion','tazatok'] as $network) {
+    $status = 'AVAILABLE';
     $s['stations'] = [array_replace($remote, ['id'=>"$network:12", 'connectors'=>[$port('CCS2',$status,true)]])];
     check(ev_availability_sample($s,$t,$network), [[$t-600,"$network:12",'CCS2',4,4]]);
     check(ev_availability_sample($s,$t), []);
