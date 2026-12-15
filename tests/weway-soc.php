@@ -1,5 +1,6 @@
 <?php
-require __DIR__ . '/../public/api/weway-soc.php';
+define('EV_STATIONS_LIBRARY', true);
+require __DIR__ . '/../public/api/stations.php';
 $stations = ['Z' => null, 'A' => null];
 $rows = [
     ['online' => true, 1 => 'Charging', 2 => 'Charging', '1_percentage' => '75', '2_percentage' => '0'],

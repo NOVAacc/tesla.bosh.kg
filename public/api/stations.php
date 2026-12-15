@@ -254,7 +254,100 @@ function evionStations(): array
     return $stations;
 }
 
-require_once __DIR__ . '/weway-soc.php';
+const WEWAY_TOKEN_PATH = '/home/g143326/.weway-api-token';
+
+function wewayToken(): string
+{
+    $env = getenv('WEWAY_API_TOKEN');
+    return trim($env !== false ? $env : (string) @file_get_contents(WEWAY_TOKEN_PATH));
+}
+
+
+// WeWay returns a full array in repeated identities= query order.
+function wewayEvent(array $event, array &$snapshots): void
+{
+    if (count($event) !== count($snapshots)) return;
+    $next = [];
+    foreach (array_keys($snapshots) as $index => $identity) {
+        $row = $event[$index] ?? null;
+        if (!is_array($row) || !is_bool($row['online'] ?? null)
+            || ($row['identity'] ?? $identity) !== $identity) return;
+        $next[$identity] = $row;
+    }
+    $snapshots = $next;
+}
+
+function wewayPercentage(array $data, $id, string $status, bool $active): ?float
+{
+    if (!$active || $status !== 'CHARGING' || !is_numeric($id)
+        || !in_array($data['online'] ?? true, [true, 1, '1', 'true'], true)
+        || !in_array($data[$id] ?? null, ['Charging', 'CHARGING'], true)) return null;
+    $value = $data[$id . '_percentage'] ?? null;
+    return is_numeric($value) && $value >= 0 && $value <= 100 ? (float) $value : null;
+}
+
+function wewaySnapshots(array $rows): array
+{
+    $token = wewayToken();
+    if ($token === '' || preg_match('/[\r\n]/', $token)) return [];
+    $snapshots = [];
+    foreach ($rows as $row) {
+        if (!empty($row['identity']) && !empty($row['online'])) $snapshots[$row['identity']] = null;
+    }
+    if (!$snapshots) return [];
+    $query = implode('&', array_map(static fn ($id) => 'identities=' . rawurlencode((string) $id), array_keys($snapshots)));
+    $curl = curl_init('https://users.weway.tech/api/v1/stations/connector-statuses/?' . $query);
+    $buffer = '';
+    curl_setopt_array($curl, [
+        CURLOPT_HTTPHEADER => ['Accept: text/event-stream', 'Authorization: Bearer ' . $token],
+        CURLOPT_CONNECTTIMEOUT_MS => 1200,
+        CURLOPT_TIMEOUT_MS => 3000,
+        CURLOPT_WRITEFUNCTION => static function ($handle, $chunk) use (&$buffer) {
+            if (strlen($buffer) + strlen($chunk) > 524288) return 0;
+            $buffer .= $chunk;
+            return strlen($chunk);
+        },
+    ]);
+    $complete = curl_exec($curl);
+    $code = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    curl_close($curl);
+    if ($code !== 200) return [];
+    return wewayParseStream($buffer, $snapshots, (bool) $complete);
+}
+
+function wewayParseStream(string $buffer, array $snapshots, bool $complete = false): array
+{
+    if ($complete && is_array($json = json_decode($buffer, true))) {
+        wewayEvent($json, $snapshots);
+    } else {
+        $frames = explode("\n\n", str_replace("\r\n", "\n", $buffer));
+        array_pop($frames); // A timeout can split the last event.
+        foreach ($frames as $frame) {
+            preg_match_all('/^data: *(.*)$/m', $frame, $parts);
+            $json = json_decode(implode("\n", $parts[1]), true);
+            if (is_array($json)) wewayEvent($json, $snapshots);
+        }
+    }
+    return $snapshots;
+}
+
+// Compare two permutations before enabling a new server configuration.
+// Neither the token nor station/session details are printed.
+function wewayOrderCheck(array $first, array $second): bool
+{
+    if (count($first) < 2 || array_keys($first) !== array_reverse(array_keys($second))) return false;
+    $signatures = [];
+    foreach ($first as $id => $row) {
+        if (!is_array($row) || !is_array($second[$id] ?? null)) return false;
+        $a = array_filter($row, 'is_int', ARRAY_FILTER_USE_KEY);
+        $b = array_filter($second[$id], 'is_int', ARRAY_FILTER_USE_KEY);
+        ksort($a);
+        ksort($b);
+        if (!$a || $a !== $b) return false;
+        $signatures[] = $a;
+    }
+    return $signatures !== array_reverse($signatures);
+}
 
 function wewayCatalog(): array
 {
@@ -661,8 +754,14 @@ if (PHP_SAPI === 'cli') {
             exit(1);
         }
     }
-    if (($argv[1] ?? '') === '--check-weway') {
-        if (trim((string) getenv('WEWAY_API_TOKEN')) === '') {
+    if (in_array($argv[1] ?? '', ['--check-weway', '--enable-weway'], true)) {
+        $enable = $argv[1] === '--enable-weway';
+        if ($enable) {
+            $input = trim((string) fgets(STDIN));
+            $input = preg_replace('/^Bearer\s+/i', '', $input);
+            if (!$input || preg_match('/\s/', $input) || !putenv('WEWAY_API_TOKEN=' . $input)) exit(2);
+        }
+        if (wewayToken() === '') {
             fwrite(STDERR, "WEWAY_API_TOKEN missing\n");
             exit(2);
         }
@@ -680,7 +779,20 @@ if (PHP_SAPI === 'cli') {
             }
         }
         echo "WeWay order OK. Connectors with SOC: $count\n";
-        exit($count ? 0 : 1);
+        if (!$count) exit(1);
+        if ($enable) {
+            umask(0077);
+            $tmp = tempnam(dirname(WEWAY_TOKEN_PATH), '.weway-');
+            if (!$tmp || dirname($tmp) !== dirname(WEWAY_TOKEN_PATH)
+                || file_put_contents($tmp, $input) !== strlen($input)
+                || !rename($tmp, WEWAY_TOKEN_PATH)) {
+                if ($tmp) @unlink($tmp);
+                fwrite(STDERR, "Cannot save WeWay token\n");
+                exit(1);
+            }
+            echo "WeWay enabled\n";
+        }
+        exit(0);
     }
     if (($argv[1] ?? '') === '--refresh-provider') {
         $network = $argv[2] ?? '';
