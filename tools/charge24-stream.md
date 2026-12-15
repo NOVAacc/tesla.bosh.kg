@@ -20,8 +20,9 @@ Also set CHARGE24_STREAM_ENABLED=1 in the PHP runtime. The existing shared
 cache directory must be available to both processes. The worker writes
 charge24-stream.json atomically under ~/.tesla-station-cache with mode 0600.
 Do not place it under the web root. Do not run multiple workers against this
-file. The worker stops on a subscription error or disconnect; investigate
-before restarting. It does not obtain or renew browser credentials.
+file. The worker retries transient transport failures with bounded exponential
+backoff (up to five consecutive retries). It stops on subscription rejection,
+normal completion or other non-transient close codes; investigate before restarting. It does not obtain or renew browser credentials.
 
 The existing HTTP catalog remains the base. Fresh stream documents supplement
 it, and no partial batch replaces the catalog. Data expires after six minutes.
@@ -29,3 +30,7 @@ Provider-level HTTP health metadata is preserved, with separate partial-stream
 metadata. No notifications or UI-wide live status are enabled solely by this
 stream. Validate map display, coverage, access, and freshness on staging before
 deploying. Shared-host support for a long-running Node process must be verified.
+
+Offline regression tests:
+`node --test tools/charge24-stream-worker.test.mjs`
+`php tools/test-charge24-stream.php`
