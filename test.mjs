@@ -318,19 +318,29 @@ test('Operator app links use official storefront IDs and Android launcher',async
  const cases=[['SPARK KG','1616519803','kg.spark.main'],['WeWay','6502956216','tech.weway.app.kg'],['EVION','6477153670','kg.evion.app'],['TazaTok','6769729889','com.aits.tazatok'],['RedPay','1645905176','kg.redpay']];
  function setup(os,opened){
   const nav=[],launch=[];
-  const native=os!=='web';
+  const native=os!=='web'&&os!=='safari';
   const location={href:'https://tesla.bosh.kg/',origin:'https://tesla.bosh.kg',assign:url=>nav.push(url)};
-  const window={Capacitor:{isNativePlatform:()=>native,getPlatform:()=>os,isPluginAvailable:name=>name==='BoshOperatorLauncher',Plugins:{BoshOperatorLauncher:{open:async ({packageName})=>{launch.push(packageName);return {opened};}}}}};
+  const window={Capacitor:{isNativePlatform:()=>native,getPlatform:()=>os,isPluginAvailable:name=>['BoshOperatorLauncher','BoshIOSOperatorLauncher'].includes(name),Plugins:{BoshOperatorLauncher:{open:async ({packageName})=>{launch.push(packageName);return {opened};}},BoshIOSOperatorLauncher:{open:async ({scheme})=>{launch.push(scheme);return {opened};}}}}};
   const document={documentElement:{classList:{add(){}}},addEventListener(){}};
-  vm.runInNewContext(src,{window,document,location,navigator:{},URL,console});
+  vm.runInNewContext(src,{window,document,location,navigator:os==='safari'?{userAgent:'iPhone'}:{},URL,console});
   return {api:window.TeslaMapPlatform,nav,launch};
  }
  for(const [name,id,pkg] of cases){
-  for(const os of ['web','ios']){
-   const {api,nav}=setup(os,true);
-   assert.equal(api.operatorApp(name).href,'https://apps.apple.com/kg/app/id'+id);
+  for(const os of ['web','ios','safari']){
+   const {api,nav,launch}=setup(os,true);
+   const direct=name==='SPARK KG'&&os!=='web';
+   const store='https://apps.apple.com/kg/app/id'+id;
+   assert.equal(api.operatorApp(name).href,direct?'spark://':store);
    await api.openOperatorApp(name);
-   assert.deepEqual(nav,['https://apps.apple.com/kg/app/id'+id]);
+   if(direct&&os==='ios'){assert.deepEqual(launch,['spark://']);assert.deepEqual(nav,[]);}
+   else assert.deepEqual(nav,[direct?'spark://':store]);
+  }
+  if(name==='SPARK KG'){
+   const missing=setup('ios',false);
+   await missing.api.openOperatorApp(name);
+   assert.deepEqual(missing.launch,['spark://']);
+   assert.deepEqual(missing.nav,['https://apps.apple.com/kg/app/id'+id]);
+   assert.equal(setup('safari',false).api.operatorApp(name).showStoreLink,true);
   }
   const installed=setup('android',true);
   assert.equal(installed.api.operatorApp(name).href,'https://play.google.com/store/apps/details?id='+pkg);
