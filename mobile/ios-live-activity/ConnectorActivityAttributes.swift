@@ -14,7 +14,8 @@ struct ConnectorActivityAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         let startedAt: Double
         let expiresAt: Double
-        let outcome: String\n        var activeIDs: [String]? = nil
+        let outcome: String
+        var activeIDs: [String]? = nil
 
         var start: Date { Date(timeIntervalSince1970: startedAt) }
         var end: Date { Date(timeIntervalSince1970: expiresAt) }
