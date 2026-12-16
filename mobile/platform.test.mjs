@@ -94,7 +94,7 @@ test('iOS opens information links from menus and documents in the app', () => {
   ]) {
     let prevented = false;
     ios.listeners.click({
-      target: { closest: () => ({ getAttribute: () => href }) },
+      target: { closest: () => ({ hasAttribute: () => false, getAttribute: () => href }) },
       preventDefault: () => { prevented = true; }
     });
     assert.equal(prevented, true);
