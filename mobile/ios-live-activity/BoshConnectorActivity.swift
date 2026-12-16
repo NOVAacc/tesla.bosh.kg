@@ -46,31 +46,46 @@ final class BoshConnectorActivityPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func sync(_ call: CAPPluginCall) {
         guard #available(iOS 16.2, *) else { call.resolve(); return }
         Task { @MainActor in
-            let requestID = call.getString("id")
+            let now = Date().timeIntervalSince1970
+            let entries = (call.getArray("waits", JSObject.self) ?? []).prefix(10)
+            let waits = entries.compactMap { row -> ConnectorActivityAttributes.Wait? in
+                guard let id = row["id"] as? String, let name = row["station"] as? String,
+                      let type = row["type"] as? String, let end = row["expiresAt"] as? NSNumber,
+                      end.doubleValue > now else { return nil }
+                return .init(id: id, station: String(name.prefix(30)), connector: String(type.prefix(12)),
+                             expiresAt: end.doubleValue)
+            }
+            let ids = waits.map { $0.id }
+            let requestID = ids.joined(separator: ",")
             let activities = Activity<ConnectorActivityAttributes>.activities
-            for activity in activities where activity.attributes.requestID != requestID {
+            let existing = activities.first { item in
+                item.attributes.requestID == requestID && item.attributes.waits != nil &&
+                item.attributes.stationID == call.getString("stationId") &&
+                item.attributes.waits?.map({ $0.station }) == waits.map({ $0.station })
+            }
+            for activity in activities where activity.id != existing?.id {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
-            guard let requestID, let stationID = call.getString("stationId"),
-                  let station = call.getString("station"), let connector = call.getString("type"),
-                  let deadline = call.getDouble("expiresAt"), deadline > Date().timeIntervalSince1970,
+            guard let first = waits.first, let stationID = call.getString("stationId"),
                   ActivityAuthorizationInfo().areActivitiesEnabled else {
+                tokenTask?.cancel()
+                tokenActivityID = nil
                 call.resolve()
                 return
             }
 
             do {
                 let activity: Activity<ConnectorActivityAttributes>
-                if let existing = activities.first(where: { $0.attributes.requestID == requestID }) {
+                if let existing {
                     activity = existing
                 } else {
                     let state = ConnectorActivityAttributes.ContentState(
-                        startedAt: Date().timeIntervalSince1970, expiresAt: deadline, outcome: "waiting"
+                        startedAt: now, expiresAt: first.expiresAt, outcome: "waiting"
                     )
                     activity = try Activity.request(
-                        attributes: ConnectorActivityAttributes(requestID: requestID, stationID: stationID,
-                                                                station: station, connector: connector),
-                        content: ActivityContent(state: state, staleDate: state.end),
+                        attributes: ConnectorActivityAttributes(waits: waits, requestID: requestID, stationID: stationID,
+                                                                station: first.station, connector: first.connector),
+                        content: ActivityContent(state: state, staleDate: waits.last.map { Date(timeIntervalSince1970: $0.expiresAt) }),
                         pushType: .token
                     )
                 }
@@ -96,7 +111,9 @@ final class BoshConnectorActivityPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func emitToken(_ data: Data, requestID: String) {
         let token = data.map { String(format: "%02x", $0) }.joined()
-        notifyListeners("pushToken", data: ["id": requestID, "token": token], retainUntilConsumed: true)
+        let ids = requestID.split(separator: ",").map(String.init)
+        guard let first = ids.first else { return }
+        notifyListeners("pushToken", data: ["id": first, "ids": ids, "token": token], retainUntilConsumed: true)
     }
 }
 // END BOSH CONNECTOR ACTIVITY
