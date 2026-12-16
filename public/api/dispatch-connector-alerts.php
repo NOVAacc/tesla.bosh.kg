@@ -60,13 +60,33 @@ function ev_dispatch_connector_activities(PDO $db, string $network): void
             'content-state'=>['startedAt'=>(int) $activity['started_at'], 'expiresAt'=>(int) $activity['expires_at'],
                 'outcome'=>$outcome],
         ]], JSON_THROW_ON_ERROR);
+        $remaining = [];
+        if (!empty($activity['group_ids'])) {
+            $pending = $db->prepare('SELECT id, expires_at FROM connector_alerts
+                WHERE user_id=? AND expires_at>? AND FIND_IN_SET(id, ?) ORDER BY expires_at, id');
+            $pending->execute([$activity['user_id'], $now, $activity['group_ids']]);
+            $remaining = $pending->fetchAll(PDO::FETCH_ASSOC);
+            $ids = array_map('strval', array_column($remaining, 'id'));
+            $deadline = (int) ($remaining[0]['expires_at'] ?? $now);
+            $aps = ['timestamp'=>$now, 'event'=>$remaining ? 'update' : 'end',
+                'content-state'=>['startedAt'=>(int) $activity['started_at'], 'expiresAt'=>$deadline,
+                    'outcome'=>$remaining ? 'waiting' : $outcome, 'activeIDs'=>$ids]];
+            if ($remaining) $aps['stale-date'] = (int) end($remaining)['expires_at'];
+            else $aps['dismissal-date'] = $now;
+            $payload = json_encode(['aps'=>$aps], JSON_THROW_ON_ERROR);
+        }
         $failure = null;
-        if (ev_send_apns_payload($config, $activity['token'], $payload, [
+        $sent = ev_send_apns_payload($config, $activity['token'], $payload, [
             'content-type: application/json', 'apns-topic: kg.bosh.tesla.push-type.liveactivity',
             'apns-push-type: liveactivity', 'apns-priority: 10', 'apns-expiration: '.($now + 120),
-        ], $failure) || preg_match('/ (Unregistered|BadDeviceToken)$/', $failure ?? '')) {
-            $db->prepare('DELETE FROM connector_live_activities WHERE token=? AND end_at=?')
-                ->execute([$activity['token'], $activity['end_at']]);
+        ], $failure);
+        if ($sent && $remaining) {
+            $db->prepare("UPDATE connector_live_activities SET group_ids=?, alert_id=?, expires_at=?, end_at=?,
+                outcome='expired', revision=revision+1 WHERE token=? AND revision=?")
+                ->execute([implode(',', $ids), $ids[0], $deadline, $deadline, $activity['token'], $activity['revision']]);
+        } elseif ($sent || preg_match('/ (Unregistered|BadDeviceToken)$/', $failure ?? '')) {
+            $db->prepare('DELETE FROM connector_live_activities WHERE token=? AND end_at=? AND revision=?')
+                ->execute([$activity['token'], $activity['end_at'], $activity['revision']]);
         }
     }
 }

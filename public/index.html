@@ -1033,10 +1033,12 @@ function syncConnectorActivity(data){
  syncActiveWaits(data);
  if(!connectorActivity)return;
  connectorActivityCsrf=data.csrf;
- const active=data.active?.[0];
- const station=active&&stations.find(site=>site.id===active.stationId);
- const payload=active?{...active,station:station?.name||station?.address||'Зарядная станция',
-  expiresAt:Math.floor(Date.now()/1000)+active.expiresAt-data.serverTime}:{};
+ const waits=activeWaits.slice(0,10).map(a=>{
+  const site=activeWaitsStation(a.stationId);
+  return {id:a.id,stationId:a.stationId,station:site?.name||site?.address||a.stationId,
+   type:a.type,expiresAt:Math.floor(a.deadline/1000)};
+ });
+ const payload={...waits[0],waits};
  connectorActivityQueue=connectorActivityQueue.then(()=>connectorActivity.sync(payload)).catch(console.warn);
 }
 async function refreshConnectorActivity(){
@@ -1055,12 +1057,12 @@ if(connectorActivity){
  void registerConnectorActivityTokens().catch(console.warn);
 }
 async function registerConnectorActivityTokens(){
- await connectorActivity.addListener('pushToken',async ({id,token})=>{
+ await connectorActivity.addListener('pushToken',async ({id,token,ids})=>{
   if(!connectorActivityCsrf)return;
   try{
    const response=await platform.fetchData(connectorAlertUrl,{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({csrf:connectorActivityCsrf,alertId:id,activityToken:token})
+    body:JSON.stringify({csrf:connectorActivityCsrf,alertId:id,activityToken:token,alertIds:ids})
    });
    if(response.status===409)await refreshConnectorActivity();
   }catch(error){console.warn(error);}

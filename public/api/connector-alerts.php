@@ -103,6 +103,12 @@ function ev_register_connector_activity(PDO $db, int $userId, array $input): nev
         !is_string($id) || !preg_match('/\A[0-9]{1,20}\z/', $id)) {
         ev_response(400, ['error'=>'Некорректные данные таймера.']);
     }
+    $ids = $input['alertIds'] ?? [$id];
+    if (!is_array($ids) || count($ids) > 10 || ($ids[0] ?? null) !== $id ||
+        array_filter($ids, static fn($v) => !is_string($v) || !preg_match('/^[0-9]{1,20}$/D', $v)) ||
+        count(array_unique($ids)) !== count($ids)) {
+        ev_response(400, ['error'=>'Некорректный список ожиданий.']);
+    }
     $db->beginTransaction();
     try {
         $db->prepare('SELECT id FROM users WHERE id=? FOR UPDATE')->execute([$userId]);
@@ -110,11 +116,16 @@ function ev_register_connector_activity(PDO $db, int $userId, array $input): nev
             WHERE id=? AND user_id=? AND expires_at>? FOR UPDATE');
         $query->execute([$id, $userId, time()]);
         $alert = $query->fetch(PDO::FETCH_ASSOC);
+        if ($alert && count($ids) > 1) {
+            $check = $db->prepare('SELECT id FROM connector_alerts WHERE user_id=? AND expires_at>? AND FIND_IN_SET(id, ?) FOR UPDATE');
+            $check->execute([$userId, time(), implode(',', $ids)]);
+            if (count($check->fetchAll(PDO::FETCH_COLUMN)) !== count($ids)) $alert = false;
+        }
         if ($alert) {
             $db->prepare('INSERT INTO connector_live_activities
-                (token,alert_id,user_id,network,started_at,expires_at,end_at) VALUES (?,?,?,?,?,?,?)
+                (token,alert_id,user_id,network,started_at,expires_at,end_at,group_ids) VALUES (?,?,?,?,?,?,?,?)
                 ON DUPLICATE KEY UPDATE token=token')
-                ->execute([$token, $id, $userId, $alert['network'], $alert['created_at'], $alert['expires_at'], $alert['expires_at']]);
+                ->execute([$token, $id, $userId, $alert['network'], $alert['created_at'], $alert['expires_at'], $alert['expires_at'], count($ids) > 1 ? implode(',', $ids) : null]);
         }
         $db->commit();
     } catch (Throwable $error) {
@@ -126,8 +137,8 @@ function ev_register_connector_activity(PDO $db, int $userId, array $input): nev
 
 function ev_finish_connector_activity(PDO $db, string $id, string $outcome): void
 {
-    $db->prepare('UPDATE connector_live_activities SET outcome=?, end_at=? WHERE alert_id=? AND outcome=\'expired\'')
-        ->execute([$outcome, time(), $id]);
+    $db->prepare('UPDATE connector_live_activities SET outcome=?, end_at=?, revision=revision+1 WHERE (alert_id=? OR FIND_IN_SET(?,group_ids)) AND (group_ids IS NOT NULL OR outcome=\'expired\')')
+        ->execute([$outcome, time(), $id, $id]);
 }
 
 function ev_connector_alert_account(string $method, array $input): never

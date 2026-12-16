@@ -1,0 +1,3 @@
+ALTER TABLE connector_live_activities
+    ADD COLUMN group_ids VARCHAR(210) CHARACTER SET ascii NULL,
+    ADD COLUMN revision INT UNSIGNED NOT NULL DEFAULT 0;
