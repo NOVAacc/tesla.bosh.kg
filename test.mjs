@@ -359,3 +359,12 @@ test('Operator app links use official storefront IDs and Android launcher',async
  for(const [, ,pkg] of cases)assert.ok(java.includes('"'+pkg+'"'));
  assert.match(java,/getLaunchIntentForPackage/);
 });
+
+ test('EVION and RedPay use the same updated brand colors across map and drive',()=>{
+ const map=fs.readFileSync('public/index.html','utf8');
+ const drive=fs.readFileSync('public/drive/drive.js','utf8');
+ assert.ok(map.includes('--network-evion:#000000'));
+ assert.ok(map.includes('--network-redpay:#650F25'));
+ assert.ok(drive.includes("'EVION':['E','#000000']"));
+ assert.ok(drive.includes("'RedPay':['R','#650F25']"));
+});
