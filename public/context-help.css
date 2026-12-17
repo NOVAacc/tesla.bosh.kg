@@ -90,7 +90,32 @@ html[data-theme=dark] #contextHelp {--surface:#282d35;color:#edf0f5}
 }
 #filterSheet .filter-networks > button[data-help] {display:none}
 #finikPilotService .radar-summary strong {display:inline}
-#finikPilotService button[data-help] {color:#c6cdd4}
+#finikPilotService button[data-help] {
+  background:transparent;
+  color:var(--subtle, #767e89);
+  box-shadow:none;
+  width:44px;
+  height:44px;
+  margin:-11px 0;
+}
+#contextHelp header button {
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  box-shadow:none;
+  background:transparent;
+  background:radial-gradient(circle, color-mix(in srgb, currentColor 9%, transparent) 15px, transparent 16px);
+  font-size:0;
+}
+#contextHelp header button::before {
+  content:"";
+  width:16px;
+  height:16px;
+  background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,
+             linear-gradient(currentColor,currentColor) center/2px 100% no-repeat;
+  transform:rotate(45deg);
+}
+#contextHelp header button:active {opacity:.65}
 #settingsPanel .help-action {align-items:baseline}
 #contextHelp[open] {overscroll-behavior:contain}
 html:has(#contextHelp[open]) {overflow:hidden}
