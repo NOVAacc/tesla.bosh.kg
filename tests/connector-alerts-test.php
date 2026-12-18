@@ -4,7 +4,10 @@ require_once __DIR__.'/../public/api/connector-alerts.php';
 
 if (ev_alert_limit_reached(EV_CONNECTOR_ALERT_FREE_PLAN, 2)
     || !ev_alert_limit_reached(EV_CONNECTOR_ALERT_FREE_PLAN, 3)
-    || ev_alert_limit_reached(EV_CONNECTOR_ALERT_RADAR_PLAN, PHP_INT_MAX)) {
+    || ev_alert_limit_reached(EV_CONNECTOR_ALERT_RADAR_PLAN, 9)
+    || !ev_alert_limit_reached(EV_CONNECTOR_ALERT_RADAR_PLAN, 10)
+    || !ev_alert_limit_reached(EV_CONNECTOR_ALERT_RADAR_PLAN, 11)
+    || EV_CONNECTOR_ALERT_RADAR_PLAN['durationMinutes'] !== 120) {
     throw new RuntimeException('Unexpected simultaneous station limit');
 }
 
