@@ -3,7 +3,7 @@ declare(strict_types=1);
 require_once __DIR__.'/station-cache.php';
 
 const EV_CONNECTOR_ALERT_FREE_PLAN = ['maxActive' => 3, 'durationMinutes' => 30];
-const EV_CONNECTOR_ALERT_RADAR_PLAN = ['maxActive' => null, 'durationMinutes' => 120];
+const EV_CONNECTOR_ALERT_RADAR_PLAN = ['maxActive' => 10, 'durationMinutes' => 120];
 
 function ev_alert_limit_reached(array $plan, int $activeCount): bool
 {
@@ -237,7 +237,7 @@ function ev_connector_alert_account(string $method, array $input): never
             if ($sameStation || ev_alert_limit_reached($plan, count($active) - (int) ($replacement !== null))) {
                 $db->rollBack();
                 $error = $sameStation ? 'На этой станции уже включено ожидание. Обновите карточку, чтобы сменить разъём.'
-                    : 'Вы уже отслеживаете 3 станции. Отмените одно ожидание, чтобы добавить новую станцию.';
+                    : 'Достигнут лимит станций (' . $plan['maxActive'] . '). Отмените одно ожидание, чтобы добавить новую станцию.';
                 ev_response(409, ['error'=>$error]);
             }
             if ($replacement !== null) {

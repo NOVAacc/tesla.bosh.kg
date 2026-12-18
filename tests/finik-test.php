@@ -166,7 +166,7 @@ if ($dsn) {
   $body->amount = 100;
   check(finik_confirm($db, $body, $config) === 200, '100-som radar payment confirmed');
   require_once __DIR__.'/../public/api/connector-alerts.php';
-  check(ev_connector_alert_plan($db, 2) === ['maxActive'=>null, 'durationMinutes'=>120], 'paid user gets unlimited 120-minute station alerts');
+  check(ev_connector_alert_plan($db, 2) === ['maxActive'=>10, 'durationMinutes'=>120], 'paid user gets ten 120-minute station alerts');
   check(ev_connector_alert_plan($db, 1) === ['maxActive'=>3, 'durationMinutes'=>30], 'free user gets three 30-minute station alert');
   check(finik_pilot_service_payment($db, 2)['status'] === 'paid', 'pilot active for its owner');
   check(finik_pilot_service_payment($db, 1) === null, 'pilot payment isolated by account');
@@ -198,6 +198,7 @@ if ($dsn) {
   putenv('FINIK_PRODUCTION_CONFIG=/missing/production.json');
   check(finik_config() === null, 'missing live config never falls back');
   check(finik_pilot_service_payment($db, 2)['status'] === 'paid', 'live access while checkout paused');
+  check(ev_connector_alert_plan($db, 2) === EV_CONNECTOR_ALERT_RADAR_PLAN, 'production access grants radar while checkout paused');
   putenv('FINIK_PRODUCTION_CONFIG');
   echo "Finik database checks passed\n";
 }
