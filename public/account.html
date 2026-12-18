@@ -121,7 +121,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=5" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=2"><script defer src="/context-help.js?v=3"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
-<link rel="stylesheet" href="/garage.css?v=2">
+<link rel="stylesheet" href="/garage.css?v=3">
 </head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
@@ -236,7 +236,9 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
       <h2 id="garageName">Загружаем автомобили…</h2>
       <select id="garageSelect" aria-label="Выбрать автомобиль" hidden></select>
     </div>
-    <div id="garageEnergy" hidden><span id="garageCharge"></span><span id="garageRange"></span></div>
+    <div id="garageEnergy" hidden><span id="garageCharge"></span><span id="garageRange"></span>
+     <span id="teslaOdometer"></span><span id="teslaInsideTemp"></span><span id="teslaOutsideTemp"></span>
+    </div>
     <div id="garageState" role="status"></div>
     <div id="garageStudio" hidden><img id="teslaVehicleArt" width="1040" height="460" alt="" hidden><small id="teslaArtCredit" hidden>© Tesla</small></div>
     <button id="garageAdd" type="button" hidden>Добавить автомобиль</button>
@@ -286,13 +288,8 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <section class="tesla-dashboard" id="teslaConnectCard" aria-labelledby="teslaDashboardTitle">
 <h2 class="tesla-title" id="teslaDashboardTitle">Моя Tesla<button type="button" data-help="tesla" aria-label="Справка. Подключение Tesla" aria-haspopup="dialog"></button></h2>
 <div class="tesla-hero">
- <div class="tesla-vehicle-head"><div><h3 class="tesla-vehicle-name" id="teslaVehicleName">Tesla</h3><p class="tesla-vehicle-status"><span class="tesla-status-dot" id="teslaOnlineDot"></span><span id="teslaVehicleState">Проверка подключения…</span><span id="teslaVin"></span></p></div></div>
  <p class="tesla-vehicle-loading" id="teslaConnectStatus" role="status" aria-live="polite">Получаем данные автомобиля…</p>
- <div id="teslaVehicleDetails" class="hidden">
-  <details class="tesla-more"><summary>Температура и пробег</summary>
-   <div class="tesla-energy-meta"><span id="teslaInsideTemp"></span><span id="teslaOutsideTemp"></span><span id="teslaOdometer"></span></div>
-  </details>
- </div>
+
  <div class="tesla-privacy" id="teslaPrivacyNotice">
  <div class="tesla-privacy-heading"><span class="tesla-privacy-shield" aria-hidden="true">✓</span><strong>Безопасное подключение через Tesla</strong></div>
  <p>Авторизация проходит непосредственно на официальном сайте Tesla. Мы не видим и не получаем пароль от вашего Tesla-аккаунта.</p>
@@ -1001,4 +998,4 @@ if(platform.native){
   });
  });
 }
-</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=14';document.body.append(script);}</script></body></html>
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=15';document.body.append(script);}</script></body></html>
