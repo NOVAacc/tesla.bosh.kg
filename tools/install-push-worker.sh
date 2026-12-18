@@ -40,8 +40,11 @@ printf '* * * * * %s %s/current/dispatch-finik-webhooks.php >> %s/finik-webhooks
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-analytics.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
-# Availability history collection is paused; live connector alerts stay scheduled.
+offset=0
 for network in spark weway evion tazatok redpay; do
+  printf '%s-59/5 * * * * %s %s/current/collect-station-availability.php %s >> %s/availability.log 2>&1 %s\n' \
+    "$offset" "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
+  offset=$((offset + 1))
   printf '* * * * * %s %s/current/dispatch-connector-alerts.php %s >> %s/dispatch.log 2>&1 %s\n' \
     "$php" "$worker_dir" "$network" "$worker_dir" "$marker" >>"$new_cron"
   printf '* * * * * %s %s/current/stations.php --refresh-provider %s >> %s/stations.log 2>&1 %s\n' \
@@ -64,11 +67,9 @@ if grep -Eq '^[[:space:]]*[^#[:space:]].*(charge24-worker[.]py|(--refresh-provid
   exit 1
 fi
 echo 'Charge24 worker cron removed.'
-if grep -Eq '^[[:space:]]*[^#[:space:]].*collect-station-availability[.]php' <<<"$installed_cron"; then
-  echo 'Availability history collector is still scheduled.' >&2
-  exit 1
-fi
-echo 'Availability history collector is not scheduled.'
+for network in spark weway evion tazatok redpay; do
+  grep -Fq "/current/collect-station-availability.php $network " <<<"$installed_cron" || exit 1
+done
 if [[ "$previous" == "$worker_dir"/release.* && "$previous" != "$stage" ]]; then
   rm -rf -- "$previous"
 fi

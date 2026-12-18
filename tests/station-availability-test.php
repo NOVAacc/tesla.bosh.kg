@@ -45,3 +45,15 @@ foreach (['weway','evion','tazatok'] as $network) {
 $s['stations'] = [array_replace($remote,['id'=>'evion:1','connectors'=>[$port('CCS2','CHARGING') + ['ocppStatus'=>'FAULTED']]])];
 check(ev_availability_sample($s,$t,'evion'), []);
 echo "Station availability tests passed\n";
+$s['stations'] = [array_replace($remote, ['connectors'=>[
+    $port('CCS2','AVAILABLE',true)+['id'=>'A'],
+    $port('CCS2','BUSY')+['id'=>'B'],
+    $port('CCS2','OFFLINE')+['id'=>'C'],
+]])];
+check(ev_availability_sample($s,$t), [
+    [$t-600,'spark:first','CCS2',4,4],
+    [$t-600,'spark:first','@["spark:first","A"]',4,4],
+    [$t-600,'spark:first','@["spark:first","B"]',4,0],
+]);
+$s['stations'][0]['connectors'][] = $port('CCS2','BUSY')+['id'=>'A'];
+check(count(ev_availability_sample($s,$t)), 2);
