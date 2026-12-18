@@ -1361,6 +1361,7 @@ function renderStationPanel(){
  $('stationAddress').textContent=selectedStation.address||'Адрес не указан';
  const body=$('stationPanelBody'),scroll=body.scrollTop;
  body.innerHTML=stationPanelMarkup(selectedStation);
+ void loadStationUsage(selectedStation);
  $('stationPanelActions').innerHTML=stationNavigationActions(selectedStation);
  body.scrollTop=scroll;
 }
@@ -1406,7 +1407,6 @@ function openStationPanel(site){
  favoriteStatus.dataset.favoriteStatus=site.id;
  favoriteStatus.innerHTML=favoriteNotice(site.id);
  renderStationPanel();
- void loadStationUsage(site);
  $('stationPanelBody').scrollTop=0;
  $('stationPanel').classList.add('is-open');
  $('stationPanel').setAttribute('aria-hidden','false');
