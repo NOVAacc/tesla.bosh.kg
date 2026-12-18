@@ -4,7 +4,7 @@
   const el=id=>document.getElementById(id);
   const box=el('teslaConnectCard'),status=el('teslaConnectStatus'),link=el('teslaConnectLink');
   if(!box||!status||!link)return;
-  const feedback=el('teslaFeedback'),details=el('teslaVehicleDetails');
+  const feedback=el('teslaFeedback');
   const disconnect=el('teslaDisconnect');
   let csrf='';
   const result=new URLSearchParams(location.search).get('tesla_result');
@@ -41,18 +41,20 @@
       art.onerror=()=>{art.onload=null;art.onerror=null;credit.hidden=true;art.src=fallback;};
       art.src='https://static-assets.tesla.com/v1/compositor/?'+params.toString();
     }else art.removeAttribute('src');
-    el('teslaVehicleName').textContent=chosen?'Tesla Model '+chosen:name;
-    el('teslaVehicleState').textContent=stateLabel(car.state);
-    el('teslaOnlineDot').classList.toggle('is-online',car.state==='online');
-    el('teslaVin').textContent=car.vin_suffix?'· ••••'+String(car.vin_suffix).slice(-4):'';
     const battery=number(car.battery_level);
     const rangeMiles=number(car.battery_range);
     const inside=number(car.inside_temp),outside=number(car.outside_temp),miles=number(car.odometer);
     el('garageCharge').textContent=battery===null?'—':Math.round(Math.min(100,Math.max(0,battery)))+'%';
     el('garageRange').textContent=rangeMiles===null?'— км':'≈ '+Math.round(rangeMiles*1.609344)+' км';
-    el('teslaInsideTemp').textContent=inside===null?'В салоне —':'В салоне '+Math.round(inside)+' °C';
-    el('teslaOutsideTemp').textContent=outside===null?'На улице —':'На улице '+Math.round(outside)+' °C';
-    el('teslaOdometer').textContent=miles===null?'Пробег —':'Пробег '+Math.round(miles*1.609344).toLocaleString('ru-RU')+' км';
+    for(const [id,label,value,unit] of [
+      ['teslaInsideTemp','В салоне',inside,'°C'],
+      ['teslaOutsideTemp','На улице',outside,'°C'],
+      ['teslaOdometer','Пробег',miles===null?null:miles*1.609344,'км']
+    ]){
+      const field=el(id);
+      field.hidden=value===null;
+      field.textContent=value===null?'':label+' '+Math.round(value).toLocaleString('ru-RU')+' '+unit;
+    }
     let freshness;
     const t=number(car.data_timestamp);
     if(t!==null) {
@@ -65,7 +67,6 @@
     }
 
     status.classList.add('hidden');
-    details.classList.remove('hidden');
     el('teslaPrivacyNotice').classList.add('hidden');
     link.classList.add('hidden');
     disconnect.classList.remove('hidden');
@@ -105,10 +106,11 @@
       const car=Array.isArray(data.vehicles)?data.vehicles[0]:null;
       if(!car){
         status.textContent='Tesla подключена, но список автомобилей временно недоступен.';
-        link.classList.remove('hidden');
-        link.textContent='Подключить Tesla';
+        el('teslaPrivacyNotice').classList.add('hidden');
+        disconnect.classList.remove('hidden');
         return;
       }
+      el('teslaDisconnectHint').classList.add('hidden');
       GarageHome.setTesla(data.vehicles,draw,teslaPlugs);
       if(data.cache_source==='server_stale')feedback.textContent='Показана последняя сохранённая сводка.';
     }catch{
@@ -131,14 +133,9 @@
       });
       const data=await response.json();
       if(!response.ok || !data.disconnected)throw new Error('disconnect_failed');
-      details.classList.add('hidden');
       GarageHome.setTesla([],draw);
       status.classList.remove('hidden');
       status.textContent='Tesla не подключена.';
-      el('teslaVehicleName').textContent='Tesla';
-      el('teslaVehicleState').textContent='Не подключена';
-      el('teslaVin').textContent='';
-      el('teslaOnlineDot').classList.remove('is-online');
       el('teslaPrivacyNotice').classList.remove('hidden');
       link.classList.remove('hidden');
       link.textContent='Подключить Tesla';
