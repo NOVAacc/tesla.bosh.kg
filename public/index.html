@@ -427,6 +427,16 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 </style><link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=4"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
+<style>
+.usage-insight{margin:18px 0;padding:18px 0;border-top:1px solid var(--line,#dedee0);color:var(--ink,#171717);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.usage-insight-title{font-size:17px;font-weight:650;letter-spacing:-.02em}
+.usage-insight-summary{font-size:14px;color:var(--subtle,#777);line-height:1.5;margin:10px 0}
+.usage-insight-details{border-top:1px solid var(--line,#dedee0);padding:12px 0 0}
+.usage-insight-details summary{font-size:14px;font-weight:600;cursor:pointer;min-height:32px}
+.usage-insight-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#dedee0);font-size:13px}
+.usage-insight-row strong{font-size:13px;font-weight:600;text-align:right}
+.usage-insight-note{font-size:12px;line-height:1.5;color:var(--subtle,#777)}
+</style>
 </head><body>
 <script type="module" src="/donation.js?v=4"></script>
 <div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
@@ -1290,6 +1300,7 @@ function stationPanelMarkup(site){
     html+='</section>';
   }
   if(site.detailError)html+=`<div class="station-detail-note">${esc(site.detailError)}</div>`;
+  html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Загруженность станции</div><p class="usage-insight-summary" id="usageSummary">История наблюдений загружается…</p><details class="usage-insight-details" id="usageDetails"><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
   html+='<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>';
   return html;
 }
@@ -1353,6 +1364,31 @@ function renderStationPanel(){
  $('stationPanelActions').innerHTML=stationNavigationActions(selectedStation);
  body.scrollTop=scroll;
 }
+async function loadStationUsage(site){
+ const root=$('stationUsageInsight');
+ if(!root)return;
+ const summary=$('usageSummary'),details=$('usageDetailsBody');
+ const id=site.siteId||site.id;
+ if(!id||!String(id).includes(':')){summary.textContent='История пока недоступна';return}
+ try{
+  const response=await fetch('/api/station-usage.php?stationId='+encodeURIComponent(id)+'&days=7',{credentials:'same-origin'});
+  if(!response.ok)throw new Error('unavailable');
+  const data=await response.json();
+  if(selectedStation!==site||!root.isConnected)return;
+  const rows=Array.isArray(data.types)?data.types:[];
+  if(!rows.length){summary.textContent='Недостаточно истории наблюдений';details.textContent='Для статистики требуется накопление данных по станции.';return}
+  const best=Number.isInteger(data.bestHour)?String(data.bestHour).padStart(2,'0')+':00':null;
+  summary.textContent=best?'Чаще свободно около '+best+' · по наблюдениям за 7 дней':'Доступность разъёмов за последние 7 дней';
+  details.replaceChildren();
+  for(const item of rows){
+   const row=document.createElement('div');row.className='usage-insight-row';
+   const name=document.createElement('span');name.textContent=item.type;
+   const val=document.createElement('strong');val.textContent=item.availabilityPercent+'% наблюдений свободно';
+   row.append(name,val);details.append(row);
+  }
+  const note=document.createElement('p');note.className='usage-insight-note';note.textContent='Статистика по типам разъёмов, не по отдельным рукавам. Не гарантирует доступность при приезде.';details.append(note);
+ }catch(e){if(selectedStation===site&&root.isConnected){summary.textContent='История пока недоступна';details.textContent='Нет подтверждённых данных для статистики.'}}
+}
 function closeStationPanel(){
  resetStationDrag();
  if(stopSelectedDetails){stopSelectedDetails();stopSelectedDetails=null}
@@ -1370,6 +1406,7 @@ function openStationPanel(site){
  favoriteStatus.dataset.favoriteStatus=site.id;
  favoriteStatus.innerHTML=favoriteNotice(site.id);
  renderStationPanel();
+ void loadStationUsage(site);
  $('stationPanelBody').scrollTop=0;
  $('stationPanel').classList.add('is-open');
  $('stationPanel').setAttribute('aria-hidden','false');
