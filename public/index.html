@@ -436,6 +436,14 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 .usage-insight-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line,#dedee0);font-size:13px}
 .usage-insight-row strong{font-size:13px;font-weight:600;text-align:right}
 .usage-insight-note{font-size:12px;line-height:1.5;color:var(--subtle,#777)}
+.usage-insight select{width:100%;font:inherit;font-size:14px;border:0;border-radius:10px;color:var(--ink);background:var(--surface);padding:12px}
+.usage-bars{display:flex;height:100px;margin:16px 0 6px;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 50%)}
+.usage-bars button{flex:1;min-width:0;min-height:0;padding:0 1px;height:100%;background:none;border:0;display:flex;align-items:end;cursor:pointer}
+.usage-bars button:before{content:"";width:100%;height:var(--height);border-radius:3px;background:var(--good)}
+.usage-bars button[aria-pressed=true]{background:var(--line)}
+.usage-bars button[aria-pressed=true]:before{background:var(--accent)}
+.usage-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--subtle)}
+.usage-insight output{display:block;text-align:center;margin-top:12px;font-size:13px}
 </style>
 </head><body>
 <script type="module" src="/donation.js?v=4"></script>
@@ -1281,11 +1289,11 @@ function stationPanelMarkup(site){
   for(const d of site.devices||[site]){
     const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
     html+=`<section class="station-device"><div class="station-device-title"><span>${esc(d.name||site.name)}</span><span class="station-power">${esc(current(d)||'')} ${power(d)??'—'} кВт${!active(d)?' · неактивна':''}</span></div>${unresolvedTypes.length?'<p class="station-unavailable">На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</p>':''}`;
-    for(const c of d.connectors||[]){
+    for(const [portIndex,c] of (d.connectors||[]).entries()){
       const status=connectorStatus({device:d,connector:c}),pct=chargingPercentage(c,status);
       const price=tariffText(c.tariff);
       const cls=availabilityKind(status);
-      html+=`<article class="station-port"><div class="station-port-top"><div><div class="station-plug">${esc(displayType(c))}${hint('plug')}</div><div class="station-port-price">${price||'Тариф не указан'}${hint('tariff')}${c.powerKw?' · '+esc(c.powerKw)+' кВт':''}</div></div><span class="station-status ${cls}">${availabilityIcon(cls)}${esc(statuses[status])}</span></div>`;
+      html+=`<article class="station-port"><div class="station-port-top"><div><div class="station-plug">${esc(displayType(c))}${d.connectors.length>1?' · №'+(portIndex+1):''}${hint('plug')}</div><div class="station-port-price">${price||'Тариф не указан'}${hint('tariff')}${c.powerKw?' · '+esc(c.powerKw)+' кВт':''}</div></div><span class="station-status ${cls}">${availabilityIcon(cls)}${esc(statuses[status])}</span></div>`;
       if(pct!==null){
         const percent=Math.max(0,Math.min(100,pct));
         html+=`<div class="station-charge"><div class="station-battery"><div class="station-battery-fill" style="height:calc((100% - 6px) * ${percent/100})"></div></div><div class="station-charge-copy"><div class="station-percent">${esc(percent)}%</div><div class="station-charge-label">Текущий заряд автомобиля${hint('percent')}</div><div class="station-charge-track"><div class="station-charge-progress" style="width:${percent}%"></div></div></div></div>`;
@@ -1300,7 +1308,7 @@ function stationPanelMarkup(site){
     html+='</section>';
   }
   if(site.detailError)html+=`<div class="station-detail-note">${esc(site.detailError)}</div>`;
-  html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Загруженность станции</div><p class="usage-insight-summary" id="usageSummary">История наблюдений загружается…</p><details class="usage-insight-details" id="usageDetails"><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
+  html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Доступность разъёмов</div><p class="usage-insight-summary" id="usageSummary">История наблюдений загружается…</p><details class="usage-insight-details" id="usageDetails"><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
   html+='<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>';
   return html;
 }
@@ -1360,35 +1368,58 @@ function renderStationPanel(){
  $('stationName').textContent=selectedStation.name;
  $('stationAddress').textContent=selectedStation.address||'Адрес не указан';
  const body=$('stationPanelBody'),scroll=body.scrollTop;
+ const prior=$('stationUsageInsight');
  body.innerHTML=stationPanelMarkup(selectedStation);
- void loadStationUsage(selectedStation);
+ const usage=$('stationUsageInsight');
+ if(prior && prior.dataset.station===selectedStation.id)usage.replaceWith(prior);
+ else{usage.dataset.station=selectedStation.id;void loadStationUsage(selectedStation)}
  $('stationPanelActions').innerHTML=stationNavigationActions(selectedStation);
  body.scrollTop=scroll;
 }
 async function loadStationUsage(site){
- const root=$('stationUsageInsight');
- if(!root)return;
- const summary=$('usageSummary'),details=$('usageDetailsBody');
- const id=site.siteId||site.id;
- if(!id||!String(id).includes(':')){summary.textContent='История пока недоступна';return}
+ const root=$('stationUsageInsight'),summary=$('usageSummary'),details=$('usageDetails'),body=$('usageDetailsBody');
+ details.hidden=true;
  try{
-  const response=await fetch('/api/station-usage.php?stationId='+encodeURIComponent(id)+'&days=7',{credentials:'same-origin'});
-  if(!response.ok)throw new Error('unavailable');
-  const data=await response.json();
-  if(selectedStation!==site||!root.isConnected)return;
-  const rows=Array.isArray(data.types)?data.types:[];
-  if(!rows.length){summary.textContent='Недостаточно истории наблюдений';details.textContent='Для статистики требуется накопление данных по станции.';return}
-  const best=Number.isInteger(data.bestHour)?String(data.bestHour).padStart(2,'0')+':00':null;
-  summary.textContent=best?'Чаще свободно около '+best+' · по наблюдениям за 7 дней':'Доступность разъёмов за последние 7 дней';
-  details.replaceChildren();
-  for(const item of rows){
-   const row=document.createElement('div');row.className='usage-insight-row';
-   const name=document.createElement('span');name.textContent=item.type;
-   const val=document.createElement('strong');val.textContent=item.availabilityPercent+'% наблюдений свободно';
-   row.append(name,val);details.append(row);
+  const response=await fetch('/api/station-usage.php?stationId='+encodeURIComponent(site.id));
+  if(!response.ok)throw Error();
+  const rows=await response.json();
+  if(!root.isConnected)return;
+  const ports=new Map();
+  for(const device of site.devices||[site]){
+   (device.connectors||[]).forEach((port,index)=>{
+    const key='@'+JSON.stringify([device.id,String(port.id)]);
+    ports.set(key,ports.has(key)?null:(site.devices?.length>1?(device.name||site.name)+' · ':'')+displayType(port)+' · рукав '+(index+1));
+   });
   }
-  const note=document.createElement('p');note.className='usage-insight-note';note.textContent='Статистика по типам разъёмов, не по отдельным рукавам. Не гарантирует доступность при приезде.';details.append(note);
- }catch(e){if(selectedStation===site&&root.isConnected){summary.textContent='История пока недоступна';details.textContent='Нет подтверждённых данных для статистики.'}}
+  const types=rows.filter(r=>!r.key.startsWith('@')).sort((a,b)=>a.key.localeCompare(b.key));
+  const items=types.concat(rows.filter(r=>ports.get(r.key)));
+  if(!items.length){summary.textContent='Собираем данные о доступности';return}
+  summary.textContent=items.slice(0,2).map(r=>(ports.get(r.key)||r.key)+' · '+r.percent+'%').join('  /  ')+' · за 7 дней';
+  details.hidden=false;
+  body.innerHTML=`<select aria-label="Тип разъёма или рукав"></select>
+   <div class="usage-insight-row"><span>Доля свободных наблюдений</span><strong></strong></div>
+   <div class="usage-bars"></div><div class="usage-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+   <output aria-live="polite"></output><p class="usage-insight-note"></p>`;
+  const select=body.querySelector('select'),bars=body.querySelector('.usage-bars'),output=body.querySelector('output');
+  for(const r of items)select.add(new Option(ports.get(r.key)||r.key+' · все рукава'));
+  select.onchange=()=>{
+   const item=items[select.selectedIndex];
+   body.querySelector('strong').textContent=item.percent+'%';
+   body.querySelector('p').textContent='За 7 дней · '+item.samples+' наблюдений · Бишкек. '+(ports.has(item.key)?'Учитываем только выбранный рукав.':'Свободен хотя бы один рукав выбранного типа.')+' Пропуски и отключения исключены.';
+   bars.replaceChildren();
+   output.textContent='Выберите час на графике';
+   item.hours.forEach((value,h)=>{
+    const bar=document.createElement('button');
+    bar.type='button';
+    const label=String(h).padStart(2,'0')+':00–'+String(h+1).padStart(2,'0')+':00 · '+(value===null?'нет данных':value+'% свободно');
+    bar.setAttribute('aria-label',label);
+    bar.style.setProperty('--height',value===null?'0px':'max(3px,'+value+'%)');
+    bar.onclick=()=>{bars.querySelector('[aria-pressed=true]')?.removeAttribute('aria-pressed');bar.setAttribute('aria-pressed','true');output.textContent=label};
+    bars.append(bar);
+   });
+  };
+  select.onchange();
+ }catch{summary.textContent='История временно недоступна';details.hidden=true}
 }
 function closeStationPanel(){
  resetStationDrag();
