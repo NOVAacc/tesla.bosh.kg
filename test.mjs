@@ -1,3 +1,4 @@
+import './tests/station-panel.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {normalizeAll,groupSites,loadCcs2Ids,assignStationTypes} from './spark.mjs';import {normalizeCharge24,loadCharge24} from './charge24.mjs';
 import {loadWeWay,normalizeWeWay} from './weway.mjs';
 import {loadEvion,loadEvionActive,normalizeEvion,attachEvionPercentages} from './evion.mjs';
@@ -90,9 +91,9 @@ test('Mobile stations use bottom details panel and visual charging indicators',(
  for(const id of ['stationPanel','stationPanelBody','closeStation','stationName','stationOperator','stationAddress'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(html,/function openStationPanel\(site\)/);
  assert.match(html,/function closeStationPanel\(\)/);
- assert.match(html,/class="station-percent"/);
- assert.match(html,/class="station-battery-fill"/);
- assert.match(html,/class="station-charge-progress"/);
+ assert.match(html,/class="bc-charge"/);
+ assert.match(html,/class="bc-port"/);
+ assert.match(html,/class="bc-grid"/);
  assert.match(html,/if\(mobileMQ\.matches\)\{markerRef\.on\('click',\(\)=>openStationPanel\(s\)\)\}/);
  assert.match(html,/if\(mobileMQ\.matches\)\{setListMode\(false\);openStationPanel\(station\)\}/);
  assert.match(html,/startSparkDetails\(site,/);
