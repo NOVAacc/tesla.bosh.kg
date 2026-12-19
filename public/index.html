@@ -490,6 +490,13 @@ html[data-theme=dark] #stationPanel{--bc-card:#282828;--bc-paper:#171717;--bc-in
 #stationPanelActions{display:flex;gap:9px;flex:none;padding:12px 18px 16px;border:0;background:var(--bc-paper)}
 #stationPanelActions>:is(a,button){display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:50px;flex:0 0 50px;height:50px;margin:0;padding:0;border:0;border-radius:40px;background:var(--bc-card);color:var(--bc-ink);font:600 14px/1.15 -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;cursor:pointer;white-space:normal;box-shadow:none}
 #stationPanelActions>:first-child{flex:1;background:var(--bc-ink);color:var(--bc-paper);padding:0 12px}
+.station-action-stack a.route-yandex{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:24px;background:var(--surface);color:var(--ink);text-decoration:none}
+a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#ed3024;color:#fff;font:600 17px/1 Arial,sans-serif}
+@media(max-width:365px){
+ #stationPanelActions{padding-inline:12px;gap:6px}
+ #stationPanelActions>:is(a,button):not(:first-child){flex-basis:44px;width:44px;height:44px;align-self:center}
+ #stationPanelActions>:first-child{padding-inline:6px}
+}
 #stationPanelActions span:empty{display:none}
 #stationPanel .usage-bars button:before{background:var(--bc-ink)}
 #stationPanel .usage-bars button[aria-pressed=true]:before{background:var(--bc-accent)}
@@ -1434,7 +1441,7 @@ function panelActions(site){
  if(route){
   route.setAttribute('aria-label','Маршрут в 2ГИС');
   route.lastChild.textContent=radar||search?'':'Маршрут в 2ГИС';
-  box.append(route);
+  box.append(route,routeYandexLink(site,true));
  }
  const temp=document.createElement('div');
  temp.innerHTML=connectorAlertButton(site);
@@ -2046,6 +2053,45 @@ function route2gisLink({lat,lng}){
  link.append(icon,'Проложить маршрут в 2ГИС');
  return link;
 }
+function routeYandexLink(site,compact=false){
+ if(!validCoordinates(site)||[site.lat,site.lng].some(v=>v==null||String(v).trim()===''))return null;
+ const lat=Number(site.lat),lng=Number(site.lng);
+ const link=document.createElement('a');
+ link.className='route-yandex';
+ link.title='Маршрут в Яндекс Навигаторе';
+ link.setAttribute('aria-label',link.title);
+ link.href='https://yandex.ru/maps/?rtext=~'+lat+','+lng+'&rtt=auto';
+ link.dataset.navigator='yandexnavi://build_route_on_map?lat_to='+lat+'&lon_to='+lng;
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+ const icon=document.createElement('span');
+ icon.setAttribute('aria-hidden','true');
+ icon.textContent='Я';
+ link.append(icon);
+ if(!compact)link.append('Яндекс Навигатор');
+ return link;
+}
+document.addEventListener('click',event=>{
+ const link=event.target.closest('a.route-yandex[data-navigator]');
+ if(!link||event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ if(!platform.native&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return;
+ const url=new URL(link.dataset.navigator);
+ if(url.protocol!=='yandexnavi:'||url.hostname!=='build_route_on_map')return;
+ event.preventDefault();
+ const fallback=link.href;
+ const timer=setTimeout(()=>{
+  cancel();
+  if(!document.hidden&&link.isConnected)location.assign(fallback);
+ },2000);
+ function cancel(){
+  clearTimeout(timer);
+  document.removeEventListener('visibilitychange',cancel);
+  window.removeEventListener('pagehide',cancel);
+ }
+ document.addEventListener('visibilitychange',cancel);
+ window.addEventListener('pagehide',cancel);
+ location.assign(url.href);
+},true);
 function operatorAppLink(operator){
   const app=platform.operatorApp(operator);
   if(!app)return null;
@@ -2081,7 +2127,7 @@ function operatorAppLink(operator){
 function stationNavigationActions(s){
   const route=route2gisLink(s)?.outerHTML??'';
   const app=operatorAppLink(s.operator)?.outerHTML??'';
-  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+app+'</div>';
+  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+(routeYandexLink(s)?.outerHTML||'')+app+'</div>';
 }
 (function(){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;

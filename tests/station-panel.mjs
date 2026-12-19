@@ -63,6 +63,11 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
    const check=ok=>{if(!ok)throw Error('panel check')};
    check(document.querySelectorAll('.bc-port').length===6);
    check($('stationPanelActions').firstElementChild.tagName==='A');
+   const route=document.querySelector('#stationPanelActions .route-yandex');
+   check(route.dataset.navigator==='yandexnavi://build_route_on_map?lat_to=42&lon_to=74');
+   check(new URL(route.href).searchParams.get('rtext')==='~42,74');
+   check(!routeYandexLink({lat:null,lng:74})&&!routeYandexLink({lat:91,lng:74}));
+   check($('stationPanelActions').scrollWidth<=$('stationPanelActions').clientWidth);
    for(const theme of ['dark','light']){
     document.documentElement.dataset.theme=theme;
     const bar=document.querySelector('.bc-level');
@@ -79,6 +84,8 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
     check($('stationPanelBody').scrollWidth<=$('stationPanelBody').clientWidth);
     selectedStation.connectors.shift();renderStationPanel();
     check($('stationPanelActions').firstElementChild.hasAttribute('data-connector-alert'));
+    check($('stationPanelActions').querySelectorAll('a').length===2);
+    check($('stationPanelActions').scrollWidth<=$('stationPanelActions').clientWidth);
     document.body.dataset.passed='yes';
    },10);`
   ].join('\n');
