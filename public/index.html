@@ -444,6 +444,73 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
 .usage-bars button[aria-pressed=true]:before{background:var(--accent)}
 .usage-axis{display:flex;justify-content:space-between;font-size:11px;color:var(--subtle)}
 .usage-insight output{display:block;text-align:center;margin-top:12px;font-size:13px}
+#stationPanel{--bc-card:#f3f4f5;--bc-accent:#09855e;--bc-paper:white;--bc-muted:#65676e;--bc-ink:#171a20;box-sizing:border-box;background:var(--bc-paper);color:var(--bc-ink);border:none;border-radius:28px 28px 0 0;box-shadow:0 -6px 32px #0002;font-variant-numeric:tabular-nums}
+html[data-theme=dark] #stationPanel{--bc-card:#282828;--bc-paper:#171717;--bc-ink:#f5f5f5;--bc-muted:#b5b5b8;--bc-accent:#30d69a}
+#stationPanel .station-panel-header{padding:6px 18px 8px;border:none;flex:none}
+#stationOperator{display:inline-block;background:var(--bc-card);border-radius:7px;padding:5px 9px;font-weight:650;font-size:11px;color:var(--bc-muted);vertical-align:middle}
+#bcBack{background:none;color:inherit;border:0;width:42px;height:40px;margin:-6px 0 -6px -12px;font-size:30px;line-height:1;vertical-align:middle;cursor:pointer}
+#stationName{font-size:clamp(21px,5.8vw,26px);letter-spacing:-.035em;line-height:1.14;margin:10px 0 5px;color:var(--bc-ink);overflow-wrap:anywhere}
+#stationAddress,#stationPanel .bc-note{color:var(--bc-muted);font-size:13px;line-height:1.45}
+#stationPanel .station-header-controls{gap:3px}
+#stationPanelBody{padding:0 18px 10px;min-height:0;overflow-x:hidden}
+#stationPanelBody [data-kind]{--dot:#989ca4}
+#stationPanelBody [data-kind=available]{--dot:var(--bc-accent)}
+#stationPanelBody [data-kind=occupied]{--dot:#ce8a16}
+#stationPanelBody [data-kind=faulted]{--dot:#de5652}
+#stationPanelBody [data-kind=done]{--dot:#4789d7}
+.bc-total,.bc-charge,.bc-heading,.bc-detail{display:flex;align-items:center;gap:7px}
+.bc-total{color:var(--bc-muted);font-size:15px;padding:5px 0 10px}
+.bc-total strong{font-size:45px;letter-spacing:-.05em;color:var(--bc-ink);line-height:1.08}
+.bc-total[data-kind=available] strong{color:var(--bc-accent)}
+.bc-total>div{text-align:right;margin-left:auto;font-size:14px;color:var(--bc-ink);font-weight:600}
+.bc-total small{display:block;font-size:12px;color:var(--bc-muted);font-weight:400}
+.bc-heading{justify-content:space-between;margin:10px 0 8px;color:var(--bc-muted);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}
+.bc-grid{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:8px}
+#stationPanel .bc-port{display:flex;flex-direction:column;justify-content:space-between;gap:7px;background:var(--bc-card);border:0;border-radius:16px;min-height:86px;padding:11px;text-align:left;font:inherit;color:var(--bc-ink);cursor:pointer;overflow-wrap:anywhere}
+#stationPanel .bc-port[data-match=true][data-kind=available]{background:color-mix(in srgb,var(--bc-accent) 9%,var(--bc-paper))}
+#stationPanel .bc-port[data-match=false]{border:1px dashed var(--line);background:transparent}
+#stationPanel .bc-port:active{transform:scale(.97)}
+.bc-port span{display:flex;align-items:center;width:100%;justify-content:space-between;color:var(--bc-muted);font-size:11px}
+.bc-port b{font-size:15px;font-weight:600;letter-spacing:-.025em}
+.bc-port[data-kind=available] b{color:var(--bc-accent)}
+.bc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot)}
+.bc-more{display:block;width:100%;border:0;background:none;color:inherit;min-height:44px;cursor:pointer}
+.bc-facts{display:grid;grid-template-columns:1fr 1.25fr 1fr;border-top:1px solid var(--line);padding:15px 0 4px;margin-top:16px;font-size:12px;color:var(--bc-muted);overflow-wrap:anywhere}
+.bc-facts>div+div{border-left:1px solid var(--line);padding-left:10px}
+.bc-facts b{display:block;font-size:14px;color:var(--bc-ink);font-weight:600;margin-top:6px}
+.bc-charge{justify-content:space-between;margin:8px 0}
+.bc-charge strong{font-size:clamp(56px,17vw,88px);letter-spacing:-.06em;line-height:1}
+.bc-charge small{font-size:.48em;color:var(--bc-muted)}
+.bc-charge>span{position:relative;width:32%;height:46px;border:3px solid var(--line);border-radius:14px;padding:4px;margin-right:9px}
+.bc-charge>span:after{content:'';position:absolute;left:calc(100% + 5px);top:30%;height:40%;width:5px;border-radius:0 6px 6px 0;background:var(--line)}
+.bc-charge i{display:block;background:var(--bc-ink);height:100%;border-radius:8px}
+.bc-detail{font-size:14px;font-weight:550}
+#stationPanelActions{display:flex;gap:9px;flex:none;padding:12px 18px 16px;border:0;background:var(--bc-paper)}
+#stationPanelActions>:is(a,button){display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:50px;flex:0 0 50px;height:50px;margin:0;padding:0;border:0;border-radius:40px;background:var(--bc-card);color:var(--bc-ink);font:600 14px/1.15 -apple-system,BlinkMacSystemFont,sans-serif;text-align:center;cursor:pointer;white-space:normal;box-shadow:none}
+#stationPanelActions>:first-child{flex:1;background:var(--bc-ink);color:var(--bc-paper);padding:0 12px}
+#stationPanelActions span:empty{display:none}
+#stationPanel .usage-bars button:before{background:var(--bc-ink)}
+#stationPanel .usage-bars button[aria-pressed=true]:before{background:var(--bc-accent)}
+#stationPanel .usage-insight{margin:14px 0;padding:14px 0 0}
+@media(max-width:850px){
+ #stationPanel{height:calc(65dvh + var(--dock-clearance,0px));max-height:100%;transition:height .22s ease,transform .24s ease,visibility .24s}
+ #stationPanel[data-size=small]{height:calc(max(235px,30dvh) + var(--dock-clearance,0px))}
+ #stationPanel[data-size=full]{height:92dvh}
+ #stationPanel.is-dragging{transition:none}
+ #stationName,#stationAddress{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ #stationPanel[data-size=small] :is(#stationName,#stationAddress){-webkit-line-clamp:1}
+}
+@media(min-width:851px){
+ #stationPanel{border-radius:22px;max-width:520px;height:min(80dvh,760px)}
+ #stationPanel .station-panel-header{padding-top:18px}
+}
+@media(max-width:365px),(max-height:650px){
+ #stationPanel .bc-port{padding:8px}
+ .bc-port b{font-size:13px}
+ #stationPanelActions>:first-child{font-size:13px}
+ #stationPanel .station-panel-header{padding-top:0}
+}
+@media(prefers-reduced-motion:reduce){#stationPanel{transition:none}}
 </style>
 </head><body>
 <script type="module" src="/donation.js?v=4"></script>
@@ -504,7 +571,7 @@ body:has(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,.station-list
   </span>
   <span id="mapLoadingMessage" role="status">Загружаем зарядные станции…</span>
   <button class="chip" id="mapLoadingRetry" type="button" hidden>Повторить</button>
-</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть фильтры"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры<button type="button" data-help="filters" aria-label="Справка. Фильтры" aria-haspopup="dialog"></button></strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
+</div><section class="station-list-view" id="stationListView" aria-label="Зарядные станции списком" aria-hidden="true"><div class="nearby-header" id="nearbyHeader"><h2 class="nearby-title">Станции рядом</h2><div class="nearby-location" id="nearbyLocation">Для сортировки по расстоянию разрешите определение местоположения.</div></div><div class="nearby-content" id="nearbyContent"></div></section><section class="station-panel" id="stationPanel" aria-label="Информация о выбранной зарядной станции" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть карточку станции"></button><div class="station-panel-header"><div class="station-headings"><button id="bcBack" type="button" hidden aria-label="Назад к станции">‹</button><div class="station-operator" id="stationOperator"></div><h2 class="station-name" id="stationName"></h2><div class="station-address" id="stationAddress"></div><div class="station-favorite-message" id="mobileFavoriteMessage" role="status"></div></div><div class="station-header-controls"><span id="mobileFavorite"></span><button type="button" id="closeStation" class="station-dismiss" aria-label="Закрыть карточку станции">×</button></div></div><div class="station-panel-body" id="stationPanelBody"></div><div class="station-panel-actions" id="stationPanelActions"></div></section><div class="status" id="status" hidden></div><button class="mobile-map-refresh" id="mobileRefresh" type="button" aria-label="Обновить данные" title="Обновить данные">↻</button><div class="mobile-shade" id="mobileShade" aria-hidden="true"></div><section class="mobile-sheet" id="searchSheet" aria-label="Поиск станций" aria-hidden="true"><div class="sheet-head"><strong>Поиск станций</strong><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть поиск">×</button></div><div class="sheet-content"><div id="mobileSearchSlot"><input id="search" class="search" placeholder="Поиск по названию и адресу" aria-label="Поиск по названию и адресу"></div><div id="searchResults" class="search-results"></div></div></section><section class="mobile-sheet" id="filterSheet" aria-label="Фильтры станций" aria-hidden="true"><button class="sheet-grip" type="button" aria-label="Свернуть фильтры"></button><div class="sheet-head"><button class="sheet-close" data-close-sheet type="button" aria-label="Закрыть фильтры">‹</button><strong>Фильтры<button type="button" data-help="filters" aria-label="Справка. Фильтры" aria-haspopup="dialog"></button></strong><button class="chip" id="applyFilters" type="button">Готово</button></div><div class="sheet-content"><div id="mobileFilterSlot"></div></div><div class="sheet-actions"><button class="chip" id="mobileReset" type="button">Сбросить</button></div></section></div><dialog id="smartDialog" aria-labelledby="smartTitle" aria-describedby="smartDescription">
 <header>
   <div>
     <h2 id="smartTitle" tabindex="-1" autofocus>Умный поиск<button type="button" data-help="smart" aria-label="Справка. Умный поиск" aria-haspopup="dialog"></button></h2>
@@ -985,6 +1052,7 @@ function activeWaitsTime(seconds){
  return (seconds>=3600?Math.floor(seconds/3600)+':':'')+digits(Math.floor(seconds/60)%60)+':'+digits(seconds%60);
 }
 function renderActiveWaits(){
+ if(selectedStation)panelActions(selectedStation);
  const count=activeWaits.length;
  activeWaitsButton.hidden=!count;
  $('activeWaitsCount').textContent=String(count);
@@ -1033,6 +1101,12 @@ function syncActiveWaits(data){
 function tickActiveWaits(){
  const now=Date.now(),count=activeWaits.length;
  activeWaits=activeWaits.filter(a=>activeWaitsRemaining(a.deadline,now)>0);
+ const clock=$('stationPanelActions').querySelector('[data-wait-id]');
+ if(clock){
+  const w=activeWaits.find(a=>a.id===clock.dataset.waitId);
+  if(w)clock.textContent='Ожидание · '+activeWaitsTime(activeWaitsRemaining(w.deadline,now));
+  else if(selectedStation)panelActions(selectedStation);
+ }
  if(activeWaits.length!==count){renderActiveWaits();if(!document.hidden)void refreshConnectorActivity().catch(console.warn);return;}
  if(!activeWaitsDialog.open)return;
  for(const timer of $('activeWaitsList').querySelectorAll('time[data-wait-id]')){
@@ -1281,40 +1355,120 @@ function enrichSparkPopup(event,site){
   const stop=startSparkDetails(site,()=>popupRef.isOpen()&&!mobileMQ.matches,()=>popupRef.setContent(popup(site)));
   popupRef.once('remove',stop);
 }
-function stationPanelMarkup(site){
-  const hint=stationHelp();
-  const availability=stationAvailability(site);
-  let html=`<div class="station-summary"><span>${availabilityIcon(availability.kind)}${esc(availabilityText(availability))}<button type="button" data-help="online" aria-label="Справка. Онлайн-статусы" aria-haspopup="dialog"></button></span>${connectorFilterActive()?'<span>По выбранным разъёмам</span>':''}</div>`;
-  if(site.restricted)html+='<p class="station-detail-note">Ограниченный доступ к станции</p>';
-  for(const d of site.devices||[site]){
-    const unresolvedTypes=(d.supportedConnectorTypes||[]).filter(t=>!(d.connectors||[]).some(c=>type(c)===t));
-    html+=`<section class="station-device"><div class="station-device-title"><span>${esc(d.name||site.name)}</span><span class="station-power">${esc(current(d)||'')} ${power(d)??'—'} кВт${!active(d)?' · неактивна':''}</span></div>${unresolvedTypes.length?'<p class="station-unavailable">На устройстве: '+esc(unresolvedTypes.join(', '))+' (порт не определён)</p>':''}`;
-    for(const [portIndex,c] of (d.connectors||[]).entries()){
-      const status=connectorStatus({device:d,connector:c}),pct=chargingPercentage(c,status);
-      const price=tariffText(c.tariff);
-      const cls=availabilityKind(status);
-      html+=`<article class="station-port"><div class="station-port-top"><div><div class="station-plug">${esc(displayType(c))}${d.connectors.length>1?' · №'+(portIndex+1):''}${hint('plug')}</div><div class="station-port-price">${price||'Тариф не указан'}${hint('tariff')}${c.powerKw?' · '+esc(c.powerKw)+' кВт':''}</div></div><span class="station-status ${cls}">${availabilityIcon(cls)}${esc(statuses[status])}</span></div>`;
-      if(pct!==null){
-        const percent=Math.max(0,Math.min(100,pct));
-        html+=`<div class="station-charge"><div class="station-battery"><div class="station-battery-fill" style="height:calc((100% - 6px) * ${percent/100})"></div></div><div class="station-charge-copy"><div class="station-percent">${esc(percent)}%</div><div class="station-charge-label">Текущий заряд автомобиля${hint('percent')}</div><div class="station-charge-track"><div class="station-charge-progress" style="width:${percent}%"></div></div></div></div>`;
-      }else if(status==='OCCUPIED'){
-        html+='<div class="station-unavailable">Автомобиль заряжается · процент пока недоступен</div>';
-      }
-      if(c.pending)html+='<div class="station-unavailable">Ожидается подключение</div>';
-      if(c.chargingFinished)html+='<div class="station-unavailable">Зарядка завершена</div>';
-      html+='</article>';
-    }
-    if(!(d.connectors||[]).length)html+='<div class="station-unavailable">Нет информации о разъёмах</div>';
-    html+='</section>';
-  }
-  if(site.detailError)html+=`<div class="station-detail-note">${esc(site.detailError)}</div>`;
-  html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Доступность разъёмов</div><p class="usage-insight-summary" id="usageSummary">История наблюдений загружается…</p><details class="usage-insight-details" id="usageDetails"><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
-  html+='<div class="station-mobile-navigation">'+stationNavigationActions(site)+'</div>';
-  return html;
+let panelState;
+function panelPorts(site){
+ const relevant=new Set(relevantPorts(site).map(p=>p.connector));
+ return (site.devices||[site]).flatMap((d,di)=>(d.connectors||[]).map((c,i)=>{
+  const status=connectorStatus({device:d,connector:c}),kind=availabilityKind(status);
+  const done=kind==='occupied'&&c.chargingFinished;
+  const pct=chargingPercentage(c,status);
+  return {d,c,di,i,kind:done?'done':kind,pct,match:relevant.has(c),
+   label:done?'Завершено':status==='UNKNOWN'?'Нет данных':pct!==null?'Заряжается':statuses[status]||'Нет данных',
+   key:c.id!=null&&String(c.id)!==''?'@'+JSON.stringify([d.id,String(c.id)]):null};
+ }));
 }
+function portFacts(ports){
+ const unique=fn=>[...new Set(ports.map(fn))];
+ const prices=unique(p=>tariffText(p.c.tariff)||'—'),types=unique(p=>displayType(p.c));
+ const powers=ports.map(p=>Number(p.c.powerKw)||power(p.d)).filter(n=>n>0&&Number.isFinite(n));
+ const hint=stationHelp();
+ return `<div class="bc-facts"><div>Мощность<b>${powers.length?'до '+Math.max(...powers)+' кВт':'—'}</b></div>
+ <div>Тариф${hint('tariff')}<b>${prices.length===1?prices[0]:'По разъёму'}</b></div>
+ <div>Разъём${hint('plug')}<b>${types.length===1?esc(types[0]):types.length+' типа'}</b></div></div>`;
+}
+function stationPanelMarkup(site,ports,chosen){
+ const a=stationAvailability(site);
+ const hint=stationHelp();
+ let html=site.restricted?'<p>Ограниченный доступ к станции</p>':'';
+ if(chosen){
+  const p=chosen;
+  html+=`<div class="bc-detail" data-kind="${p.kind}"><span class="bc-dot"></span>${esc(p.label)} · ${esc(displayType(p.c))}</div>`;
+  if(p.pct!==null)html+=`<div class="bc-charge"><strong>${p.pct}<small>%</small></strong><span><i style="width:${p.pct}%"></i></span></div>
+   <div class="bc-note">Текущий заряд автомобиля ${hint('percent')}</div>`;
+  else if(p.kind==='occupied')html+='<p class="bc-note">Оператор не передал процент заряда</p>';
+  html+=portFacts([p]);
+ }else{
+  const unknown=a.kind==='unknown', filtered=connectorFilterActive();
+  const title=!a.total?(filtered?'Нет подходящих разъёмов':'Нет данных'):unknown?'Статус неизвестен':a.free?'Свободно сейчас':a.kind==='faulted'?'Недоступно':'Свободных нет';
+  html+=`<div class="bc-total" data-kind="${a.kind}"><strong>${unknown?'—':a.free}</strong>
+   <span>${a.total?'из '+a.total:''}</span><div>${title}<button type="button" data-help="online" aria-label="Об онлайн-статусах"></button>
+   <small>${filtered?'По выбранным разъёмам':'На станции'}</small></div></div>`;
+  for(const [di,d] of (site.devices||[site]).entries()){
+   const group=ports.filter(p=>p.di===di);
+   const missing=(d.supportedConnectorTypes||[]).filter(t=>!group.some(p=>type(p.c)===t));
+   html+=`<div class="bc-heading">${esc(site.devices?.length>1?d.name||'Устройство '+(di+1):'Разъёмы')}<span>${esc(current(d)||'')}</span></div>`;
+   if(missing.length)html+='<p class="bc-note">'+esc(missing.join(', '))+' · порт не определён</p>';
+   if(!group.length){html+='<p class="bc-note">Нет информации о разъёмах</p>';continue}
+   html+='<div class="bc-grid" style="--cols:'+Math.min(group.length,3)+'">';
+   const expanded=panelState.expanded.has(d.id);
+   for(const p of group.slice(0,expanded?undefined:6)){
+    const watts=Number(p.c.powerKw)>0?' · '+esc(p.c.powerKw)+' кВт':'';
+    html+=`<button type="button" class="bc-port" data-index="${ports.indexOf(p)}" data-kind="${p.kind}" data-match="${p.match}">
+      <span>№ ${p.i+1}${filtered&&p.match?' ✓':''}<i class="bc-dot"></i></span>
+      <b>${p.pct!==null?p.pct+'%':esc(p.label)}</b>
+      <span>${esc(displayType(p.c))}${watts}</span></button>`;
+   }
+   html+='</div>';
+   if(group.length>6)html+=`<button type="button" class="bc-more" data-expand="${di}" aria-expanded="${expanded}">${expanded?'Свернуть':'Все разъёмы · '+group.length}</button>`;
+  }
+  if(ports.length)html+=portFacts(ports);
+ }
+ if(site.detailError)html+='<p class="bc-note">'+esc(site.detailError)+'</p>';
+ html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Доступность за 7 дней</div><p class="usage-insight-summary" id="usageSummary">Загружаем историю…</p><details class="usage-insight-details" id="usageDetails" hidden><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
+ if(chosen||a.kind==='occupied')html+='<p class="bc-note">Радар сообщит, когда на станции освободится любой разъём выбранного типа. <button type="button" data-help="alert" aria-label="О Радаре"></button></p>';
+ return html+'<div class="station-action-stack">'+(operatorAppLink(site.operator)?.outerHTML||'')+'</div>';
+}
+function panelActions(site){
+ const a=stationAvailability(site),route=route2gisLink(site);
+ const wait=activeWaits.find(w=>w.stationId===site.id);
+ const search=(a.kind==='faulted'||(!a.total&&connectorFilterActive()))&&document.querySelector('.smart-launch');
+ const radar=!!wait||(!search&&(a.kind==='occupied'||!route));
+ const box=$('stationPanelActions');
+ box.replaceChildren();
+ if(search&&!wait){
+  const btn=document.createElement('button');btn.type='button';btn.textContent='Найти другую станцию';
+  btn.onclick=()=>{closeStationPanel();search.click()};box.append(btn);
+ }
+ if(route){
+  route.setAttribute('aria-label','Маршрут в 2ГИС');
+  route.lastChild.textContent=radar||search?'':'Маршрут в 2ГИС';
+  box.append(route);
+ }
+ const temp=document.createElement('div');
+ temp.innerHTML=connectorAlertButton(site);
+ const bell=temp.firstElementChild;
+ bell.setAttribute('aria-label','Радар зарядок');
+ const label=bell.querySelector('span');
+ if(wait){label.dataset.waitId=wait.id;label.textContent='Ожидание · '+activeWaitsTime(activeWaitsRemaining(wait.deadline))}
+ else label.textContent=radar?'Сообщить, когда освободится':'';
+ if(radar)box.prepend(bell);else box.append(bell);
+}
+function setPanelSize(size){
+ panelState.size=size;
+ $('stationPanel').dataset.size=size;
+}
+$('stationPanelBody').addEventListener('click',event=>{
+ const btn=event.target.closest('[data-index],[data-expand]');
+ if(!btn||!selectedStation)return;
+ if(btn.hasAttribute('data-expand')){
+  const id=(selectedStation.devices||[selectedStation])[Number(btn.dataset.expand)].id;
+  if(!panelState.expanded.delete(id))panelState.expanded.add(id);
+  setPanelSize('full');renderStationPanel();return;
+ }
+ const p=panelPorts(selectedStation)[Number(btn.dataset.index)];
+ if(!p)return;
+ panelState.detail=p;panelState.scroll=$('stationPanelBody').scrollTop;
+ panelState.previous=panelState.size;
+ setPanelSize('full');renderStationPanel();$('stationPanelBody').scrollTop=0;
+ $('bcBack').focus({preventScroll:true});
+});
+$('bcBack').onclick=()=>{
+ panelState.detail=null;setPanelSize(panelState.previous||'normal');
+ renderStationPanel();$('stationPanelBody').scrollTop=panelState.scroll||0;
+};
 let selectedStation=null,stopSelectedDetails=null;
 function enableSheetDrag(panel,dismiss){
- const grip=panel.querySelector('.sheet-grip');
+ const grip=panel.querySelector('.sheet-grip'),station=panel.id==='stationPanel';
  let drag=null,gripMoved=false;
  function reset(){
   if(!drag)return;
@@ -1322,6 +1476,7 @@ function enableSheetDrag(panel,dismiss){
   drag=null;
   panel.classList.remove('is-dragging');
   panel.style.removeProperty('--sheet-drag-offset');
+  if(station)panel.style.removeProperty('height');
   if(grip.hasPointerCapture(pointerId))grip.releasePointerCapture(pointerId);
  }
  function trackMovement(event){
@@ -1333,12 +1488,14 @@ function enableSheetDrag(panel,dismiss){
   if(!panel.classList.contains('is-open')||drag||!event.isPrimary||event.button!==0)return;
   gripMoved=false;
   grip.setPointerCapture(event.pointerId);
-  drag={pointerId:event.pointerId,x:event.clientX,y:event.clientY,startedAt:event.timeStamp};
+  drag={height:panel.offsetHeight,pointerId:event.pointerId,x:event.clientX,y:event.clientY,startedAt:event.timeStamp};
   panel.classList.add('is-dragging');
  });
  grip.addEventListener('pointermove',event=>{
   if(event.pointerId!==drag?.pointerId)return;
-  panel.style.setProperty('--sheet-drag-offset',Math.max(0,trackMovement(event))+'px');
+  const delta=trackMovement(event);
+  if(station&&mobileMQ.matches&&(panelState.size!=='small'||delta<0))panel.style.height=Math.max(180,drag.height-delta)+'px';
+  else panel.style.setProperty('--sheet-drag-offset',Math.max(0,delta)+'px');
  });
  grip.addEventListener('pointerup',event=>{
   if(event.pointerId!==drag?.pointerId)return;
@@ -1346,7 +1503,14 @@ function enableSheetDrag(panel,dismiss){
   const threshold=Math.min(96,panel.offsetHeight*.3);
   const quickSwipe=distance>=36&&event.timeStamp-drag.startedAt<=180;
   reset();
-  if(gripMoved&&(distance>=threshold||quickSwipe))dismiss();
+  if(station&&mobileMQ.matches&&gripMoved){
+   const level=panelState.size;
+   if(distance<=-36)setPanelSize(level==='small'?'normal':'full');
+   else if(distance>48||quickSwipe){
+    if(level==='small'||distance>window.innerHeight*.46)dismiss();
+    else{setPanelSize(level==='full'?'normal':'small');$('stationPanelBody').scrollTop=0}
+   }
+  }else if(gripMoved&&(distance>=threshold||quickSwipe))dismiss();
  });
  for(const name of ['pointercancel','lostpointercapture']){
   grip.addEventListener(name,event=>{
@@ -1363,26 +1527,39 @@ function enableSheetDrag(panel,dismiss){
 const resetStationDrag=enableSheetDrag($('stationPanel'),closeStationPanel);
 const resetFilterDrag=enableSheetDrag($('filterSheet'),closeSheet);
 function renderStationPanel(){
- if(!selectedStation)return;
- $('stationOperator').textContent=selectedStation.operator;
- $('stationName').textContent=selectedStation.name;
- $('stationAddress').textContent=selectedStation.address||'Адрес не указан';
+ const site=selectedStation;
+ if(!site)return;
+ const ports=panelPorts(site),priorPort=panelState.detail;
+ const matches=priorPort?ports.filter(p=>priorPort.key?p.key===priorPort.key:p.c===priorPort.c):[];
+ const chosen=matches.length===1?matches[0]:null;
+ panelState.detail=chosen;
+ $('bcBack').hidden=!chosen;
+ $('stationOperator').textContent=site.operator;
+ $('stationName').textContent=chosen?'Разъём № '+(chosen.i+1):site.name;
+ const distance=userCoords&&validCoordinates(site)?' · '+distanceKm(userCoords,site).toLocaleString('ru-RU',{maximumFractionDigits:1})+' км':'';
+ $('stationAddress').textContent=chosen?(chosen.d.name||site.name):(site.address||'Адрес не указан')+distance;
  const body=$('stationPanelBody'),scroll=body.scrollTop;
  const prior=$('stationUsageInsight');
- body.innerHTML=stationPanelMarkup(selectedStation);
+ body.innerHTML=stationPanelMarkup(site,ports,chosen);
  const usage=$('stationUsageInsight');
- if(prior && prior.dataset.station===selectedStation.id)usage.replaceWith(prior);
- else{usage.dataset.station=selectedStation.id;void loadStationUsage(selectedStation)}
- $('stationPanelActions').innerHTML=stationNavigationActions(selectedStation);
+ const scope=JSON.stringify([site.id,chosen?.i,chosen?chosen.key||'missing':'all']);
+ if(prior&&prior.dataset.scope===scope&&prior.dataset.version===String(panelState.version))usage.replaceWith(prior);
+ else{
+  usage.dataset.scope=scope;usage.dataset.version=String(panelState.version);
+  void loadStationUsage(site,chosen);
+ }
+ panelActions(site);
  body.scrollTop=scroll;
 }
-async function loadStationUsage(site){
+async function loadStationUsage(site,chosen){
  const root=$('stationUsageInsight'),summary=$('usageSummary'),details=$('usageDetails'),body=$('usageDetailsBody');
  details.hidden=true;
  try{
-  const response=await fetch('/api/station-usage.php?stationId='+encodeURIComponent(site.id));
+  if(chosen&&!chosen.key){summary.textContent='Нет истории для этого рукава';return}
+  const state=panelState;
+  const response=await (state.request??=fetch('/api/station-usage.php?stationId='+encodeURIComponent(site.id)));
   if(!response.ok)throw Error();
-  const rows=await response.json();
+  const rows=await (state.rows??=response.json());
   if(!root.isConnected)return;
   const ports=new Map();
   for(const device of site.devices||[site]){
@@ -1392,7 +1569,7 @@ async function loadStationUsage(site){
    });
   }
   const types=rows.filter(r=>!r.key.startsWith('@')).sort((a,b)=>a.key.localeCompare(b.key));
-  const items=types.concat(rows.filter(r=>ports.get(r.key)));
+  const items=chosen?rows.filter(r=>r.key===chosen.key):types.concat(rows.filter(r=>ports.get(r.key)));
   if(!items.length){summary.textContent='Собираем данные о доступности';return}
   summary.textContent=items.slice(0,2).map(r=>(ports.get(r.key)||r.key)+' · '+r.percent+'%').join('  /  ')+' · за 7 дней';
   details.hidden=false;
@@ -1419,6 +1596,13 @@ async function loadStationUsage(site){
    });
   };
   select.onchange();
+  if(chosen){
+   select.hidden=true;details.open=true;
+   summary.textContent='Рукав № '+(chosen.i+1)+' · свободен в '+items[0].percent+'% наблюдений';
+   const best=items[0].hours.reduce((b,v,h)=>v!==null&&(b<0||v>items[0].hours[b])?h:b,-1);
+   if(best>=0&&items[0].samples>=1440&&items[0].hours.every(v=>v!==null)&&items[0].hours[best]>items[0].percent)
+    summary.textContent+=' · чаще свободен с '+best+':00 до '+(best+1)+':00';
+  }
  }catch{summary.textContent='История временно недоступна';details.hidden=true}
 }
 function closeStationPanel(){
@@ -1428,11 +1612,16 @@ function closeStationPanel(){
  $('stationPanel').classList.remove('is-open');
  $('stationPanel').setAttribute('aria-hidden','true');
 }
-function openStationPanel(site){
+function openStationPanel(site){showStationPanel(site,null)}
+function showStationPanel(site,restore){
   window.evTrack?.('station_open');
  closeStationPanel();
  closeSheet();
  selectedStation=site;
+ panelState=restore||{size:'normal',expanded:new Set(),detail:null};
+ panelState.version=(panelState.version||0)+1;
+ panelState.request=null;panelState.rows=null;
+ setPanelSize(panelState.size);
  $('mobileFavorite').innerHTML=favoriteButton(site.id,true);
  const favoriteStatus=$('mobileFavoriteMessage');
  favoriteStatus.dataset.favoriteStatus=site.id;
@@ -1586,13 +1775,13 @@ async function refresh(){
    x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];
   refreshTypes();
   if(activeWaitsDialog.open)renderActiveWaits();
-  const openId=selectedStation?.id;
+  const openId=selectedStation?.id,restorePanel=panelState;
   const panelScroll=$('stationPanelBody').scrollTop;
   draw();
   if(openId){
    const site=stations.find(site=>site.id===openId&&(matches(site)||smartSearch?.hasResult(openId)||notificationStationId===openId));
    if(site){
-    openStationPanel(site);
+    showStationPanel(site,restorePanel);
     $('stationPanelBody').scrollTop=panelScroll;
    }
   }
