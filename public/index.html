@@ -471,7 +471,9 @@ html[data-theme=dark] #stationPanel{--bc-card:#282828;--bc-paper:#171717;--bc-in
 #stationPanel .bc-port[data-match=false]{border:1px dashed var(--line);background:transparent}
 #stationPanel .bc-port:active{transform:scale(.97)}
 .bc-port span{display:flex;align-items:center;width:100%;justify-content:space-between;color:var(--bc-muted);font-size:11px}
-.bc-port b{font-size:15px;font-weight:600;letter-spacing:-.025em}
+.bc-port b{width:100%;font-size:15px;font-weight:600;letter-spacing:-.025em}
+.bc-port .bc-level{display:block;width:100%;height:3px;margin-top:5px;border-radius:3px;background:color-mix(in srgb,currentColor 13%,transparent)}
+.bc-level>i{display:block;height:100%;border-radius:inherit;background:currentColor}
 .bc-port[data-kind=available] b{color:var(--bc-accent)}
 .bc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot)}
 .bc-more{display:block;width:100%;border:0;background:none;color:inherit;min-height:44px;cursor:pointer}
@@ -1405,7 +1407,7 @@ function stationPanelMarkup(site,ports,chosen){
     const watts=Number(p.c.powerKw)>0?' · '+esc(p.c.powerKw)+' кВт':'';
     html+=`<button type="button" class="bc-port" data-index="${ports.indexOf(p)}" data-kind="${p.kind}" data-match="${p.match}">
       <span>№ ${p.i+1}${filtered&&p.match?' ✓':''}<i class="bc-dot"></i></span>
-      <b>${p.pct!==null?p.pct+'%':esc(p.label)}</b>
+      <b>${p.pct!==null?`${p.pct}%<i class="bc-level" aria-hidden="true"><i style="width:${p.pct}%"></i></i>`:esc(p.label)}</b>
       <span>${esc(displayType(p.c))}${watts}</span></button>`;
    }
    html+='</div>';
