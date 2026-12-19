@@ -34,6 +34,14 @@ test('Station cards separate busy, missing, completed and unavailable states',()
  const [grid,detail,ports]=view(site);
  assert.deepEqual(ports.map(p=>p.kind),['available','occupied','occupied','unknown','faulted','done']);
  assert.equal(ports[2].pct,null);
+ for(const percentage of [0,32.5,100,null,101,-1]){
+  const sample=structuredClone(site);
+  sample.connectors[1].percentage=percentage;
+  const [markup]=view(sample);
+  const valid=percentage!==null&&percentage>=0&&percentage<=100;
+  assert.equal(markup.includes('class="bc-level"'),valid);
+  if(valid)assert.ok(markup.includes('width:'+percentage+'%'));
+ }
  assert.match(grid,/Завершено/);
  assert.match(detail,/82<small>%/);
  assert.doesNotMatch(detail,/bc-grid/);
@@ -55,6 +63,19 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
    const check=ok=>{if(!ok)throw Error('panel check')};
    check(document.querySelectorAll('.bc-port').length===6);
    check($('stationPanelActions').firstElementChild.tagName==='A');
+   const route=document.querySelector('#stationPanelActions .route-yandex');
+   check(route.dataset.navigator==='yandexnavi://build_route_on_map?lat_to=42&lon_to=74');
+   check(new URL(route.href).searchParams.get('rtext')==='~42,74');
+   check(!routeYandexLink({lat:null,lng:74})&&!routeYandexLink({lat:91,lng:74}));
+   check($('stationPanelActions').scrollWidth<=$('stationPanelActions').clientWidth);
+   for(const theme of ['dark','light']){
+    document.documentElement.dataset.theme=theme;
+    const bar=document.querySelector('.bc-level');
+    check(document.querySelectorAll('.bc-level').length===1);
+    check(bar.offsetHeight===3 && bar.offsetWidth>0);
+    check(getComputedStyle(bar.firstElementChild).backgroundColor===getComputedStyle(bar).color);
+    check(Math.abs(bar.firstElementChild.getBoundingClientRect().width/bar.getBoundingClientRect().width-.82)<.01);
+   }
    document.querySelectorAll('.bc-port')[1].click();
    setTimeout(()=>{
     check(document.querySelectorAll('.usage-bars button').length===24);
@@ -63,6 +84,8 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
     check($('stationPanelBody').scrollWidth<=$('stationPanelBody').clientWidth);
     selectedStation.connectors.shift();renderStationPanel();
     check($('stationPanelActions').firstElementChild.hasAttribute('data-connector-alert'));
+    check($('stationPanelActions').querySelectorAll('a').length===2);
+    check($('stationPanelActions').scrollWidth<=$('stationPanelActions').clientWidth);
     document.body.dataset.passed='yes';
    },10);`
   ].join('\n');
