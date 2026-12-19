@@ -2125,9 +2125,9 @@ function operatorAppLink(operator){
   return group;
 }
 function stationNavigationActions(s){
-  const route=route2gisLink(s)?.outerHTML??'';
+  const route=(route2gisLink(s)?.outerHTML??'')+(routeYandexLink(s)?.outerHTML??'');
   const app=operatorAppLink(s.operator)?.outerHTML??'';
-  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+(routeYandexLink(s)?.outerHTML||'')+app+'</div>';
+  return '<div class="station-action-stack"><div class="help-action">'+connectorAlertButton(s)+'<button type="button" data-help="alert" aria-label="Справка. Сообщить, когда освободится" aria-haspopup="dialog"></button></div>'+route+app+'</div>';
 }
 (function(){
 var $=function(id){return document.getElementById(id);},csrf='',signed=false,pairTimer=null,pairEpoch=0,target=null;
