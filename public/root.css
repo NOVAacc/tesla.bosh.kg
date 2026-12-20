@@ -142,3 +142,149 @@ section[aria-labelledby="publishedBusinessTitle"] .donation-form input:not([type
 .finance-disclosure{font-size:16px;font-weight:650}
 .finance-payment-ids[open]{min-width:150px}
 .finance-payment-ids div{margin-top:5px;font-size:12px}
+
+/* Shared admin layout */
+:root {
+  background: #f4f5f7;
+  color: #191d23;
+  --admin-line: #dce0e6;
+}
+.admin {
+  max-width: 1120px;
+  overflow-wrap: anywhere;
+  accent-color: #176750;
+}
+.admin > nav:first-child { font-size: 14px; color: #525d69; }
+.admin h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.035em; }
+.admin :is(h2,h3) { font-size: 20px; letter-spacing: -.02em; }
+.admin .root-menu {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  width: 100%;
+  padding: 6px;
+  margin-bottom: 22px;
+  background: #fff;
+  border: 1px solid var(--admin-line);
+  border-radius: 18px;
+}
+.admin .root-menu a {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  min-height: 44px;
+  padding: 8px;
+  font-weight: 550;
+  border-radius: 12px;
+}
+.admin .root-menu a:not([aria-current]):hover { background: #eef1f4; }
+.admin :focus-visible { outline: 3px solid #28765f; outline-offset: 2px; }
+.admin :is(.card,.faq-admin-card,section[aria-labelledby="iosAnalyticsTitle"]) {
+  background: white;
+  border: 1px solid #e4e7eb;
+  border-radius: 18px;
+  padding: clamp(14px, 2vw, 22px);
+}
+.admin > section + section { margin-top: 18px; }
+.admin .section-heading { gap: 12px; }
+.admin :is(form,fieldset,label,.section-heading > *, .faq-card-heading h3) {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin :is(form.faq-editor,.donation-form,.donation-form fieldset) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 16px;
+}
+.admin :is(.donation-form,form.faq-editor) { max-width: 720px; margin-top: 18px; }
+.admin .donation-form fieldset {
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--admin-line);
+  border-radius: 14px;
+}
+.admin legend { font-weight: 650; padding: 0 6px; }
+.admin :is(.donation-form,.faq-editor) label:not(.check) {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 6px;
+  color: #414b57;
+  font: 600 14px/1.4 system-ui,sans-serif;
+}
+.admin :is(.donation-form,.faq-editor) label:has(> input[type=checkbox]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+main.admin form :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=submit],[type=color],[type=range]),select,textarea),
+.admin #faqFilter, .admin #analyticsDays {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 46px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #cdd3db;
+  border-radius: 11px;
+  background: #fff;
+  color: #191d23;
+  font: 400 16px/1.45 system-ui,sans-serif;
+}
+.admin .section-heading :is(#faqFilter,#analyticsDays) { width: min(100%,300px); }
+.admin textarea { resize: vertical; }
+.admin :is(.faq-buttons,.faq-form-row) { flex-wrap: wrap; gap: 12px; }
+.admin :is(button:not([data-help],.move,#prTap,#prClose),.action,.shop-primary,.shop-secondary) {
+  max-width: 100%;
+  justify-content: center;
+  border-radius: 11px;
+  white-space: normal;
+}
+.admin form.faq-editor > button { justify-self: start; }
+.admin :is(.table-wrap,.root-user-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  margin-block: 14px;
+  border: 1px solid #e4e7eb;
+  border-radius: 12px;
+}
+.admin .table-wrap table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.admin .table-wrap :is(td,th) {
+  padding: 12px 14px;
+  border-bottom: 1px solid #edf0f3;
+  overflow-wrap: normal;
+}
+.admin .table-wrap th { background: #f7f8fa; color: #525d69; font-size: 13px; }
+.admin .table-wrap tr:last-child td { border: 0; }
+.admin .root-user-table { min-width: 540px; }
+.admin .finance-admin .root-user-table { min-width: 780px; }
+@media (max-width: 900px) {
+  .admin .root-menu { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .admin { width: calc(100% - 24px); }
+  .admin .root-menu { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .admin .root-menu a { font-size: 13px; padding: 6px; }
+  .admin .donation-form fieldset { padding: 10px; }
+  .admin .faq-form-row { align-items: stretch; flex-direction: column; }
+  .admin .faq-form-row label:first-child { max-width: 100%; }
+  .admin .section-heading button { flex-shrink: 1; }
+}
+
+.admin [hidden] { display: none !important; }
+.admin .section-heading > div:has(#analyticsDays) {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin .section-heading #analyticsDays { width: auto; }
+.admin #newsEditor .faq-form-row > label { flex: 1 1 190px; max-width: 100%; }
+.admin #newsEditor .faq-form-row { flex-direction: row; }
+.admin .promos label:not(.pr-check) > :is(input,select,textarea) { margin-top: 6px; }
