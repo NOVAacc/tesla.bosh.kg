@@ -35,6 +35,7 @@ fs.writeFileSync(file,src);
 if(!/targetSdkVersion\s*=\s*(?:3[6-9]|[4-9]\d)\b/.test(fs.readFileSync('android/variables.gradle','utf8'))) throw Error('Check target SDK >=36');
 const manifest='android/app/src/main/AndroidManifest.xml';
 let xml=fs.readFileSync(manifest,'utf8');
+if(!xml.includes('@mipmap/bosh_icon')) {
 for(const name of ['icon','roundIcon']){
  const re=new RegExp('android:'+name+'="[^"]+"');
  if(!re.test(xml)) throw Error(name);
@@ -43,6 +44,7 @@ for(const name of ['icon','roundIcon']){
 fs.writeFileSync(manifest,xml);
 fs.mkdirSync('android/app/src/main/res/drawable-nodpi',{recursive:true});
 fs.copyFileSync('../public/icons/icon-512.png','android/app/src/main/res/drawable-nodpi/bosh_launcher.png');
+}
 JS
 cd android
 bash gradlew --no-daemon :app:assembleDebug :app:bundleRelease :app:lintRelease
