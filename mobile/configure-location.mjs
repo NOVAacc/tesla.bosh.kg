@@ -5,7 +5,7 @@ import { configureIosLiveActivity } from './configure-ios-live-activity.mjs';
 
 const platform = process.env.CAPACITOR_PLATFORM_NAME;
 const locationPurpose = 'Bosh Charge использует местоположение для поиска ближайших зарядных станций.';
-const androidPermissions = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION'];
+const androidPermissions = ['ACCESS_COARSE_LOCATION', 'ACCESS_FINE_LOCATION', 'POST_NOTIFICATIONS'];
 
 async function insertMissing(file, closingTag, entries) {
   const xml = await readFile(file, 'utf8');
