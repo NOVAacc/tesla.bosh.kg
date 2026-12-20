@@ -1045,7 +1045,7 @@ document.addEventListener('click',async event=>{
 });
 const connectorAlertDialog=$('connectorAlertDialog');
 const connectorAlertUrl='/api/account.php?action=connector_alerts';
-const connectorActivity=window.Capacitor?.getPlatform?.()==='ios'&&
+const connectorActivity=['ios','android'].includes(window.Capacitor?.getPlatform?.())&&
  window.Capacitor.isPluginAvailable?.('BoshConnectorActivity')?window.Capacitor.Plugins.BoshConnectorActivity:null;
 let connectorActivityCsrf,connectorActivityQueue=Promise.resolve();
 const activeWaitsButton=$('activeWaitsButton'),activeWaitsDialog=$('activeWaitsDialog');
@@ -1154,7 +1154,11 @@ async function refreshConnectorActivity(){
  })();
  try{await activeWaitsRequest;}finally{activeWaitsRequest=null;}
 }
-if(connectorActivity){
+if(connectorActivity && window.Capacitor.getPlatform()==='android'){
+ window.Capacitor.Plugins.PushNotifications?.addListener('pushNotificationReceived',()=>{
+  void refreshConnectorActivity().catch(console.warn);
+ });
+}else if(connectorActivity){
  void registerConnectorActivityTokens().catch(console.warn);
 }
 async function registerConnectorActivityTokens(){
