@@ -1570,9 +1570,18 @@ async function loadStationUsage(site,chosen){
  try{
   if(chosen&&!chosen.key){summary.textContent='Нет истории для этого рукава';return}
   const state=panelState;
-  const response=await (state.request??=fetch('/api/station-usage.php?stationId='+encodeURIComponent(site.id)));
-  if(!response.ok)throw Error();
-  const rows=await (state.rows??=response.json());
+  const request=state.request??=platform.fetchData('/api/station-usage.php?stationId='+encodeURIComponent(site.id))
+   .then(response=>{
+    if(!response.ok)throw Error('Station history HTTP '+response.status);
+    return response.json();
+   }).then(rows=>{
+    if(!Array.isArray(rows))throw Error('Invalid station history');
+    return rows;
+   });
+  const rows=await request.catch(error=>{
+   if(state.request===request)state.request=null;
+   throw error;
+  });
   if(!root.isConnected)return;
   const ports=new Map();
   for(const device of site.devices||[site]){
@@ -1633,7 +1642,7 @@ function showStationPanel(site,restore){
  selectedStation=site;
  panelState=restore||{size:'normal',expanded:new Set(),detail:null};
  panelState.version=(panelState.version||0)+1;
- panelState.request=null;panelState.rows=null;
+ panelState.request=null;
  setPanelSize(panelState.size);
  $('mobileFavorite').innerHTML=favoriteButton(site.id,true);
  const favoriteStatus=$('mobileFavoriteMessage');
