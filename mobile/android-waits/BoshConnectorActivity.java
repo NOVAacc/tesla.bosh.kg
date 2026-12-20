@@ -6,18 +6,27 @@ import android.os.*;
 import android.widget.RemoteViews;
 import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import android.util.Log;
 import org.json.*;
 
-@CapacitorPlugin(name = "BoshConnectorActivity")
+@CapacitorPlugin(name = "BoshConnectorActivity", permissions = {
+    @Permission(alias = "waitNotifications", strings = {"android.permission.POST_NOTIFICATIONS"})
+})
 public class BoshConnectorActivity extends Plugin {
     private static final String CHANNEL = "bosh_waits";
     private static final String TARGET = "kg.bosh.tesla.WAIT_STATION";
     private static final int ID = 73215;
     private static final int FLAGS = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     private static final Handler clock = new Handler(Looper.getMainLooper());
+    private static final Handler expiry = new Handler(Looper.getMainLooper());
     private String station;
+    private boolean warned;
+    private static final String TAG = "BoshWait";
 
     @Override public void load() {
+        Log.i(TAG, "Wait plugin ready v2");
         consume(getActivity().getIntent());
     }
 
@@ -49,9 +58,60 @@ public class BoshConnectorActivity extends Plugin {
         JSArray waits = call.getArray("waits", new JSArray());
         clock.post(() -> {
             ctx.getSharedPreferences(CHANNEL, 0).edit().putString("rows", waits.toString()).apply();
-            render(ctx);
-            call.resolve();
+            Log.i(TAG, "sync count=" + waits.length());
+            if (waits.length() == 0) warned = false;
+            SharedPreferences prefs = ctx.getSharedPreferences(CHANNEL, 0);
+            if (waits.length() > 0 && Build.VERSION.SDK_INT >= 33 &&
+                !ctx.getSystemService(NotificationManager.class).areNotificationsEnabled() &&
+                !prefs.getBoolean("asked", false) &&
+                getPermissionState("waitNotifications") != PermissionState.DENIED) {
+                prefs.edit().putBoolean("asked", true).apply();
+                requestPermissionForAlias("waitNotifications", call, "afterPermission");
+                return;
+            }
+            finishSync(call);
         });
+    }
+
+    @PermissionCallback private void afterPermission(PluginCall call) {
+        clock.post(() -> finishSync(call));
+    }
+
+    private void finishSync(PluginCall call) {
+        Context ctx = getContext().getApplicationContext();
+        try {
+            render(ctx);
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            boolean blocked = !nm.areNotificationsEnabled();
+            boolean muted = Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) != null &&
+                nm.getNotificationChannel(CHANNEL).getImportance() == NotificationManager.IMPORTANCE_NONE;
+            if (!blocked && !muted) warned = false;
+            if (!warned && (blocked || muted) && ctx.getSharedPreferences(CHANNEL, 0).contains("rows")
+                    && !getActivity().isFinishing() && getActivity().hasWindowFocus()) {
+                warned = true;
+                new AlertDialog.Builder(getActivity())
+                    .setTitle("Таймер ожидания скрыт")
+                    .setMessage(blocked ? "Разрешите уведомления Bosh Charge для показа таймера."
+                        : "Включите канал «Ожидание разъёма» для показа таймера.")
+                    .setNegativeButton("Позже", null)
+                    .setPositiveButton("Настройки", (dialog, which) -> {
+                        Intent settings = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            android.net.Uri.parse("package:" + ctx.getPackageName()));
+                        if (Build.VERSION.SDK_INT >= 26) {
+                            Intent specific = new Intent(blocked ? "android.settings.APP_NOTIFICATION_SETTINGS"
+                                : "android.settings.CHANNEL_NOTIFICATION_SETTINGS")
+                                .putExtra("android.provider.extra.APP_PACKAGE", ctx.getPackageName())
+                                .putExtra("android.provider.extra.CHANNEL_ID", CHANNEL);
+                            if (specific.resolveActivity(ctx.getPackageManager()) != null) settings = specific;
+                        }
+                        getActivity().startActivity(settings);
+                    }).show();
+            }
+            call.resolve();
+        } catch (RuntimeException e) {
+            Log.e(TAG, "Unable to show wait", e);
+            call.reject("Не удалось показать таймер", e);
+        }
     }
 
     public static class Refresh extends BroadcastReceiver {
@@ -71,7 +131,7 @@ public class BoshConnectorActivity extends Plugin {
         NotificationManager nm = ctx.getSystemService(NotificationManager.class);
         AlarmManager alarms = ctx.getSystemService(AlarmManager.class);
         PendingIntent next = PendingIntent.getBroadcast(ctx, ID, new Intent(ctx, Refresh.class), FLAGS);
-        clock.removeCallbacksAndMessages(null);
+        expiry.removeCallbacksAndMessages(null);
         alarms.cancel(next);
         SharedPreferences prefs = ctx.getSharedPreferences(CHANNEL, 0);
         JSONArray rows = new JSONArray();
@@ -84,15 +144,23 @@ public class BoshConnectorActivity extends Plugin {
             }
         } catch (JSONException ignored) {}
         int count = rows.length();
-        if (count == 0 || !nm.areNotificationsEnabled()) {
+        if (count == 0) {
             nm.cancel(ID);
             prefs.edit().remove("rows").apply();
             return;
         }
+        if (!nm.areNotificationsEnabled()) {
+            Log.w(TAG, "Notification permission disabled");
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "Ожидание разъёма", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "Ожидание разъёма", NotificationManager.IMPORTANCE_DEFAULT);
+            channel.setSound(null, null);
             channel.setShowBadge(false);
             nm.createNotificationChannel(channel);
+            int importance = nm.getNotificationChannel(CHANNEL).getImportance();
+            Log.i(TAG, "channel importance=" + importance);
+            if (importance == NotificationManager.IMPORTANCE_NONE) return;
         }
         JSONObject first = rows.optJSONObject(0);
         long delay = first.optLong("expiresAt") * 1000L - now;
@@ -103,13 +171,21 @@ public class BoshConnectorActivity extends Plugin {
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentTitle(title).setContentText(label(first, false))
             .setContentIntent(open(ctx, first, 0))
-            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
-            .setStyle(new Notification.DecoratedCustomViewStyle())
-            .setCustomContentView(view(ctx, rows, title, true, base-now))
-            .setCustomBigContentView(view(ctx, rows, title, false, base-now));
-        try { nm.notify(ID, b.build()); } catch (SecurityException ignored) { return; }
+            .setOngoing(true).setOnlyAlertOnce(true).setShowWhen(true)
+            .setWhen(now + delay).setUsesChronometer(true).setChronometerCountDown(true);
+        if (count > 1) {
+            b.setStyle(new Notification.DecoratedCustomViewStyle())
+             .setCustomBigContentView(view(ctx, rows, title, false, base-now));
+        }
+        try {
+            nm.notify(ID, b.build());
+            Log.i(TAG, "posted count=" + count);
+        } catch (SecurityException error) {
+            Log.w(TAG, "Notification denied", error);
+            return;
+        }
         // The system owns the ticking clocks. Rebuild only at a deadline.
-        clock.postDelayed(() -> render(ctx), delay + 50);
+        expiry.postDelayed(() -> render(ctx), delay + 50);
         if (count > 1 || Build.VERSION.SDK_INT < 26)
             alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME, base + delay + 50, next);
     }
