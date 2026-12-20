@@ -253,8 +253,7 @@ body:has(:is(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,#mapLayer
  .toolbar,.toolbar .top{display:contents}
  .toolbar .brand{display:none}
  .app::after{content:"";position:absolute;inset:0 0 auto;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:850;pointer-events:none;background:#1624372e;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
- .native-map .app::after{background:#f6f7f9;-webkit-backdrop-filter:none;backdrop-filter:none}
- html.native-map[data-theme=dark] .app::after{background:#111317}
+ .native-map .app::after{content:none}
  .nearby-header{padding-top:calc(17px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
 }
 .map-layers{position:absolute;z-index:710;right:max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)));top:50%;transform:translateY(-50%);border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26}
