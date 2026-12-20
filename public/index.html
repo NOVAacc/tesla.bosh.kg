@@ -614,6 +614,7 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в Bosh Charge</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
 <dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=10" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
 const platform=window.TeslaMapPlatform;
+const androidMap=platform.native&&window.Capacitor?.getPlatform?.()==='android';
 if(platform.native)document.querySelectorAll('[data-web-download]').forEach(link=>link.remove());
 let nativeSessionReady;
 const driveMode=/^\/drive\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('mode')==='drive';
@@ -1656,7 +1657,10 @@ function distanceKm(a,b){
 }
 function nearbySortedStations(){
  const entries=stations.filter(s=>validCoordinates(s)&&matches(s));
- if(userCoords)entries.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b)||a.name.localeCompare(b.name,'ru'));
+ if(userCoords&&androidMap){
+   const km=new Map(entries.map(site=>[site,distanceKm(userCoords,site)]));
+   entries.sort((a,b)=>km.get(a)-km.get(b)||a.name.localeCompare(b.name,'ru'));
+ }else if(userCoords)entries.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b)||a.name.localeCompare(b.name,'ru'));
  else entries.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
  return entries;
 }
@@ -1674,8 +1678,11 @@ function requestLocation(center){
    renderStationList();
  },{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
 }
+let nearbyObserver;
 function renderStationList(){
  if(!listMode)return;
+ nearbyObserver?.disconnect();
+ nearbyObserver=null;
  const label=$('nearbyLocation');
  if(locationState==='ready'&&userCoords)label.textContent='От ближайшей к дальней · расстояние по прямой';
  else{
@@ -1688,11 +1695,12 @@ function renderStationList(){
    }
  }
  const container=$('nearbyContent'),oldScroll=$('stationListView').scrollTop;
+ const previousCount=container.childElementCount;
  container.replaceChildren();
  if(!stationsLoaded&&!stations.length)return;
  const entries=nearbySortedStations();
  if(!entries.length){const empty=document.createElement('p');empty.className='nearby-empty';empty.textContent='По выбранным фильтрам станции не найдены';container.append(empty);return}
- for(const site of entries){
+ function cardFor(site){
    const ports=relevantPorts(site),availability=stationAvailability(site);
    const types=[...new Set(ports.map(x=>type(x.connector)).filter(Boolean))];
    const entry=document.createElement('article');entry.className='nearby-entry';
@@ -1719,12 +1727,32 @@ function renderStationList(){
    const actions=document.createElement('div');
    actions.innerHTML=`${favoriteButton(site.id)}<div class="station-favorite-message" data-favorite-status="${esc(site.id)}" role="status">${favoriteNotice(site.id)}</div>`;
    entry.append(card,actions);
-   container.append(entry);
+   return entry;
  }
+ const lazy=androidMap&&typeof IntersectionObserver==='function';
+ const batch=24;
+ let cursor=0;
+ function appendCards(limit){
+   const fragment=document.createDocumentFragment();
+   const end=Math.min(entries.length,cursor+limit);
+   while(cursor<end)fragment.append(cardFor(entries[cursor++]));
+   container.append(fragment);
+   if(cursor<entries.length)nearbyObserver.observe(container.lastElementChild);
+ }
+ if(lazy){
+   nearbyObserver=new IntersectionObserver((changes,observer)=>{
+     if(observer!==nearbyObserver||!listMode)return;
+     if(!changes.some(change=>change.isIntersecting&&change.target===container.lastElementChild))return;
+     observer.disconnect();
+     appendCards(batch);
+   },{root:$('stationListView'),rootMargin:'800px 0px'});
+ }
+ appendCards(lazy?Math.max(batch,oldScroll>0?previousCount:0):entries.length);
  $('stationListView').scrollTop=oldScroll;
 }
 function setListMode(enabled){
  listMode=!!enabled;
+ if(!listMode){nearbyObserver?.disconnect();nearbyObserver=null;}
  const actions=$('chargingActions');
  if(listMode)$('nearbyHeader').append(actions);
  else $('mapLoading').before(actions);
@@ -1746,7 +1774,95 @@ function setListMode(enabled){
 
 const visibleMarkers=new Map();
 let smartSearch, notificationStationId;
-function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, RedPay: ${meta.redpay?.count||0}`}
+// Leaflet 1.9 Canvas keeps hit testing, projection and zoom in the map renderer.
+// Share the raster artwork across stations, never their live data.
+function createAndroidPins(){
+ if(!androidMap||!L.Browser.canvas||typeof Path2D!=='function')return null;
+ const renderer=L.canvas({padding:0.28});
+ const icons=new Map();
+ const networks={'SPARK KG':['spark','S'],WeWay:['weway','W'],EVION:['evion','E'],TazaTok:['tazatok','T'],RedPay:['redpay','R']};
+ const colors={available:'#087b49',occupied:'#a15a00',faulted:'#ba303b',unknown:'#546475'};
+ function artwork(operator,kind){
+   const [network,letter]=networks[operator]||['other','?'];
+   const key=network+':'+kind;
+   if(icons.has(key))return icons.get(key);
+   const image=document.createElement('canvas');
+   image.width=image.height=96;
+   const ctx=image.getContext('2d');
+   ctx.scale(2,2);
+   function disc(x,y,r,border,color){
+     ctx.beginPath();ctx.arc(x,y,r-border/2,0,Math.PI*2);
+     ctx.fillStyle=color;ctx.fill();
+     ctx.strokeStyle='white';ctx.lineWidth=border;ctx.stroke();
+   }
+   ctx.shadowColor='#0004';ctx.shadowBlur=7;ctx.shadowOffsetY=2;
+   disc(24,24,15.5,3,getComputedStyle(document.documentElement).getPropertyValue('--network-'+network).trim()||'#8794a5');
+   ctx.shadowColor='transparent';
+   ctx.fillStyle='white';ctx.font='700 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText(letter,24,24.5);
+   disc(34.5,34.5,9,2,colors[kind]);
+   ctx.translate(29.5,29.5);ctx.scale(10/12,10/12);
+   ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=1.8;
+   ctx.stroke(new Path2D(availabilityStyles[kind].path));
+   icons.set(key,image);
+   return image;
+ }
+ const Pin=L.CircleMarker.extend({
+   _updatePath(){
+     if(!this._renderer._drawing||this._empty())return;
+     const ctx=this._renderer._ctx;
+     ctx.save();
+     ctx.globalAlpha=this.options.opacity;
+     ctx.drawImage(this.image,this._point.x-24,this._point.y-24,48,48);
+     ctx.restore();
+   },
+   _containsPoint(point){return this._point.distanceTo(point)<=19;},
+   setOpacity(value){
+     if(this.options.opacity!==value){this.options.opacity=value;this.redraw();}
+     return this;
+   }
+ });
+ return function sync(pins,seen,site,kind){
+   seen.add(site.id);
+   const image=artwork(site.operator,kind);
+   let pin=pins.get(site.id);
+   if(!pin){
+     pin=new Pin([site.lat,site.lng],{renderer,radius:24,stroke:false,opacity:1,bubblingMouseEvents:false});
+     pin.image=image;
+     pin.on('click',()=>openStationPanel(pin.site));
+     pins.set(site.id,pin);
+     pin.addTo(layer);
+   }else{
+     const previous=pin.getLatLng();
+     const changed=pin.image!==image;
+     pin.image=image;
+     if(previous.lat!==+site.lat||previous.lng!==+site.lng)pin.setLatLng([site.lat,site.lng]);
+     else if(changed)pin.redraw();
+   }
+   pin.site=site;
+ };
+}
+const syncAndroidPin=createAndroidPins();
+function draw(){
+ closeStationPanel();
+ const seen=new Set();
+ if(!syncAndroidPin){layer.clearLayers();visibleMarkers.clear();}
+ let shown=0,units=0,ports=0,free=0;
+ for(const s of stations){
+   if(!matches(s))continue;
+   const parts=flatten(s);
+   shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;
+   const availability=stationAvailability(s);
+   if(syncAndroidPin){
+     if(validCoordinates(s))syncAndroidPin(visibleMarkers,seen,s,availability.kind);
+     continue;
+   }
+   const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)
+ }
+ if(syncAndroidPin)for(const [id,pin] of visibleMarkers){
+   if(!seen.has(id)){layer.removeLayer(pin);visibleMarkers.delete(id);}
+ }
+ smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, RedPay: ${meta.redpay?.count||0}`}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
