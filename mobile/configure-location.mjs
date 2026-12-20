@@ -131,4 +131,6 @@ if (platform === 'ios') {
     }));
   const {configureWaits} = await import('./android-waits.mjs');
   await configureWaits(javaDir, manifest);
+  const {configurePush} = await import('./android-push.mjs');
+  await configurePush(manifest);
 }
