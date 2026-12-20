@@ -220,7 +220,7 @@
 
   window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation, operatorApp, openOperatorApp };
 
-  if (ios) void connectLiveActivity().catch(console.warn);
+  if (ios || android) void connectLiveActivity().catch(console.warn);
 
   async function connectLiveActivity() {
     if (!capacitor.isPluginAvailable?.('BoshConnectorActivity')) return;
