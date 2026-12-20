@@ -129,4 +129,6 @@ if (platform === 'ios') {
       const name = 'android.permission.' + permission;
       return ['"' + name + '"', '    <uses-permission android:name="' + name + '" />'];
     }));
+  const {configureWaits} = await import('./android-waits.mjs');
+  await configureWaits(javaDir, manifest);
 }
