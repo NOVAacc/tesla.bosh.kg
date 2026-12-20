@@ -614,7 +614,7 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в Bosh Charge</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
 <dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=10" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
 const platform=window.TeslaMapPlatform;
-const androidMap=platform.native&&window.Capacitor?.getPlatform?.()==='android';
+const nativeMap=platform.native;
 if(platform.native)document.querySelectorAll('[data-web-download]').forEach(link=>link.remove());
 let nativeSessionReady;
 const driveMode=/^\/drive\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('mode')==='drive';
@@ -1657,7 +1657,7 @@ function distanceKm(a,b){
 }
 function nearbySortedStations(){
  const entries=stations.filter(s=>validCoordinates(s)&&matches(s));
- if(userCoords&&androidMap){
+ if(userCoords&&nativeMap){
    const km=new Map(entries.map(site=>[site,distanceKm(userCoords,site)]));
    entries.sort((a,b)=>km.get(a)-km.get(b)||a.name.localeCompare(b.name,'ru'));
  }else if(userCoords)entries.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b)||a.name.localeCompare(b.name,'ru'));
@@ -1729,7 +1729,7 @@ function renderStationList(){
    entry.append(card,actions);
    return entry;
  }
- const lazy=androidMap&&typeof IntersectionObserver==='function';
+ const lazy=nativeMap&&typeof IntersectionObserver==='function';
  const batch=24;
  let cursor=0;
  function appendCards(limit){
@@ -1776,8 +1776,8 @@ const visibleMarkers=new Map();
 let smartSearch, notificationStationId;
 // Leaflet 1.9 Canvas keeps hit testing, projection and zoom in the map renderer.
 // Share the raster artwork across stations, never their live data.
-function createAndroidPins(){
- if(!androidMap||!L.Browser.canvas||typeof Path2D!=='function')return null;
+function createNativePins(){
+ if(!nativeMap||!L.Browser.canvas||typeof Path2D!=='function')return null;
  const renderer=L.canvas({padding:0.28});
  const icons=new Map();
  const networks={'SPARK KG':['spark','S'],WeWay:['weway','W'],EVION:['evion','E'],TazaTok:['tazatok','T'],RedPay:['redpay','R']};
@@ -1842,24 +1842,24 @@ function createAndroidPins(){
    pin.site=site;
  };
 }
-const syncAndroidPin=createAndroidPins();
+const syncNativePin=createNativePins();
 function draw(){
  closeStationPanel();
  const seen=new Set();
- if(!syncAndroidPin){layer.clearLayers();visibleMarkers.clear();}
+ if(!syncNativePin){layer.clearLayers();visibleMarkers.clear();}
  let shown=0,units=0,ports=0,free=0;
  for(const s of stations){
    if(!matches(s))continue;
    const parts=flatten(s);
    shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;
    const availability=stationAvailability(s);
-   if(syncAndroidPin){
-     if(validCoordinates(s))syncAndroidPin(visibleMarkers,seen,s,availability.kind);
+   if(syncNativePin){
+     if(validCoordinates(s))syncNativePin(visibleMarkers,seen,s,availability.kind);
      continue;
    }
    const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)
  }
- if(syncAndroidPin)for(const [id,pin] of visibleMarkers){
+ if(syncNativePin)for(const [id,pin] of visibleMarkers){
    if(!seen.has(id)){layer.removeLayer(pin);visibleMarkers.delete(id);}
  }
  smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, RedPay: ${meta.redpay?.count||0}`}
