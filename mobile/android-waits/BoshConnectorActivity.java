@@ -125,6 +125,11 @@ public class BoshConnectorActivity extends Plugin {
         int[] cells = {R.id.wait_cell0,R.id.wait_cell1,R.id.wait_cell2,R.id.wait_cell3,R.id.wait_cell4,R.id.wait_cell5,R.id.wait_cell6,R.id.wait_cell7,R.id.wait_cell8,R.id.wait_cell9};
         int[] labels = {R.id.wait_label0,R.id.wait_label1,R.id.wait_label2,R.id.wait_label3,R.id.wait_label4,R.id.wait_label5,R.id.wait_label6,R.id.wait_label7,R.id.wait_label8,R.id.wait_label9};
         int[] times = {R.id.wait_time0,R.id.wait_time1,R.id.wait_time2,R.id.wait_time3,R.id.wait_time4,R.id.wait_time5,R.id.wait_time6,R.id.wait_time7,R.id.wait_time8,R.id.wait_time9};
+        // SystemUI can reuse a layout after a cancellation.
+        for (int i=0; i<(dense ? 10 : 5); i++) {
+            v.setViewVisibility(cells[i], android.view.View.GONE);
+            v.setChronometer(times[i], 0L, null, false);
+        }
         int n = compact ? 1 : rows.length();
         for (int i=0; i<n; i++) {
             int slot = dense && i >= (n+1)/2 ? 5+i-(n+1)/2 : i;
