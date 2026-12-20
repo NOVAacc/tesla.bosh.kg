@@ -447,7 +447,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
 <link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 </head>
 <body>
-<main>
+<main class="admin">
   <nav><a href="/">Карта зарядок</a><a href="/account.html">Кабинет</a></nav>
   <h1>Панель управления</h1>
   <?php if ($allowed): ?>
@@ -459,7 +459,6 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>>Умный поиск</a>
       <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>>Финансы</a>
-      <a href="/root?page=wraps"<?= $page === 'wraps' ? ' aria-current="page"' : '' ?>>Скины</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
       <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>>Компании</a>
       <a href="/root?page=comments"<?= $page === 'comments' ? ' aria-current="page"' : '' ?>>Комментарии</a>

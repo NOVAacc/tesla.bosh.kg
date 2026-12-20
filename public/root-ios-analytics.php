@@ -102,29 +102,29 @@ try {
   <?php $dates = array_unique(array_merge(array_keys($daily),array_keys($downloads))); rsort($dates); ?>
   <?php if ($dates): ?>
   <h3>Динамика по дням</h3>
-  <table><thead><tr><th>Дата</th><th>Активные установки</th><th>Первые скачивания</th><th>Повторные</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Дата</th><th>Активные установки</th><th>Первые скачивания</th><th>Повторные</th></tr></thead><tbody>
   <?php foreach ($dates as $date): ?>
     <tr><th scope="row"><?= $escape($date) ?></th><td><?= isset($daily[$date]) ? (int)$daily[$date] : '—' ?></td>
       <td><?= $downloads[$date][0] ?? '—' ?></td><td><?= $downloads[$date][1] ?? '—' ?></td></tr>
   <?php endforeach; ?>
-  </tbody></table>
+  </tbody></table></div>
   <?php endif; ?>
 
   <?php if ($territories): ?>
   <h3>Скачивания по странам и регионам App Store</h3>
-  <table><thead><tr><th>Территория</th><th>Первые</th><th>Повторные</th></tr></thead><tbody>
+  <div class="table-wrap" tabindex="0"><table><thead><tr><th>Территория</th><th>Первые</th><th>Повторные</th></tr></thead><tbody>
   <?php foreach ($territories as $country=>$counts): ?>
     <tr><th scope="row"><?= $escape($country) ?></th><td><?= (int)$counts[0] ?></td><td><?= (int)$counts[1] ?></td></tr>
   <?php endforeach; ?>
-  </tbody></table>
+  </tbody></table></div>
   <?php endif; ?>
 
   <?php foreach ($dimensions as $label=>$values): if (!$values) continue; ?>
     <h3><?= $escape($label) ?></h3>
-    <table><thead><tr><th>Значение</th><th>Активные установки</th></tr></thead><tbody>
+    <div class="table-wrap" tabindex="0"><table><thead><tr><th>Значение</th><th>Активные установки</th></tr></thead><tbody>
     <?php foreach ($values as $value): ?>
       <tr><th scope="row"><?= $escape($value['label']) ?></th><td><?= (int)$value['total'] ?></td></tr>
     <?php endforeach; ?>
-    </tbody></table>
+    </tbody></table></div>
   <?php endforeach; ?>
 </section>
