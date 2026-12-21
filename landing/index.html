@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <title>Bosh Charge — зарядные станции Кыргызстана</title>
+  <meta name="description" content="Зарядные станции Кыргызстана на одной карте. Найдите подходящий разъём, узнайте статус станции и получите уведомление об освобождении.">
+  <meta property="og:title" content="Bosh Charge — зарядки Кыргызстана">
+  <meta property="og:description" content="Всё, что нужно для зарядки электромобиля. В одном приложении.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="./assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">К содержанию</a>
+  <header class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#top" aria-label="Bosh Charge — на главную"><img src="./assets/icon.png" alt="" width="36" height="36"><span>Bosh Charge</span></a>
+      <nav aria-label="Основная навигация" id="navigation"><a href="#features">Возможности</a><a href="#networks">Операторы</a><a href="#download">Приложение</a></nav>
+      <a class="btn nav-btn" href="https://tesla.bosh.kg/">Открыть карту</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="navigation" aria-label="Открыть меню"><i></i><i></i></button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-photo" role="img" aria-label="Электромобиль на современной зарядной станции на фоне гор Кыргызстана"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="spark"></span> Карта зарядок Кыргызстана</p>
+        <h1 id="hero-title">Больше дороги.<br>Меньше<br class="desktop-break"> ожидания.</h1>
+        <p class="hero-lede">Все подключённые зарядные сети на одной карте. Найдите свободный разъём и отправляйтесь в путь.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://tesla.bosh.kg/">Открыть карту</a>
+          <a class="btn glass" href="#features">Узнать больше</a>
+        </div>
+      </div>
+      <div class="hero-note"><span></span> Для любого электромобиля.</div>
+    </section>
+
+    <section class="intro section-wrap" id="features">
+      <p class="eyebrow dark"><span class="spark"></span> Ваш помощник на каждый день</p>
+      <h2>Свобода передвижения<br>начинается здесь.</h2>
+      <p>От поиска подходящей зарядки до маршрута. Bosh Charge помогает принимать решения ещё до того, как вы подъедете к станции.</p>
+    </section>
+    <section class="feature map-feature" aria-labelledby="map-title">
+      <div class="feature-copy">
+        <div class="feature-icon location-icon" aria-hidden="true"><i></i></div>
+        <h2 id="map-title">Все зарядки.<br>Одна карта.</h2>
+        <p>Сравнивайте станции разных операторов по расположению, типу разъёмов и доступности. Смотрите тарифы, когда сеть передаёт их.</p>
+        <a class="text-link" href="https://tesla.bosh.kg/">Перейти к карте</a>
+      </div>
+      <div class="map-stage" aria-label="Иллюстрация интерфейса поиска зарядных станций">
+        <div class="map-art" aria-hidden="true">
+          <span class="road r1"></span><span class="road r2"></span><span class="road r3"></span><span class="road r4"></span><span class="road r5"></span><span class="road r6"></span><span class="road r7"></span><span class="road r8"></span><span class="road r9"></span><span class="road r10"></span>
+          <span class="park p1"></span><span class="park p2"></span><span class="park p3"></span>
+          <span class="district d1">БИШКЕК</span><span class="district d2">пр. Чуй</span><span class="district d3">ул. Киевская</span><span class="district d4">пр. Манаса</span>
+          <span class="pin pin1">ϟ</span><span class="pin pin2 busy">ϟ</span><span class="pin pin3">ϟ</span><span class="pin pin4 busy">ϟ</span><span class="pin pin5">ϟ</span><span class="pin pin6">ϟ</span>
+          <span class="my-location"></span>
+        </div>
+        <div class="station-preview">
+          <div class="station-top"><div><span class="station-network">Пример карточки станции</span><strong>Зарядная станция</strong></div><span class="open-badge"><i></i> Свободно</span></div>
+          <div class="separator"></div>
+          <div class="connector"><div><strong>GB/T DC</strong><small>Быстрая зарядка</small></div><span class="available">Доступен</span></div>
+          <div class="connector"><div><strong>CCS2</strong><small>Зарядка идёт</small></div><div class="charge-value"><strong>64%</strong><span><i></i></span></div></div>
+          <a class="station-button" href="https://tesla.bosh.kg/">Открыть в Bosh Charge</a>
+        </div>
+        <span class="demo-label">Схематичная демонстрация</span>
+      </div>
+    </section>
+
+    <section class="feature-pair section-wrap" aria-label="Умный поиск и уведомления">
+      <article class="tile radar-tile">
+        <div class="tile-copy">
+          <div class="tile-symbol radar-symbol" aria-hidden="true"><span></span><i></i></div>
+          <h2>Радар зарядок.</h2>
+          <p>Занятый разъём не повод ждать на парковке. Включите уведомление — сообщим, когда он освободится.</p>
+          <div class="tier-info"><span>До 3 станций</span><span>До 30 минут бесплатно</span></div>
+        </div>
+        <div class="radar-visual" aria-hidden="true">
+          <div class="radar-circle"><i></i><i></i><i></i><i></i><b></b><span class="target t1"></span><span class="target t2"></span></div>
+          <div class="notification"><img src="./assets/icon.png" alt=""><div><small>Bosh Charge · сейчас</small><strong>Разъём освободился</strong><p>Можно отправляться на зарядку.</p></div></div>
+        </div>
+      </article>
+      <article class="tile stats-tile">
+        <div class="tile-copy">
+          <div class="tile-symbol stats-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          <h2>Знайте, когда ехать.</h2>
+          <p>История загрузки станции помогает выбирать удобное время. Умный поиск — найти подходящую зарядку поблизости.</p>
+        </div>
+        <div class="chart-card" role="img" aria-label="Пример графика загрузки: по часам с 6 до 24">
+          <div class="chart-head"><div><small>Статистика станции</small><strong>Загрузка по часам</strong></div><span>Пример</span></div>
+          <div class="chart-grid">
+            <div class="bars"><i style="--v:18%"></i><i style="--v:27%"></i><i style="--v:40%"></i><i style="--v:65%"></i><i style="--v:78%"></i><i style="--v:88%"></i><i style="--v:65%"></i><i style="--v:49%"></i><i style="--v:41%"></i><i style="--v:35%"></i><i style="--v:28%"></i><i style="--v:24%"></i><i style="--v:39%"></i><i style="--v:56%"></i><i style="--v:76%"></i><i style="--v:94%"></i><i style="--v:80%"></i><i style="--v:56%"></i><i style="--v:35%"></i><i style="--v:22%"></i></div>
+            <div class="chart-labels"><span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span></div>
+          </div>
+          <div class="chart-caption"><i></i> Иллюстрация загрузки, не реальные данные</div>
+        </div>
+      </article>
+    </section>
+
+    <section class="networks section-wrap" id="networks">
+      <div class="network-copy">
+        <p class="eyebrow dark"><span class="spark"></span> Единая инфраструктура</p>
+        <h2>Разные операторы.<br>Единый сервис.</h2>
+        <p>Пять подключённых зарядных сетей. Не нужно переключаться между картами, чтобы найти подходящую станцию.</p>
+      </div>
+      <div class="network-grid" aria-label="Подключённые сети">
+        <div class="wordmark spark-name">SPARK</div><div class="wordmark weway">WeWay</div><div class="wordmark evion">EVION</div><div class="wordmark tazatok">TazaTok</div><div class="wordmark redpay">RedPay</div>
+      </div>
+      <div class="network-foot"><a class="text-link" href="https://tesla.bosh.kg/">Посмотреть станции на карте</a><p>Доступность и тарифы зависят от данных оператора.</p></div>
+    </section>
+
+    <section class="download" id="download">
+      <div class="download-content">
+        <img class="app-icon" src="./assets/icon.png" alt="Логотип Bosh Charge" width="94" height="94" loading="lazy">
+        <h2>Bosh Charge.<br>Всегда под рукой.</h2>
+        <p>Откройте карту в браузере на любом устройстве или перейдите в App Store.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://tesla.bosh.kg/">Веб-приложение</a>
+          <a class="btn glass" href="https://tesla.bosh.kg/app">App Store</a>
+        </div>
+        <small>Google Play — после публикации Android-версии.</small>
+      </div>
+    </section>
+    <section class="business section-wrap">
+      <div><h2>Ваш бизнес заряжает Кыргызстан?</h2><p>Обсудим подключение вашей сети, размещение сервисов и сотрудничество.</p></div>
+      <a class="btn outline" href="mailto:gmederio@gmail.com?subject=Bosh%20Charge%20%E2%80%94%20%D1%81%D0%BE%D1%82%D1%80%D1%83%D0%B4%D0%BD%D0%B8%D1%87%D0%B5%D1%81%D1%82%D0%B2%D0%BE">Связаться с нами</a>
+    </section>
+  </main>
+  <footer>
+    <div class="footer-inner">
+      <a class="brand footer-brand" href="#top"><img src="./assets/icon.png" alt="" width="32" height="32"><span>Bosh Charge</span></a>
+      <nav aria-label="Помощь и документы"><a href="https://tesla.bosh.kg/faq">FAQ</a><a href="https://tesla.bosh.kg/support/">Поддержка</a><a href="https://tesla.bosh.kg/privacy/">Конфиденциальность</a><a href="https://tesla.bosh.kg/terms/">Условия</a></nav>
+      <a class="footer-phone" href="tel:+996550512233">+996 550 512 233</a>
+    </div>
+    <div class="footer-bottom"><span>© 2026 Bosh Charge</span><span>Кыргызстан · Бишкек</span></div>
+  </footer>
+</body>
+</html>
