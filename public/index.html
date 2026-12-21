@@ -1745,7 +1745,58 @@ function setListMode(enabled){
 
 const visibleMarkers=new Map();
 let smartSearch, notificationStationId;
-function draw(){closeStationPanel();layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, RedPay: ${meta.redpay?.count||0}`}
+const androidMap=platform.native&&window.Capacitor?.getPlatform?.()==='android';
+const androidPins=new Map();
+let pinBounds;
+function syncAndroidPins(){
+ const bounds=map.getBounds();
+ if(pinBounds?.contains(bounds))return;
+ pinBounds=bounds.pad(.45);
+ for(const pin of androidPins.values()){
+  const inside=pinBounds.contains(pin.ref.getLatLng());
+  if(inside&&!layer.hasLayer(pin.ref))layer.addLayer(pin.ref);
+  if(!inside&&layer.hasLayer(pin.ref))layer.removeLayer(pin.ref);
+ }
+}
+if(androidMap){
+ map.on('zoomend',()=>{pinBounds=null});
+ map.on('moveend',syncAndroidPins);
+ map.on('drag',L.Util.throttle(syncAndroidPins,120,map));
+}
+function updateAndroidPin(s,availability){
+ const title=s.name+' · '+availabilityText(availability);
+ let pin=androidPins.get(s.id);
+ if(!pin){
+  const ref=L.marker([s.lat,s.lng],{icon:marker(s,availability),title});
+  pin={ref,station:s,kind:availability.kind};
+  ref.on('click',()=>openStationPanel(pin.station));
+  androidPins.set(s.id,pin);
+ }else{
+  const {ref}=pin;
+  if(!ref.getLatLng().equals([s.lat,s.lng]))ref.setLatLng([s.lat,s.lng]);
+  if(ref.options.title!==title){
+   ref.options.title=title;
+   const el=ref.getElement();
+   if(el)el.title=title;
+  }
+  if(pin.kind!==availability.kind||pin.station.operator!==s.operator){
+   ref.setIcon(marker(s,availability));
+   pin.kind=availability.kind;
+  }
+  pin.station=s;
+ }
+ visibleMarkers.set(s.id,pin.ref);
+}
+function finishAndroidPins(){
+ for(const [id,pin] of androidPins){
+  if(visibleMarkers.has(id))continue;
+  layer.removeLayer(pin.ref);
+  androidPins.delete(id);
+ }
+ pinBounds=null;
+ syncAndroidPins();
+}
+function draw(){closeStationPanel();if(!androidMap)layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);if(androidMap){updateAndroidPin(s,availability);continue}const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}if(androidMap)finishAndroidPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, RedPay: ${meta.redpay?.count||0}`}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
