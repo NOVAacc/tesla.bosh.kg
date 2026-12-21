@@ -63,7 +63,7 @@
     }
     openSite(ios ? app.storeHref : app.href);
   }
-  const iosPages = new Map([
+  const nativePages = new Map([
     ['/faq', '/faq.html'],
     ['/faq.html', '/faq.html'],
     ['/company', '/account.html'],
@@ -76,10 +76,10 @@
   ]);
 
   function localInformationPage(url) {
-    if (!ios || (url.origin !== origin &&
+    if (!native || (url.origin !== origin &&
         (url.protocol !== location.protocol || url.host !== location.host))) return null;
     const route = url.pathname.replace(/\/$/, '');
-    const file = iosPages.get(route);
+    const file = nativePages.get(route);
     if (!file) return null;
     const local = new URL(file + url.search + url.hash, location.href);
     if (route === '/company') local.searchParams.set('section', 'company');
