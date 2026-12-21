@@ -369,7 +369,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 const $=id=>document.getElementById(id);
 const platform=window.TeslaMapPlatform;
 const sectionRoute=location.pathname.replace(/\/$/,'');
-const companyPage=sectionRoute==='/company'||(platform.ios&&new URLSearchParams(location.search).get('section')==='company');
+const companyPage=sectionRoute==='/company'||(platform.native&&new URLSearchParams(location.search).get('section')==='company');
 const sectionMode=sectionRoute==='/studio'?'studio':companyPage?'company':'account';
 document.body.dataset.section=sectionMode;
 const activePanel={studio:'wrapsPanel',company:'companyPanel',account:'settingsPanel'}[sectionMode];
