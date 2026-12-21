@@ -85,11 +85,14 @@
     if(!Array.isArray(data.connectors))throw new Error('connectors');
     return data.connectors;
   }
-  async function load(){
+  async function load(session){
     try{
-      const auth=await platform.fetchData('/api/account.php?action=me',{credentials:'same-origin',cache:'no-store'});
-      if(!auth.ok)return;
-      const user=await auth.json();
+      let user=session;
+      if(!user){
+        const auth=await platform.fetchData('/api/account.php?action=me',{credentials:'same-origin',cache:'no-store'});
+        if(!auth.ok)return;
+        user=await auth.json();
+      }
       if(!user.user)return;
       csrf=user.csrf||'';
       const response=await platform.fetchData('/api/tesla.php?action=status',{credentials:'same-origin',cache:'no-store'});
@@ -150,6 +153,8 @@
   });
   if(platform.native){
     window.addEventListener('tesla-account-return',()=>void load());
-    void accountReady.then(()=>{if(!el('authenticated').classList.contains('hidden'))return load()});
-  }else void load();
+  }
+  void accountReady.then(session=>{
+    if(session?.user&&!el('authenticated').classList.contains('hidden'))return load(session);
+  });
 })();
