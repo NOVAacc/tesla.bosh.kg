@@ -1,8 +1,8 @@
-const CACHE_NAME = 'ev-map-pwa-v19';
+const CACHE_NAME = 'ev-map-pwa-v20';
 const OFFLINE = '/offline.html';
 const FAQ_API = '/api/faq.php';
 const STATIC = [OFFLINE, '/appearance.js?v=1', '/appearance.css?v=3', '/context-help.js?v=4', '/context-help.css?v=1', '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=5', '/mobile-nav.js?v=10',
-  '/icons/icon-180.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-192.png', '/icons/maskable-512.png', '/pwa.js'];
+  '/icons/icon-180.png?v=bc1', '/icons/icon-192.png?v=bc1', '/icons/icon-512.png?v=bc1', '/icons/maskable-192.png?v=bc1', '/icons/maskable-512.png?v=bc1', '/pwa.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache =>
