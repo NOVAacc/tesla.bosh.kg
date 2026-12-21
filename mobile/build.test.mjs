@@ -97,6 +97,12 @@ test('mobile packages the map, information pages and their allowlisted dependenc
       }
       assert.doesNotMatch(native, /integrity="sha256-/);
     }
+    const support = await readFile(join(output, "support/index.html"), "utf8");
+    assert.ok(support.includes('src="/icons/icon-192.png"'));
+    for (const size of [180, 192, 512]) {
+      const icon = "icons/icon-" + size + ".png";
+      assert.deepEqual(await readFile(join(output, icon)), await readFile(new URL("../public/" + icon, import.meta.url)));
+    }
     for (const file of ['faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
       'cookies/index.html', 'support/index.html']) {
       const document = await readFile(join(output, file), 'utf8');

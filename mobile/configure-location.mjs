@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { cp, readFile, writeFile } from 'node:fs/promises';
 import { configureIosAppIcon } from './ios-app-icon.mjs';
 
 import { configureIosLiveActivity } from './configure-ios-live-activity.mjs';
@@ -89,10 +89,18 @@ if (platform === 'ios') {
   const updatedPurpose = currentPlist.replace(/(<key>NSLocationWhenInUseUsageDescription<\/key>\s*<string>)[^<]*(<\/string>)/, (_, start, end) => start + locationPurpose + end);
   if (updatedPurpose !== currentPlist) await writeFile(plist, updatedPurpose);
 } else if (platform === 'android') {
+  await cp(new URL('./android-assets/', import.meta.url), 'android/app/src/main/res', { recursive: true });
+  const styles = 'android/app/src/main/res/values/styles.xml';
+  const theme = await readFile(styles, 'utf8');
+  if (theme.includes('@drawable/splash')) await writeFile(styles, theme.replace('@drawable/splash', '@drawable/bosh_launch'));
   // Register the small native launcher in generated Capacitor projects.
   const packages = ['kg.spark.main', 'tech.weway.app.kg', 'kg.evion.app', 'com.aits.tazatok', 'kg.redpay'];
   const manifest = 'android/app/src/main/AndroidManifest.xml';
   let manifestXml = await readFile(manifest, 'utf8');
+  if (!manifestXml.includes('com.google.firebase.messaging.default_notification_icon')) {
+    manifestXml = manifestXml.replace('</application>', '    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_bosh" />\n    </application>');
+    await writeFile(manifest, manifestXml);
+  }
   const missingPackages = packages.filter(name => !manifestXml.includes('android:name="' + name + '"'));
   if (missingPackages.length) {
     const entries = missingPackages.map(name => '        <package android:name="' + name + '" />').join('\n');

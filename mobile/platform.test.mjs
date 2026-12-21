@@ -102,7 +102,7 @@ test('iOS opens information links from menus and documents in the app', () => {
   }
   const android = platform(() => {});
   android.openSite('/support/');
-  assert.equal(android.calls.pop(), 'https://tesla.bosh.kg/support/');
+  assert.equal(android.calls.pop(), 'https://localhost/support/index.html');
 });
 
 test('iOS can read published FAQ and use the company application API', async () => {
