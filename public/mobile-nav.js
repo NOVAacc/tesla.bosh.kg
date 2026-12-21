@@ -5,9 +5,9 @@
   // Feedback inside the station dialog inherits the parent navigation.
   if (placeholder.dataset.page === 'feedback' && (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1')) return;
   const route = typeof location === 'undefined' ? '' : location.pathname.replace(/\/$/, '');
-  const iosCompany = typeof window !== 'undefined' && window.TeslaMapPlatform?.ios &&
+  const nativeCompany = typeof window !== 'undefined' && window.TeslaMapPlatform?.native &&
     route === '/account.html' && new URLSearchParams(location.search).get('section') === 'company';
-  const currentPage = iosCompany ? 'company' : ({'/studio':'studio','/company':'company','/about':'about'})[route] || placeholder.dataset.page;
+  const currentPage = nativeCompany ? 'company' : ({'/studio':'studio','/company':'company','/about':'about'})[route] || placeholder.dataset.page;
   const items = [
     {
       "id": "map",
