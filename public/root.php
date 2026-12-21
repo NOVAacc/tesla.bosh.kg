@@ -429,7 +429,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Панель управления · Bosh Charge</title>
+  <title>Панель управления · Bosh Charge</title><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2">
   <?php if ($allowed && $page === 'promos'): ?>
     <link rel="stylesheet" href="/root-promos.css?v=2">
     <script defer src="/root-promos.js?v=3"></script>
