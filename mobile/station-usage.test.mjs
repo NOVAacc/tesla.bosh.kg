@@ -65,13 +65,14 @@ if(process.env.GITHUB_HEAD_REF==='fix/history-check-mobile')test('Production sta
  };
  const data=await get('stations?view=map');
  const all=[...data.sites,...data.stations];
- for(const op of ['spark','weway','evion','tazatok','redpay']){
+ for(const op of ['weway']){
   const sites=all.filter(s=>s.id.startsWith(op+':'));
   const ports=s=>(s.devices||[s]).flatMap(d=>d.connectors.map(c=>({c,key:'@'+JSON.stringify([d.id,String(c.id)])})));
-  const site=sites.find(s=>ports(s).some(({c})=>c.available))||sites[0];
+  for(const site of sites.slice(0,8)){
   if(!site){console.log('SMOKE',op,'no stations');continue}
   const rows=await get('station-usage.php?stationId='+encodeURIComponent(site.id));
   const matched=rows.filter(r=>ports(site).some(p=>p.key===r.key));
-  console.log('SMOKE',op,'stations',sites.length,'current free',ports(site).filter(p=>p.c.available).length,'history rows',rows.length,'matched ports',matched.length,'24h',matched.some(r=>r.hours.length===24));
+  console.log('SMOKE',op,'active',site.active,'restricted',site.restricted,'types',ports(site).map(p=>p.c.type).join(','),'current free',ports(site).filter(p=>p.c.available).length,'history rows',rows.length,'matched ports',matched.length,'24h',matched.some(r=>r.hours.length===24));
+  }
  }
 });
