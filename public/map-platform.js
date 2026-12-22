@@ -91,7 +91,7 @@
     return url.origin === origin && /^\/(?:shop(?:\.html)?|orders(?:\.html)?|api\/(?:shop(?:-lead|-photo)?|orders|order-qr)\.php)(?:\/|$)/i.test(url.pathname);
   }
   const publicDataPaths = new Set([
-    '/api/stations', '/api/map-services.php', '/api/map-promos.php', '/api/donation.php', '/api/faq.php', '/api/app-update.php', '/api/news.php'
+    '/api/stations', '/api/station-usage.php', '/api/map-services.php', '/api/map-promos.php', '/api/donation.php', '/api/faq.php', '/api/app-update.php', '/api/news.php'
   ]);
 
   const sessionActions = new Map([
@@ -220,7 +220,7 @@
 
   window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation, operatorApp, openOperatorApp };
 
-  if (ios) void connectLiveActivity().catch(console.warn);
+  if (ios || android) void connectLiveActivity().catch(console.warn);
 
   async function connectLiveActivity() {
     if (!capacitor.isPluginAvailable?.('BoshConnectorActivity')) return;

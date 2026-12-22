@@ -384,7 +384,7 @@
       nativeRegistered = false;
       enable.hidden = true;
       if (!user && dialog.open) dialog.close();
-      if (user && platform === 'ios' && plugin) void register(false);
+      if (user && nativePush && plugin) void register(false);
       if (user && location.hash === '#notifications') showInbox();
       else if (user) void refreshUnread();
     }

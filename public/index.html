@@ -253,8 +253,7 @@ body:has(:is(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,#mapLayer
  .toolbar,.toolbar .top{display:contents}
  .toolbar .brand{display:none}
  .app::after{content:"";position:absolute;inset:0 0 auto;height:var(--safe-area-inset-top,env(safe-area-inset-top,0px));z-index:850;pointer-events:none;background:#1624372e;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
- .native-map .app::after{background:#f6f7f9;-webkit-backdrop-filter:none;backdrop-filter:none}
- html.native-map[data-theme=dark] .app::after{background:#111317}
+ .native-map .app::after{content:none}
  /* The native status bar overlays the map; only the station list needs its solid header. */
  html.native-map .app:not(:has(.station-list-view.is-open))::after{display:none}
  .nearby-header{padding-top:calc(17px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
@@ -617,6 +616,7 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в Bosh Charge</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
 <dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=10" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
 const platform=window.TeslaMapPlatform;
+const nativeMap=platform.native;
 if(platform.native)document.querySelectorAll('[data-web-download]').forEach(link=>link.remove());
 let nativeSessionReady;
 const driveMode=/^\/drive\/?$/.test(location.pathname)||new URLSearchParams(location.search).get('mode')==='drive';
@@ -1047,7 +1047,7 @@ document.addEventListener('click',async event=>{
 });
 const connectorAlertDialog=$('connectorAlertDialog');
 const connectorAlertUrl='/api/account.php?action=connector_alerts';
-const connectorActivity=window.Capacitor?.getPlatform?.()==='ios'&&
+const connectorActivity=['ios','android'].includes(window.Capacitor?.getPlatform?.())&&
  window.Capacitor.isPluginAvailable?.('BoshConnectorActivity')?window.Capacitor.Plugins.BoshConnectorActivity:null;
 let connectorActivityCsrf,connectorActivityQueue=Promise.resolve();
 const activeWaitsButton=$('activeWaitsButton'),activeWaitsDialog=$('activeWaitsDialog');
@@ -1156,7 +1156,11 @@ async function refreshConnectorActivity(){
  })();
  try{await activeWaitsRequest;}finally{activeWaitsRequest=null;}
 }
-if(connectorActivity){
+if(connectorActivity && window.Capacitor.getPlatform()==='android'){
+ window.Capacitor.Plugins.PushNotifications?.addListener('pushNotificationReceived',()=>{
+  void refreshConnectorActivity().catch(console.warn);
+ });
+}else if(connectorActivity){
  void registerConnectorActivityTokens().catch(console.warn);
 }
 async function registerConnectorActivityTokens(){
@@ -1568,9 +1572,18 @@ async function loadStationUsage(site,chosen){
  try{
   if(chosen&&!chosen.key){summary.textContent='Нет истории для этого рукава';return}
   const state=panelState;
-  const response=await (state.request??=fetch('/api/station-usage.php?stationId='+encodeURIComponent(site.id)));
-  if(!response.ok)throw Error();
-  const rows=await (state.rows??=response.json());
+  const request=state.request??=platform.fetchData('/api/station-usage.php?stationId='+encodeURIComponent(site.id))
+   .then(response=>{
+    if(!response.ok)throw Error('Station history HTTP '+response.status);
+    return response.json();
+   }).then(rows=>{
+    if(!Array.isArray(rows))throw Error('Invalid station history');
+    return rows;
+   });
+  const rows=await request.catch(error=>{
+   if(state.request===request)state.request=null;
+   throw error;
+  });
   if(!root.isConnected)return;
   const ports=new Map();
   for(const device of site.devices||[site]){
@@ -1631,7 +1644,7 @@ function showStationPanel(site,restore){
  selectedStation=site;
  panelState=restore||{size:'normal',expanded:new Set(),detail:null};
  panelState.version=(panelState.version||0)+1;
- panelState.request=null;panelState.rows=null;
+ panelState.request=null;
  setPanelSize(panelState.size);
  $('mobileFavorite').innerHTML=favoriteButton(site.id,true);
  const favoriteStatus=$('mobileFavoriteMessage');
@@ -1655,7 +1668,10 @@ function distanceKm(a,b){
 }
 function nearbySortedStations(){
  const entries=stations.filter(s=>validCoordinates(s)&&matches(s));
- if(userCoords)entries.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b)||a.name.localeCompare(b.name,'ru'));
+ if(userCoords&&nativeMap){
+   const km=new Map(entries.map(site=>[site,distanceKm(userCoords,site)]));
+   entries.sort((a,b)=>km.get(a)-km.get(b)||a.name.localeCompare(b.name,'ru'));
+ }else if(userCoords)entries.sort((a,b)=>distanceKm(userCoords,a)-distanceKm(userCoords,b)||a.name.localeCompare(b.name,'ru'));
  else entries.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
  return entries;
 }
@@ -1673,8 +1689,11 @@ function requestLocation(center){
    renderStationList();
  },{enableHighAccuracy:false,timeout:12000,maximumAge:60000});
 }
+let nearbyObserver;
 function renderStationList(){
  if(!listMode)return;
+ nearbyObserver?.disconnect();
+ nearbyObserver=null;
  const label=$('nearbyLocation');
  if(locationState==='ready'&&userCoords)label.textContent='От ближайшей к дальней · расстояние по прямой';
  else{
@@ -1687,11 +1706,12 @@ function renderStationList(){
    }
  }
  const container=$('nearbyContent'),oldScroll=$('stationListView').scrollTop;
+ const previousCount=container.childElementCount;
  container.replaceChildren();
  if(!stationsLoaded&&!stations.length)return;
  const entries=nearbySortedStations();
  if(!entries.length){const empty=document.createElement('p');empty.className='nearby-empty';empty.textContent='По выбранным фильтрам станции не найдены';container.append(empty);return}
- for(const site of entries){
+ function cardFor(site){
    const ports=relevantPorts(site),availability=stationAvailability(site);
    const types=[...new Set(ports.map(x=>type(x.connector)).filter(Boolean))];
    const entry=document.createElement('article');entry.className='nearby-entry';
@@ -1718,12 +1738,32 @@ function renderStationList(){
    const actions=document.createElement('div');
    actions.innerHTML=`${favoriteButton(site.id)}<div class="station-favorite-message" data-favorite-status="${esc(site.id)}" role="status">${favoriteNotice(site.id)}</div>`;
    entry.append(card,actions);
-   container.append(entry);
+   return entry;
  }
+ const lazy=nativeMap&&typeof IntersectionObserver==='function';
+ const batch=24;
+ let cursor=0;
+ function appendCards(limit){
+   const fragment=document.createDocumentFragment();
+   const end=Math.min(entries.length,cursor+limit);
+   while(cursor<end)fragment.append(cardFor(entries[cursor++]));
+   container.append(fragment);
+   if(cursor<entries.length)nearbyObserver.observe(container.lastElementChild);
+ }
+ if(lazy){
+   nearbyObserver=new IntersectionObserver((changes,observer)=>{
+     if(observer!==nearbyObserver||!listMode)return;
+     if(!changes.some(change=>change.isIntersecting&&change.target===container.lastElementChild))return;
+     observer.disconnect();
+     appendCards(batch);
+   },{root:$('stationListView'),rootMargin:'800px 0px'});
+ }
+ appendCards(lazy?Math.max(batch,oldScroll>0?previousCount:0):entries.length);
  $('stationListView').scrollTop=oldScroll;
 }
 function setListMode(enabled){
  listMode=!!enabled;
+ if(!listMode){nearbyObserver?.disconnect();nearbyObserver=null;}
  const actions=$('chargingActions');
  if(listMode)$('nearbyHeader').append(actions);
  else $('mapLoading').before(actions);
