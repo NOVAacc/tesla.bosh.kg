@@ -53,26 +53,9 @@ for(const os of ['ios','android','web']) test('Station history transport and cha
   await load(station,{key,i:0});
   assert.match(elements.usageSummary.textContent,/25%/);
   assert.equal(attempts,2);
+  await load({...station,restricted:true});
+  assert.match(elements.usageSummary.textContent,/ограниченным доступом/);
+  assert.equal(elements.usageDetails.hidden,true);
+  assert.equal(attempts,2);
   if(os!=='web')await assert.rejects(env.platform.fetchData('/api/station-usage.php',{method:'POST'}),/Unsupported/);
-});
-
-// Read-only smoke check for the release verification branch only.
-if(process.env.GITHUB_HEAD_REF==='fix/history-check-mobile')test('Production station history sample',async()=>{
- const get=async path=>{
-  const response=await fetch('https://tesla.bosh.kg/api/'+path,{signal:AbortSignal.timeout(12000)});
-  if(!response.ok)throw Error('HTTP '+response.status);
-  return response.json();
- };
- const data=await get('stations?view=map');
- const all=[...data.sites,...data.stations];
- for(const op of ['weway']){
-  const sites=all.filter(s=>s.id.startsWith(op+':'));
-  const ports=s=>(s.devices||[s]).flatMap(d=>d.connectors.map(c=>({c,key:'@'+JSON.stringify([d.id,String(c.id)])})));
-  for(const site of sites.slice(0,8)){
-  if(!site){console.log('SMOKE',op,'no stations');continue}
-  const rows=await get('station-usage.php?stationId='+encodeURIComponent(site.id));
-  const matched=rows.filter(r=>ports(site).some(p=>p.key===r.key));
-  console.log('SMOKE',op,'active',site.active,'restricted',site.restricted,'types',ports(site).map(p=>p.c.type).join(','),'current free',ports(site).filter(p=>p.c.available).length,'history rows',rows.length,'matched ports',matched.length,'24h',matched.some(r=>r.hours.length===24));
-  }
- }
 });

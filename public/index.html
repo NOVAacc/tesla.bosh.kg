@@ -1593,6 +1593,7 @@ async function loadStationUsage(site,chosen){
  summary.textContent='Загружаем историю…';
  details.hidden=true;
  try{
+  if(site.restricted||chosen?.d?.restricted){summary.textContent='Для станций с ограниченным доступом история не собирается';return}
   if(chosen&&!chosen.key){summary.textContent='Нет истории для этого рукава';return}
   const state=panelState;
   const request=state.request??=platform.fetchData('/api/station-usage.php?stationId='+encodeURIComponent(site.id))
