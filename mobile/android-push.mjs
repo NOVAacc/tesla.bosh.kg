@@ -16,10 +16,12 @@ export async function configurePush(manifest) {
   if (!raw && process.env.BOSH_FIREBASE) throw Error('BOSH_FIREBASE file missing');
   if (raw) {
     const config = JSON.parse(raw);
-    const app = config.client?.find(c=>c.client_info?.android_client_info?.package_name === 'kg.bosh.tesla');
+    const gradle = await optional('android/app/build.gradle');
+    const packageId = gradle?.match(/applicationId\s*=?\s*["']([^"']+)["']/)?.[1] || 'kg.bosh.tesla';
+    const app = config.client?.find(c=>c.client_info?.android_client_info?.package_name === packageId);
     if (config.private_key || !app?.client_info?.mobilesdk_app_id ||
         !app.api_key?.some(key=>key.current_key) || !config.project_info?.project_number)
-      throw Error('Expected Android google-services.json for kg.bosh.tesla');
+      throw Error('Expected Android google-services.json for '+packageId);
     if (source !== target && raw !== local) {
       if (local) throw Error('Firebase files differ. Check android/app/google-services.json before replacing it.');
       await copyFile(source, target);

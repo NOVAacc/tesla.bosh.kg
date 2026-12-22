@@ -26,6 +26,9 @@ test('mobile packages the map, information pages and their allowlisted dependenc
     assert.match(page, /src="\/ios-analytics\.js"/);
     assert.match(page, /map\.attributionControl\.setPrefix\(false\)/);
     assert.match(page, /id="mapLoadingPin"/);
+    // The map must extend under the native status bar in both appearance modes.
+    assert.match(page, /html\.native-map \.app:not\(:has\(\.station-list-view\.is-open\)\)::after\{display:none\}/);
+    assert.match(page, /\.nearby-header\{padding-top:calc\(17px \+ var\(--safe-area-inset-top,env\(safe-area-inset-top,0px\)\)\)\}/);
     assert.match(page, /\/api\/stations\?view=map/);
     assert.match(page, /\.station-panel\{[^}]*bottom:0;[^}]*padding-bottom:var\(--dock-clearance\)/);
     assert.match(page, /body:has\([^\n]+\.station-panel\.is-open[^\n]+\.leaflet-control-attribution\{visibility:hidden/);
@@ -93,6 +96,12 @@ test('mobile packages the map, information pages and their allowlisted dependenc
         assert.ok(native.includes('/' + asset + '"'));
       }
       assert.doesNotMatch(native, /integrity="sha256-/);
+    }
+    const support = await readFile(join(output, "support/index.html"), "utf8");
+    assert.ok(support.includes('src="/icons/icon-192.png?v=bc2"'));
+    for (const size of [180, 192, 512]) {
+      const icon = "icons/icon-" + size + ".png";
+      assert.deepEqual(await readFile(join(output, icon)), await readFile(new URL("../public/" + icon, import.meta.url)));
     }
     for (const file of ['faq.html', 'about.html', 'terms/index.html', 'privacy/index.html',
       'cookies/index.html', 'support/index.html']) {

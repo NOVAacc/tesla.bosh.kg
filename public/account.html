@@ -2,9 +2,16 @@
 <html lang="ru"><head><meta charset="utf-8">
 <script src="/appearance.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Кабинет — Bosh Charge</title>
+<script src="/map-platform.js?v=5"></script>
+<script>
+// Start authentication while the account styles and markup load.
+const initialAccountSession = window.TeslaMapPlatform.fetchData('/api/account.php?action=me',{
+ credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json'},signal:AbortSignal.timeout?.(15000)
+}).then(response=>response.ok?response.json():null).catch(()=>null);
+</script>
 <link rel="stylesheet" href="/mobile-nav.css?v=5">
 <link rel="stylesheet" href="/tesla-dashboard.css?v=7">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+
 <style>
 :root {
   color-scheme: light;
@@ -118,7 +125,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png"><script src="/map-platform.js?v=5"></script><script src="/account-news.js?v=5" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=2"><script defer src="/context-help.js?v=4"></script>
+</style><link rel="stylesheet" href="/account.css?v=14"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><script src="/account-news.js?v=5" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=2"><script defer src="/context-help.js?v=4"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
 <link rel="stylesheet" href="/garage.css?v=3">
@@ -362,18 +369,25 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 </section>
 </div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
 <script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=10" data-page="account"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+
+<template id="businessMapAssets"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script></template>
 <script src="/garage.js?v=2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
 const platform=window.TeslaMapPlatform;
 const sectionRoute=location.pathname.replace(/\/$/,'');
-const companyPage=sectionRoute==='/company'||(platform.ios&&new URLSearchParams(location.search).get('section')==='company');
+const companyPage=sectionRoute==='/company'||(platform.native&&new URLSearchParams(location.search).get('section')==='company');
 const sectionMode=sectionRoute==='/studio'?'studio':companyPage?'company':'account';
 document.body.dataset.section=sectionMode;
 const activePanel={studio:'wrapsPanel',company:'companyPanel',account:'settingsPanel'}[sectionMode];
 $(activePanel).classList.remove('hidden');
+if(sectionMode==='company'){
+ const assets=$('businessMapAssets').content;
+ const script=document.createElement('script');
+ for(const attr of assets.querySelector('script').attributes)script.setAttribute(attr.name,attr.value);
+ document.head.append(assets.querySelector('link').cloneNode(true),script);
+}
 if(sectionMode!=='account'){
  document.title=(sectionMode==='studio'?'Студия':'Моя компания')+' — Bosh Charge';
  document.querySelector('.heading').textContent=sectionMode==='studio'?'Студия':'Моя компания';
@@ -740,13 +754,15 @@ $('vehicleDelete').addEventListener('click',async()=>{
 });
 async function boot(){
  try{
-  const session=await api('me',undefined,{},AbortSignal.timeout(15000));
+  const session=await initialAccountSession;
+  if(!session)throw new Error('session_unavailable');
   csrf=session.csrf;
   $('appleSignIn').hidden=sectionMode!=='account'||session.appleSignIn!==true;
   showUser(session.user);
   if(session.user&&sectionMode==='account'){
-   await loadVehicles().catch(()=>{GarageHome.setVehicles(undefined);$('vehicleMsg').textContent='Не удалось загрузить автомобили. Обновите страницу, чтобы повторить попытку.';});
+   void loadVehicles().catch(()=>{GarageHome.setVehicles(undefined);$('vehicleMsg').textContent='Не удалось загрузить автомобили. Обновите страницу, чтобы повторить попытку.';});
   }
+  return session;
  }catch{
   $('accountLoading').textContent='Не удалось загрузить кабинет.';
   $('accountRetry').hidden=false;
@@ -998,4 +1014,4 @@ if(platform.native){
   });
  });
 }
-</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=15';document.body.append(script);}</script></body></html>
+</script><script src="/native-google-sign-in.js" defer></script><script>if(sectionMode==='account'){const script=document.createElement('script');script.onerror=()=>GarageHome.ready();script.src='/tesla-connect.js?v=16';document.body.append(script);}</script></body></html>

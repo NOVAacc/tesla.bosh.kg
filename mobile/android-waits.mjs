@@ -43,14 +43,7 @@ export async function configureWaits(javaDir, manifest) {
     android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="#FFFFFFFF" android:pathData="M13,1 L4,14 L11,14 L9,23 L20,9 L13,9 Z"/>
   </vector>`);
-  await copyFile(new URL('./ios-assets/AppIcon.png',import.meta.url),res+'drawable-nodpi/bosh_original.png');
-  await mkdir(res+'mipmap-nodpi',{recursive:true});
-  await put('mipmap-nodpi/bosh_icon.xml','<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/bosh_original" android:gravity="fill"/>');
-  await put('mipmap-anydpi-v26/bosh_icon.xml',`<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/black"/>
-    <foreground><inset android:drawable="@drawable/bosh_original" android:inset="16.67%"/></foreground>
-  </adaptive-icon>`);
-  let xml=(await readFile(manifest,'utf8')).replace(/android:(icon|roundIcon)="[^"]+"/g,'android:$1="@mipmap/bosh_icon"');
+  let xml=await readFile(manifest,'utf8');
   if(!xml.includes('BoshConnectorActivity$Refresh'))
     xml=xml.replace('</application>',()=>'<receiver android:name=".BoshConnectorActivity$Refresh" android:exported="false"/>\n    </application>');
   await writeFile(manifest,xml);

@@ -8,7 +8,7 @@ self.addEventListener('push', event => {
   const { title, body } = payload.notification;
   event.waitUntil(self.registration.showNotification(title, {
     body, data: { smartId: payload.data.smart_id },
-    ...(payload.data.smart_id && { tag: 'smart-' + payload.data.smart_id }), icon: '/icons/icon-192.png'
+    ...(payload.data.smart_id && { tag: 'smart-' + payload.data.smart_id }), icon: '/icons/icon-192.png?v=bc2', badge: '/icons/bosh-badge.png?v=bc2'
   }));
 });
 

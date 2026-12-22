@@ -17,6 +17,24 @@ if (in_array('--check',$argv,true)) {
   foreach (array_keys(EV_PUSH_PLATFORMS) as $platform) {
     echo $platform.': '.(isset(ev_push_platforms_available()[$platform]) ? 'configured' : 'credentials missing').PHP_EOL;
   }
+  // Check credentials and send permission without delivering a notification.
+  if ($account = ev_fcm_config()) {
+    try {
+      [$status] = ev_fcm_request(
+        'https://fcm.googleapis.com/v1/projects/'.$account['project_id'].'/messages:send',
+        json_encode(['validate_only'=>true,'message'=>[
+          'topic'=>'bosh-config-check','data'=>['check'=>'1']
+        ]], JSON_THROW_ON_ERROR),
+        ['Content-Type: application/json','Authorization: Bearer '.ev_fcm_access_token($account)]
+      );
+      echo 'FCM validation HTTP '.(int)$status.PHP_EOL;
+    } catch (Throwable $error) {
+      echo 'FCM authorization check failed'.PHP_EOL;
+    }
+  }
+  $devices = $db->prepare("SELECT COUNT(*) FROM fcm_push_devices WHERE platform='android' AND expires_at>?");
+  $devices->execute([time()]);
+  echo 'Active Android registrations: '.(int)$devices->fetchColumn().PHP_EOL;
   exit;
 }
 if ((int)$db->query("SELECT GET_LOCK('tesla_bosh_push_dispatch',0)")->fetchColumn() !== 1) exit;

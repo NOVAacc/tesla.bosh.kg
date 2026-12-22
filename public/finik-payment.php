@@ -118,7 +118,7 @@ try {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Оплата · Bosh Charge</title>
+  <title>Оплата · Bosh Charge</title><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2">
   <link rel="stylesheet" href="/finik-payment.css">
 </head>
 <body>

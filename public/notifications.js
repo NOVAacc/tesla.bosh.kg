@@ -6,38 +6,6 @@
   const plugin = nativePush && window.Capacitor?.isPluginAvailable?.('PushNotifications') &&
     window.Capacitor.Plugins.PushNotifications;
   const webSupported = platform === 'web' && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
-  const android = platform === 'android';
-  let connecting = false;
-  let generation = 0;
-  async function connectAndroid(ask, available) {
-    if (!accountApi || !android || connecting || nativeRegistered) return;
-    const current = generation;
-    connecting = true;
-    try {
-      if (!plugin || !document.querySelector('meta[name="bosh-firebase"]')) {
-        pushStatus.textContent = 'В этой сборке Android не настроен Firebase. Обновите приложение.';
-        enable.hidden = true;
-        return;
-      }
-      if (available === undefined) {
-        const result = await accountApi('notifications');
-        if (generation !== current) return;
-        available = result.androidPushAvailable;
-      }
-      if (!available) {
-        pushStatus.textContent = 'Сервер Bosh Charge пока не подключён к Firebase.';
-        enable.hidden = true;
-        return;
-      }
-      enable.hidden = false;
-      await register(ask);
-    } catch {
-      if (generation === current) {
-        pushStatus.textContent = 'Не удалось проверить подключение к Firebase. Повторите попытку.';
-        enable.hidden = false;
-      }
-    } finally { if (generation === current) connecting = false; }
-  }
   let webConfig;
   let webRegistered = false;
   let nativeRegistered = false;
@@ -111,11 +79,8 @@
       if (requestPermission && receive.startsWith('prompt')) {
         ({ receive } = await plugin.requestPermissions());
       }
-      if (receive === 'granted') {
-        if (android) pushStatus.textContent = 'Регистрация устройства в Firebase…';
-        await plugin.register();
-      }
-      if ((requestPermission || android) && receive === 'denied') {
+      if (receive === 'granted') await plugin.register();
+      if (requestPermission && receive === 'denied') {
         pushStatus.textContent = 'Разрешите уведомления для Bosh Charge в настройках устройства.';
       }
     } catch {
@@ -370,8 +335,7 @@
         webConfig = webSupported ? data.webPush : undefined;
         const nativeAvailable = plugin && (platform === 'ios' ? data.pushAvailable : data.androidPushAvailable);
         enable.hidden = !(nativeAvailable || webConfig) || webRegistered || nativeRegistered;
-        if (android) void connectAndroid(false, data.androidPushAvailable);
-        else if (nativeAvailable && !nativeRegistered) void register(false);
+        if (nativeAvailable && !nativeRegistered) void register(false);
         if (webConfig) void registerWeb(false);
       }
     } catch {
@@ -393,7 +357,6 @@
   more.addEventListener('click', () => void loadInbox(true));
   enable.addEventListener('click', () => {
     if (webConfig) void registerWeb(true);
-    else if (android) void connectAndroid(true);
     else void register(true);
   });
 
@@ -402,10 +365,7 @@
     if (!document.hidden) void refreshUnread();
   }, 30_000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) {
-      void refreshUnread();
-      if (android) void connectAndroid(false);
-    }
+    if (!document.hidden) void refreshUnread();
   });
 
   window.TeslaNotifications = {
@@ -413,8 +373,6 @@
       ++loadVersion;
       dismissed = new Set();
       readItems = new Set();
-      generation++;
-      connecting = false;
       accountApi = user ? api : undefined;
       bell.classList.toggle('hidden', !user);
       list.replaceChildren();
@@ -426,8 +384,7 @@
       nativeRegistered = false;
       enable.hidden = true;
       if (!user && dialog.open) dialog.close();
-      if (user && android) void connectAndroid(true);
-      if (user && platform === 'ios' && plugin) void register(false);
+      if (user && nativePush && plugin) void register(false);
       if (user && location.hash === '#notifications') showInbox();
       else if (user) void refreshUnread();
     }

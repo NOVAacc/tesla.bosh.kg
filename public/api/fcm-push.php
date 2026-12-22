@@ -6,13 +6,19 @@ function ev_fcm_config(): ?array {
   static $account = false;
   if ($account !== false) return $account;
   $settings = ev_push_settings();
-  $file = $settings['FCM_SERVICE_ACCOUNT_FILE'] ?? '';
+  $file = trim($settings['FCM_SERVICE_ACCOUNT_FILE'] ?? '');
   $account = null;
   if (!function_exists('curl_init')) return null;
-  $json = $settings['FCM_SERVICE_ACCOUNT_JSON'] ?? ($file && is_readable($file) ? file_get_contents($file) : '');
+  $json = trim($settings['FCM_SERVICE_ACCOUNT_JSON'] ?? '');
+  $fallback = $file === '' && $json === '';
+  if ($fallback) {
+    $file = dirname(getenv('EV_PRIVATE_ENV') ?: '/home/g143326/.tesla-ev.env').'/.bosh-firebase.json';
+  }
+  if ($json === '' && is_file($file) && is_readable($file)) $json = file_get_contents($file);
   $data = json_decode($json ?: '',true);
   if (!is_array($data) || !preg_match('/^[a-z0-9-]+$/D',$data['project_id'] ?? '') ||
       empty($data['client_email']) || empty($data['private_key'])) return null;
+  if ($fallback && (($data['type'] ?? '') !== 'service_account' || $data['project_id'] !== 'bosh-charge')) return null;
   return $account = $data;
 }
 

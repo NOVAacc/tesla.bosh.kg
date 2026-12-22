@@ -5,9 +5,9 @@
   // Feedback inside the station dialog inherits the parent navigation.
   if (placeholder.dataset.page === 'feedback' && (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1')) return;
   const route = typeof location === 'undefined' ? '' : location.pathname.replace(/\/$/, '');
-  const iosCompany = typeof window !== 'undefined' && window.TeslaMapPlatform?.ios &&
+  const nativeCompany = typeof window !== 'undefined' && window.TeslaMapPlatform?.native &&
     route === '/account.html' && new URLSearchParams(location.search).get('section') === 'company';
-  const currentPage = iosCompany ? 'company' : ({'/studio':'studio','/company':'company','/about':'about'})[route] || placeholder.dataset.page;
+  const currentPage = nativeCompany ? 'company' : ({'/studio':'studio','/company':'company','/about':'about'})[route] || placeholder.dataset.page;
   const items = [
     {
       "id": "map",
@@ -65,6 +65,17 @@
     ['app','/app','Скачать в App Store','<path d="M12 3v12m-5-5 5 5 5-5M5 16v5h14v-5"/>'],
     ['about','/about','О проекте','<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>']
   ].filter(([id]) => id !== 'app' || !(window.TeslaMapPlatform?.native || window.Capacitor?.isNativePlatform?.()));
+  if (window.Capacitor?.getPlatform?.() === 'android') {
+    // Use packaged files even when the WebView follows the anchor directly.
+    const local = {
+      faq:'/faq.html', company:'/account.html?section=company', about:'/about.html',
+      terms:'/terms/index.html', privacy:'/privacy/index.html',
+      cookies:'/cookies/index.html', support:'/support/index.html'
+    };
+    for (const item of moreItems) {
+      if (local[item[0]]) item[1] = local[item[0]];
+    }
+  }
   const more = '<details class="mobile-more" style="position:relative;flex:1;min-width:44px"><summary class="mobile-tab" aria-label="Ещё"'+(moreItems.some(([id])=>id===currentPage)?' aria-current="page"':'')+'><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg><span>Ещё</span></summary><div class="mobile-more-panel"><strong style="display:block;padding:8px 12px">Ещё</strong>'+moreItems.map(([id,href,label,icon])=>'<a href="'+href+'"'+(id===currentPage?' aria-current="page"':'')+'><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:block;width:22px;height:22px;max-width:22px;max-height:22px" aria-hidden="true">'+icon+'</svg><span>'+label+'</span><span aria-hidden="true">›</span></a>').join('')+'</div></details>';
   const nav = document.createElement('nav');
   nav.className = 'mobile-nav';
