@@ -13,7 +13,7 @@ const informationPages = [
 export const pages = ['index.html', 'account.html', ...informationPages];
 export const assets = [
   'appearance.js', 'appearance.css', 'icons/2gis.png',
-  'context-help.js', 'context-help.css', 'app-update.js', 'notifications.js', 'smart-search.js', 'smart-search.css', 'map-platform.js', 'business-map.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
+  'context-help.js', 'context-help.css', 'app-update.js', 'notifications.js', 'smart-search.js', 'smart-search.css', 'map-platform.js', 'business-map.js', 'business-card.css', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
   'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css', 'garage.css', 'garage.js', 'account-news.js',
   'tesla-model3-threequarter.svg', 'tesla-models-threequarter.svg',
   'tesla-modelx-threequarter.svg', 'tesla-modely-threequarter.svg',

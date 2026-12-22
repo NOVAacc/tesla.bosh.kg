@@ -301,12 +301,6 @@ a.map-layer-icon{text-decoration:none}
 html[data-theme=dark] .business-map-label{background:#202126f2;color:#fff}
 html[data-theme=dark] .business-pin{border-color:#ddd}
 html[data-theme=dark] .business-pin.mixed{border-color:#4fca86}
-.business-popup{display:grid;gap:7px;font-size:13px}
-.business-popup strong{font-size:16px;overflow-wrap:anywhere}
-.business-popup-category{opacity:.72;font-size:12px}
-.business-popup-actions{display:flex;flex-wrap:wrap;gap:6px}
-.business-popup-actions a,.business-cluster-list button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 10px;border-radius:10px;background:#eef0f2;color:#171717;font-weight:600;text-decoration:none;border:0;cursor:pointer}
-html[data-theme=dark] :is(.business-popup-actions a,.business-cluster-list button){background:#383a40;color:#fff}
 .business-cluster-list{display:grid;gap:6px}
 .business-cluster-list button{text-align:left;justify-content:flex-start}
 .main:has(.station-list-view.is-open,.station-panel.is-open) .map-layers,
@@ -417,7 +411,7 @@ html[data-theme=dark] .station-action-stack a.operator-app-link{background:#282d
  .station-panel-actions .station-action-stack{margin:0}
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=13"></script><script src="/business-map.js?v=1"></script><script>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=13"></script><link rel="stylesheet" href="/business-card.css?v=1"><script src="/business-map.js?v=2"></script><script>
 async function fetchMapStations(){
  const signal=window.AbortSignal?.timeout?.(45000);
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal,cache:'no-store'});
@@ -661,36 +655,10 @@ const businessGeometry=window.BoshBusinessMap;
 const businessGroup=L.layerGroup().addTo(map),businessSources=new Map();
 let businessFrame=0;
 function openBusinessPopup(item,latlng=L.latLng(Number(item.lat),Number(item.lng))){
- const details=document.createElement('div');
- details.className='business-popup';
- const title=document.createElement('strong');title.textContent=item.name;details.append(title);
- const type=document.createElement('div');type.className='business-popup-category';type.textContent=item.category_name||'';details.append(type);
- for(const value of [item.address,item.description]){
-  if(!value)continue;
-  const line=document.createElement('div');line.textContent=value;details.append(line);
- }
- const actions=document.createElement('div');actions.className='business-popup-actions';
- for(const [number,whatsapp] of [[item.phone,false],[item.whatsapp,true]]){
-  if(!number)continue;
-  const digits=String(number).replace(/[^0-9]/g,'');
-  if(digits.length<7||digits.length>15)continue;
-  const link=document.createElement('a');
-  link.href=whatsapp?'https://wa.me/'+digits:'tel:'+(String(number).startsWith('+')?'+':'')+digits;
-  link.textContent=whatsapp?'WhatsApp':'Позвонить';
-  if(whatsapp){link.target='_blank';link.rel='noopener noreferrer'}
-  actions.append(link);
- }
- if(typeof item.instagram==='string'&&/^https:\/\/www\.instagram\.com\/[a-z0-9_.]{1,30}\/$/i.test(item.instagram)){
-  const link=document.createElement('a');link.href=item.instagram;link.textContent='Instagram';
-  link.target='_blank';link.rel='noopener noreferrer';
-  link.addEventListener('click',()=>{
-   if(platform.native)platform.trackBusinessInstagram?.(item.id);
-   else window.evTrack?.('business_instagram',String(item.id),true);
-  });
-  actions.append(link);
- }
- if(actions.childElementCount)details.append(actions);
- const route=route2gisLink(item);if(route)details.append(route);
+ const details=businessGeometry.renderPopup(item,{onInstagram:id=>{
+  if(platform.native)platform.trackBusinessInstagram?.(id);
+  else window.evTrack?.('business_instagram',String(id),true);
+ }});
  L.popup({maxHeight:300,maxWidth:290,className:'business-popup-window'}).setLatLng(latlng).setContent(details).openOn(map);
 }
 function renderBusinessMarkers(){

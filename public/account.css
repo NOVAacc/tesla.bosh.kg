@@ -710,3 +710,47 @@ body[data-section="account"] #accountNewsDialog :is(h2, .news-dialog-copy) {
 }
 
 #accountNewsDialog .news-dialog-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Company management uses the same minimal, responsive account design. */
+body[data-section=company] main{width:min(calc(100% - 28px),880px)}
+body[data-section=company] .heading{font-size:clamp(30px,6vw,44px);letter-spacing:-.045em}
+#companyPanel{--company-line:#e4e4e4;--company-surface:#f5f5f5;--company-text:#171717;background:#fff;color:var(--company-text);border-radius:22px;padding:clamp(16px,3vw,26px)}
+#companyPanel p{overflow-wrap:anywhere}
+#companyPanel :is(input,select,textarea){border-radius:10px}
+#companyPanel :is(h3,h4){margin:0;font-size:16px;overflow-wrap:anywhere}
+#companyPanel h4{font-size:13px;margin:12px 0 8px;color:inherit}
+.business-section-heading,.business-owner-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#businessApplications{display:grid;gap:12px;margin:20px 0}
+#businessApplications .business-owner-row{border:1px solid var(--company-line);border-radius:16px;padding:16px;min-width:0}
+.business-owner-row>button{margin-top:10px}
+.business-owner-details{margin-top:12px}
+.business-owner-details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:inherit}
+.business-owner-details summary::after{content:'›';font-size:22px;margin-left:auto}
+.business-owner-details[open] summary::after{transform:rotate(90deg)}
+.business-owner-row p{margin:6px 0}
+.business-state{display:inline-flex;border-radius:100px;padding:5px 9px;font-size:12px;font-weight:600;background:var(--company-surface);white-space:nowrap}
+.business-state[data-state=approved]{color:#146c43;background:#e2f4e9}
+.business-state[data-state=pending]{color:#80570a;background:#fff1cb}
+.business-state[data-state=rejected]{color:#96372f;background:#fce5e3}
+#companyPanel .business-review-state{font-weight:600}
+#companyPanel .business-review-note{padding:10px;border-radius:10px;background:var(--company-surface)}
+#companyPanel #businessAdd,#companyPanel #businessSubmit{background:#ffbb00;color:#171717;border-radius:11px;min-height:48px;width:100%}
+#companyPanel #businessListMessage{margin:12px 0 0}
+#companyPanel #businessListMessage:empty{display:none}
+.business-editor-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.business-preview-pane{min-width:0}
+.business-preview-surface{display:grid;justify-items:center;gap:5px;padding:20px 12px;border-radius:15px;background:var(--company-surface);border:1px solid var(--company-line)}
+.business-preview-card{position:relative;width:min(100%,314px);padding:14px 20px;background:#fff;color:#1b2430;border-radius:14px;box-shadow:0 3px 14px #0002;margin-bottom:7px}
+.business-preview-card::after{content:'';position:absolute;top:100%;left:calc(50% - 7px);width:14px;height:14px;background:inherit;transform:translateY(-7px) rotate(45deg)}
+.business-preview-marker{display:grid;place-items:center;width:32px;height:32px;border:2px solid #fff;border-radius:50%;background:#171717;color:#fff;box-shadow:0 1px 4px #0004}
+.business-preview-marker.shops{background:#20864b}
+.business-preview-marker svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.business-preview-label{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/16px system-ui,sans-serif;color:var(--company-text);background:var(--company-surface);padding:0 4px}
+#businessMap{border-radius:10px}
+@media(min-width:720px){.business-editor-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.business-preview-pane{position:sticky;top:16px}}
+html[data-theme=dark] #companyPanel{--company-line:#343943;--company-surface:#292d34;--company-text:#edf0f5;background:#1b1e24}
+html[data-theme=dark] #companyPanel :is(p,summary,label){color:#cbd1d9}
+html[data-theme=dark] .business-preview-card{background:#1b1e24;color:#edf0f5}
+html[data-theme=dark] .business-state[data-state=approved]{background:#244333;color:#91dbaf}
+html[data-theme=dark] .business-state[data-state=pending]{background:#473915;color:#ffe099}
+html[data-theme=dark] .business-state[data-state=rejected]{background:#4c2929;color:#ffb7b1}

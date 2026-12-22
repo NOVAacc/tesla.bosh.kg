@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/account-bootstrap.php';
 require_once __DIR__.'/business-profile.php';
+require_once __DIR__.'/business-revisions.php';
 header('Referrer-Policy: no-referrer');
 header('X-Frame-Options: DENY');
 if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','POST'], true)) ev_response(405,['error'=>'method_not_allowed']);
@@ -120,15 +121,25 @@ try {
     if ($action === 'categories') ev_response(200,['categories'=>ev_db()->query('SELECT id,slug,name_ru,name_ky FROM business_categories ORDER BY id')->fetchAll()]);
     if ($action === 'my_businesses') {
       $u = ev_require_user();
-      $query = ev_db()->prepare("SELECT b.id,b.category_id,b.name,b.address,b.description,b.phone,b.whatsapp,b.instagram,b.latitude,b.longitude,b.status,c.name_ru AS category,
+      $query = ev_db()->prepare("SELECT b.id,b.category_id,b.name,b.address,b.description,b.phone,b.whatsapp,b.instagram,b.latitude,b.longitude,b.status,c.name_ru AS category,c.slug AS category_slug,
         CASE WHEN b.status='rejected' THEN n.note END AS note
         FROM businesses b JOIN business_categories c ON c.id=b.category_id
         LEFT JOIN business_review_notes n ON n.business_id=b.id
-        WHERE b.owner_user_id=? ORDER BY b.id DESC LIMIT 100");
+        WHERE b.owner_user_id=? ORDER BY b.id DESC");
       $query->execute([$u['id']]);
       $items=$query->fetchAll();
       $counts=ev_business_instagram_counts(ev_db(),array_column($items,'id'));
-      foreach ($items as &$item) $item['instagram_clicks_30d']=(int)($counts[$item['id']]??0);
+      $query=ev_db()->prepare("SELECT r.business_id,r.category_id,r.name,r.description,r.phone,r.whatsapp,r.instagram,r.address,
+        r.latitude,r.longitude,r.status,r.note,c.name_ru AS category,c.slug AS category_slug
+        FROM business_revisions r JOIN businesses b ON b.id=r.business_id JOIN business_categories c ON c.id=r.category_id
+        WHERE b.owner_user_id=? AND b.status='approved'");
+      $query->execute([$u['id']]);
+      $revisions=[];
+      foreach ($query->fetchAll() as $revision) $revisions[$revision['business_id']]=$revision;
+      foreach ($items as &$item) {
+        $item['instagram_clicks_30d']=(int)($counts[$item['id']]??0);
+        $item['revision']=$revisions[$item['id']]??null;
+      }
       unset($item);
       ev_response(200,['items'=>$items]);
     }
@@ -366,15 +377,12 @@ try {
     if (!is_int($id)||$id<1||!array_key_exists('instagram',$data)) ev_response(422,['error'=>'invalid_business']);
     try { $instagram=ev_business_instagram($data['instagram']); }
     catch (InvalidArgumentException $e) { ev_response(422,['error'=>'invalid_instagram','message'=>$e->getMessage()]); }
-    $db=ev_db();
-    $query=$db->prepare("UPDATE businesses SET instagram=? WHERE id=? AND owner_user_id=? AND status='approved'");
-    $query->execute([$instagram,$id,$u['id']]);
-    if (!$query->rowCount()) {
-      $check=$db->prepare("SELECT id FROM businesses WHERE id=? AND owner_user_id=? AND status='approved'");
-      $check->execute([$id,$u['id']]);
-      if (!$check->fetchColumn()) ev_response(409,['error'=>'business_changed']);
-    }
-    ev_response(200,['instagram'=>$instagram]);
+    // Compatibility with installed app versions: Instagram changes now also require review.
+    try { ev_business_edit(ev_db(),(int)$u['id'],$id,['instagram'=>$instagram],true); }
+    catch (DomainException $e) { ev_response(409,['error'=>'business_changed']); }
+    require_once __DIR__.'/business-application-mail.php';
+    ev_notify_business_application($id,'Изменение Instagram');
+    ev_response(200,['instagram'=>$instagram,'status'=>'pending']);
   }
   if ($action === 'business_apply') {
     $u = ev_require_user();
@@ -409,11 +417,14 @@ try {
     $editId = $data['id'] ?? null;
     if ($editId !== null) {
       if (!is_int($editId) || $editId<1) ev_response(422,['error'=>'invalid_business']);
-      $query = $db->prepare("UPDATE businesses SET category_id=?,name=?,description=?,phone=?,whatsapp=?,
-        instagram=CASE WHEN ? THEN ? ELSE instagram END,address=?,latitude=?,longitude=?,status='pending' WHERE id=? AND owner_user_id=? AND status='rejected'");
-      $query->execute([$cat,$fields['name'],$fields['description'],$fields['phone'] ?: null,$fields['whatsapp'] ?: null,
-        (int)array_key_exists('instagram',$data),$instagram,$fields['address'],$lat,$lng,$editId,$u['id']]);
-      if (!$query->rowCount()) ev_response(409,['error'=>'business_changed']);
+      $changes=['category_id'=>$cat,'name'=>$fields['name'],'description'=>$fields['description'],
+        'phone'=>$fields['phone'] ?: null,'whatsapp'=>$fields['whatsapp'] ?: null,
+        'address'=>$fields['address'],'latitude'=>$lat,'longitude'=>$lng];
+      if (array_key_exists('instagram',$data)) $changes['instagram']=$instagram;
+      try { ev_business_edit($db,(int)$u['id'],$editId,$changes); }
+      catch (DomainException $e) { ev_response(409,['error'=>'business_changed']); }
+      require_once __DIR__.'/business-application-mail.php';
+      ev_notify_business_application($editId,$fields['name']);
       ev_response(200,['id'=>$editId,'status'=>'pending']);
     }
     $query = $db->prepare("INSERT INTO businesses(owner_user_id,category_id,name,description,phone,whatsapp,instagram,address,latitude,longitude,status)
