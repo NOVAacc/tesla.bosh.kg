@@ -1748,18 +1748,40 @@ let smartSearch, notificationStationId;
 const androidMap=platform.native&&window.Capacitor?.getPlatform?.()==='android';
 const androidPins=new Map();
 let pinBounds;
+let pinFrame=null;
 function syncAndroidPins(){
  const bounds=map.getBounds();
  if(pinBounds?.contains(bounds))return;
  pinBounds=bounds.pad(.45);
- for(const pin of androidPins.values()){
-  const inside=pinBounds.contains(pin.ref.getLatLng());
-  if(inside&&!layer.hasLayer(pin.ref))layer.addLayer(pin.ref);
-  if(!inside&&layer.hasLayer(pin.ref))layer.removeLayer(pin.ref);
+ if(pinFrame!==null)cancelAnimationFrame(pinFrame);
+ const nearby=[],buffer=[],remove=[];
+ for(const {ref} of androidPins.values()){
+  const point=ref.getLatLng();
+  if(!pinBounds.contains(point)){
+   if(layer.hasLayer(ref))remove.push(ref);
+  }else if(!layer.hasLayer(ref)){
+   (bounds.contains(point)?nearby:buffer).push(ref);
+  }
  }
+ // Rebuild from actual layer membership whenever the viewport or filters change.
+ const queue=nearby.concat(remove,buffer);
+ let cursor=0;
+ function flush(){
+  pinFrame=null;
+  const deadline=performance.now()+4;
+  const limit=Math.min(cursor+16,queue.length);
+  while(cursor<limit){
+   const ref=queue[cursor++];
+   if(pinBounds.contains(ref.getLatLng()))layer.addLayer(ref);
+   else layer.removeLayer(ref);
+   if(performance.now()>=deadline)break;
+  }
+  if(cursor<queue.length)pinFrame=requestAnimationFrame(flush);
+ }
+ if(queue.length)pinFrame=requestAnimationFrame(flush);
 }
 if(androidMap){
- map.on('zoomend',()=>{pinBounds=null});
+ map.on('zoomend',()=>{pinBounds=null;syncAndroidPins()});
  map.on('moveend',syncAndroidPins);
  map.on('drag',L.Util.throttle(syncAndroidPins,120,map));
 }
