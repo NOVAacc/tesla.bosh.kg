@@ -14,7 +14,10 @@ function element(tag,text){
 function renderApplication(item){
  const card=document.createElement('article');
  card.className='card';
- card.append(element('h3',item.name),element('p',item.category));
+ const revision=item.review_kind==='revision';
+ card.append(element('h3',item.name),element('p',item.category),
+  element('p',revision?'Изменение опубликованной компании: '+item.published_name+' · текущая версия остаётся на карте':'Новая компания'));
+
  for(const value of [item.address,item.description,item.phone,item.whatsapp,item.instagram]){
   if(value)card.append(element('p',value));
  }
@@ -54,7 +57,7 @@ function renderApplication(item){
   try{
    const response=await fetch(apiUrl,{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({id:Number(item.id),decision,note:note.value.trim(),csrf})
+    body:JSON.stringify({id:Number(item.id),decision,note:note.value.trim(),review_kind:item.review_kind,review_token:item.review_token,csrf})
    });
    if(response.status===409){
     message.textContent='Заявка изменилась. Обновите список.';

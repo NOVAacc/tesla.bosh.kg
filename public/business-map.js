@@ -55,5 +55,48 @@
   }
   return accepted;
  }
- root.BoshBusinessMap=Object.freeze({icons,layerOf,cluster,visibleLabels});
+ // Share the exact map-card markup with the owner preview; preview actions are inert.
+ function instagramUrl(value){
+  if(typeof value!=='string')return null;
+  const handle=value.trim().match(/^(?:(?:https?:\/\/)?(?:www\.)?instagram\.com\/)?@?([a-z0-9_][a-z0-9_.]{0,29})\/?(?:\?[^#]*)?$/i)?.[1];
+  if(!handle||handle.endsWith('.')||handle.includes('..')||['p','reel','reels','stories','explore','accounts','direct','about','developer'].includes(handle.toLowerCase()))return null;
+  return 'https://www.instagram.com/'+handle.toLowerCase()+'/';
+ }
+ function renderPopup(item,{preview=false,onInstagram}={}){
+  const details=document.createElement('div');details.className='business-popup';
+  const line=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;details.append(node);return node};
+  line('strong',item.name||(preview?'Название компании':''));
+  line('div',item.category_name||'','business-popup-category');
+  for(const value of [item.address,item.description])if(value)line('div',value);
+  const actions=document.createElement('div');actions.className='business-popup-actions';
+  const action=(label,href,external=false)=>{
+   const link=document.createElement('a');link.textContent=label;
+   if(preview)link.setAttribute('aria-disabled','true');
+   else{link.href=href;if(external){link.target='_blank';link.rel='noopener noreferrer'}}
+   return link;
+  };
+  for(const [number,whatsapp] of [[item.phone,false],[item.whatsapp,true]]){
+   if(!number)continue;
+   const digits=String(number).replace(/[^0-9]/g,'');
+   if(digits.length<7||digits.length>15)continue;
+   actions.append(action(whatsapp?'WhatsApp':'Позвонить',whatsapp?'https://wa.me/'+digits:'tel:'+(String(number).startsWith('+')?'+':'')+digits,whatsapp));
+  }
+  const instagram=instagramUrl(item.instagram);
+  // Published cards retain the canonical HTTPS-only contract.
+  if(instagram&&(preview||instagram===item.instagram)){
+   const link=action('Instagram',instagram,true);
+   if(!preview&&onInstagram)link.addEventListener('click',()=>onInstagram(item.id));
+   actions.append(link);
+  }
+  if(actions.childElementCount)details.append(actions);
+  const lat=item.lat??item.latitude,lng=item.lng??item.longitude;
+  if([lat,lng].every(v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v)))&&Math.abs(Number(lat))<=90&&Math.abs(Number(lng))<=180){
+   const route=action('','https://2gis.kg/directions/tab/car/points/%7C'+Number(lng)+','+Number(lat),true);
+   route.className='business-route';
+   const icon=document.createElement('img');icon.src='/icons/2gis.png';icon.alt='';icon.width=icon.height=22;
+   route.append(icon,'Проложить маршрут в 2ГИС');details.append(route);
+  }
+  return details;
+ }
+ root.BoshBusinessMap=Object.freeze({icons,layerOf,cluster,visibleLabels,renderPopup,instagramUrl});
 })(globalThis);

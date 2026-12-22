@@ -79,3 +79,34 @@ jobs:
           for file in public/api/finik-*.php public/finik-payment.php public/finik-production-probe.php public/root-finik-view.php public/api/freedompay*.php public/freedompay-*.php public/root.php; do php -l "$file" || exit; done
           php tests/finik-test.php
           php tests/freedompay-test.php
+  businesses:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: business-test
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: business_test
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: pdo_mysql, mbstring
+      - name: Verify business revision and moderation lifecycle
+        env:
+          BUSINESS_TEST_DSN: mysql:host=127.0.0.1;port=${{ job.services.mysql.ports[3306] }};dbname=business_test;charset=utf8mb4
+          BUSINESS_TEST_DB_PASSWORD: business-test
+        run: |
+          php -l public/api/business-revisions.php
+          php -l public/api/root-businesses.php
+          php tests/business-profile-test.php
+          php tests/business-revisions-test.php

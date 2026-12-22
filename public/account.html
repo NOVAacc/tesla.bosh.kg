@@ -125,10 +125,11 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 #deleteAccountDialog::backdrop{background:#0008}
 #confirmDeleteAccount{background:#a52020;color:#fff}
 [hidden]{display:none!important}
-</style><link rel="stylesheet" href="/account.css?v=15"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><script src="/account-news.js?v=5" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=2"><script defer src="/context-help.js?v=4"></script>
+</style><link rel="stylesheet" href="/account.css?v=16"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#fefefe"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><script src="/account-news.js?v=5" defer></script><script src="/notifications.js?v=7" defer></script><script src="/pwa.js" defer></script><link rel="stylesheet" href="/context-help.css?v=2"><script defer src="/context-help.js?v=4"></script>
 
 <link rel="stylesheet" href="/appearance.css?v=3">
 <link rel="stylesheet" href="/garage.css?v=3">
+<link rel="stylesheet" href="/business-card.css?v=1">
 </head><body data-section="account" class="account-pending">
 <header class="account-header">
   <div class="account-brand">
@@ -278,6 +279,10 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8m-8 4h8m-8 4h5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Новости</span><span aria-hidden="true">›</span>
     </button>
+  <a class="garage-row" href="/company" id="myCompanies">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4v18m0-12h7v12M8 9h1m-1 4h1m-1 4h1m6-4h1m-1 4h1"/></svg>
+    <span>Моя компания</span><span aria-hidden="true">›</span>
+  </a>
   <details id="garageSettings">
     <summary class="garage-row">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 2-.5 2.3-2 .9-2.1-1.1-2.6 3.7 1.7 1.7v4.7L2.8 16l2.6 3.7 2.1-1 2 .9.5 2.4h4l.5-2.4 2-.9 2.1 1 2.6-3.7-1.7-1.8V9.5l1.7-1.7-2.6-3.7-2.1 1.1-2-.9L14 2z"/><circle cx="12" cy="12" r="3.5"/></svg>
@@ -311,10 +316,19 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
 <section class="card garage"><div class="section-heading"><h2>Мои автомобили</h2><button id="vehicleAdd" type="button" class="vehicle-add hidden" aria-controls="vehicleForm" aria-expanded="false"><span aria-hidden="true">+</span> Добавить<span class="vehicle-add-noun"> автомобиль</span></button></div><div id="vehicleList"><p>Загрузка…</p></div><form id="vehicleForm" class="hidden"><label for="make">Марка</label><select id="make" required disabled><option value="">Загрузка марок…</option></select><label for="model">Модель</label><select id="model" required disabled><option value="">Сначала выберите марку</option></select><label for="year">Год выпуска</label><input id="year" type="number" min="1990" max="2100" placeholder="2022"><fieldset class="vehicle-connectors" aria-describedby="connectorHint"><legend>Разъёмы</legend><p id="connectorHint">Отметьте разъёмы автомобиля и переходников.</p><div><label><input type="checkbox" name="connectors" role="switch" value="CCS2">CCS2</label><label><input type="checkbox" name="connectors" role="switch" value="GB/T">GB/T</label><label><input type="checkbox" name="connectors" role="switch" value="NACS">NACS</label><label><input type="checkbox" name="connectors" role="switch" value="Type2">Type 2</label><label><input type="checkbox" name="connectors" role="switch" value="CHAdeMO">CHAdeMO</label></div></fieldset><div class="buttons"><button id="vehicleSubmit" type="submit" disabled>Добавить автомобиль</button><button id="vehicleCancel" type="button" class="secondary">Отмена</button><button id="vehicleDelete" type="button" class="secondary hidden">Удалить автомобиль</button></div></form><div id="vehicleMsg" class="message" role="status"></div></section>
 </details>
 </div>
-<section class="card hidden" id="companyPanel" aria-labelledby="businessFormTitle">
- <h2 id="businessFormTitle">Добавить компанию на карту</h2>
- <p>После проверки EV-автосервисы появляются в слое «Сервисы», а продавцы зарядных аксессуаров — в слое «Зарядные аксессуары».</p>
- <form id="businessForm">
+<section class="card hidden" id="companyPanel" aria-label="Моя компания">
+ <div id="businessOverview">
+  <div class="business-section-heading"><h2>Ваши компании</h2><button type="button" id="businessRefresh" class="secondary">Обновить</button></div>
+  <p>Добавьте свои EV-компании на карту Bosh Charge. Клиенты смогут найти вас в слоях «Сервисы» и «Магазины», посмотреть услуги, связаться с вами и проложить маршрут.</p>
+  <p>Новые компании и изменения публикуются после модерации.</p>
+  <div id="businessApplications"></div>
+  <button id="businessAdd" type="button" disabled>+ Добавить компанию</button>
+  <p id="businessListMessage" role="status" aria-live="polite"></p>
+ </div>
+ <form id="businessForm" hidden>
+  <div class="business-section-heading"><h2 id="businessFormTitle" tabindex="-1">Добавить компанию</h2><button id="businessCancel" type="button" class="secondary" aria-label="Закрыть редактор">✕</button></div>
+  <p id="businessEditHint"></p>
+  <div class="business-editor-grid"><div class="business-editor-fields">
   <label for="businessName">Название компании</label><input id="businessName" required maxlength="150">
   <label for="businessCategory">Вид бизнеса</label>
   <select id="businessCategory" required><option value="">Загрузка категорий…</option></select>
@@ -328,16 +342,18 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   <label for="businessAddress">Адрес</label><input id="businessAddress" required maxlength="255">
   <p id="businessPointHint">Нажмите на карту, чтобы выбрать точку компании.</p>
   <div id="businessMap" aria-label="Расположение компании на карте"></div>
-  <details><summary>Указать координаты вручную</summary>
+  <details id="businessCoordinates"><summary>Указать координаты вручную</summary>
    <label for="businessLat">Широта</label><input id="businessLat" type="number" min="-90" max="90" step="any">
    <label for="businessLng">Долгота</label><input id="businessLng" type="number" min="-180" max="180" step="any">
   </details>
-  <div class="buttons"><button id="businessSubmit" type="submit" disabled>Отправить заявку</button>
-   <button id="businessCancel" type="button" class="hidden">Отменить правки</button></div>
+  </div><aside class="business-preview-pane">
+   <h3>Как будет выглядеть на карте</h3>
+   <p>Предпросмотр обновляется при редактировании. Кнопки здесь неактивны.</p>
+   <div class="business-preview-surface" id="businessPreview"></div>
+  </aside></div>
+  <div class="buttons"><button id="businessSubmit" type="submit" disabled>Отправить на модерацию</button></div>
   <div id="businessMsg" class="message" role="status"></div>
  </form>
- <h3>Мои заявки</h3>
- <div id="businessApplications" aria-live="polite"></div>
 </section>
 <section class="card hidden" id="wrapsPanel" aria-labelledby="wrapsTitle">
  <h2 id="wrapsTitle">Скины Tesla</h2>
@@ -366,10 +382,10 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
  <p>Значок ✓ Tesla отмечает официальные дизайны. Загрузка скинов непосредственно в автомобиль по нашему API не производится.</p>
 </section>
 </div><p id="globalMsg" class="message" role="status" aria-live="polite"></p></main>
-<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.ios?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=10" data-page="account"></script>
+<script>if(/^\/studio\/?$/.test(location.pathname)||location.hash==='#wraps')location.replace('/');else if(location.pathname==='/account.html'&&location.hash==='#companyPanel')location.replace(window.TeslaMapPlatform.native?'/account.html?section=company':'/company');</script><script src="/mobile-nav.js?v=10" data-page="account"></script>
 
 <template id="businessMapAssets"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script></template>
-<script src="/garage.js?v=2"></script>
+<script src="/garage.js?v=2"></script><script src="/business-map.js?v=2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -380,15 +396,18 @@ const sectionMode=sectionRoute==='/studio'?'studio':companyPage?'company':'accou
 document.body.dataset.section=sectionMode;
 const activePanel={studio:'wrapsPanel',company:'companyPanel',account:'settingsPanel'}[sectionMode];
 $(activePanel).classList.remove('hidden');
+let businessLeaflet=Promise.resolve();
 if(sectionMode==='company'){
  const assets=$('businessMapAssets').content;
  const script=document.createElement('script');
  for(const attr of assets.querySelector('script').attributes)script.setAttribute(attr.name,attr.value);
+ businessLeaflet=new Promise(resolve=>{script.onload=script.onerror=resolve;});
  document.head.append(assets.querySelector('link').cloneNode(true),script);
 }
 if(sectionMode!=='account'){
  document.title=(sectionMode==='studio'?'Студия':'Моя компания')+' — Bosh Charge';
  document.querySelector('.heading').textContent=sectionMode==='studio'?'Студия':'Моя компания';
+ if(sectionMode==='company'){const back=document.querySelector('.back');back.href='/account.html';back.setAttribute('aria-label','Вернуться в кабинет');}
  document.querySelector('.garage').hidden=true;
  $('teslaConnectCard').hidden=true;
  document.querySelector('.account-guest-news').hidden=true;
@@ -797,24 +816,43 @@ $('vehicleForm').addEventListener('submit',async e=>{
   savingVehicle=false;syncVehicleSubmit();
  }
 });
-let businessMap=null,businessMarker=null,editingBusiness=null,businessRevision=0;
+let businessMap=null,businessMarker=null,editingBusiness=null,businessRevision=0,businessReady=false,businessSaving=false;
 const businessFields={Name:'name',Address:'address',Description:'description',Phone:'phone',Whatsapp:'whatsapp',Instagram:'instagram'};
 const businessHints={
- 'ev-service':'Например, диагностика, ремонт батарей и автоэлектрика. Укажите марки, с которыми работаете.',
- 'charging-accessories':'Укажите типы разъёмов и доступна ли продажа или аренда.',
+ 'ev-service':'Например, диагностика, ремонт батарей и автоэлектрика.',
+ 'charging-accessories':'Укажите типы разъёмов, продажу или аренду.',
  'parts':'Перечислите марки и основные категории запчастей.',
- 'tire-service':'Укажите услуги и размеры колёс, с которыми работаете.',
+ 'tire-service':'Укажите услуги и размеры колёс.',
  'software':'Укажите марки и виды программных работ.',
  'dealership':'Укажите марки и услуги салона.'
 };
+const businessGeometry=window.BoshBusinessMap;
+function businessValues(){
+ return {...Object.fromEntries(Object.entries(businessFields).map(([id,key])=>[key,$('business'+id).value.trim()])),
+  category_id:Number($('businessCategory').value),category_name:$('businessCategory').value?$('businessCategory').selectedOptions[0]?.textContent:'',
+  category_slug:$('businessCategory').selectedOptions[0]?.dataset.slug,
+  latitude:$('businessLat').value,longitude:$('businessLng').value};
+}
+function previewBusiness(target,item){
+ const pin=document.createElement('div');pin.className='business-preview-marker '+businessGeometry.layerOf(item.category_slug);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',businessGeometry.icons[item.category_slug]||businessGeometry.icons['ev-service']);svg.append(path);pin.append(svg);
+ const wrap=document.createElement('div');wrap.className='business-preview-card';
+ wrap.append(businessGeometry.renderPopup({...item,category_name:item.category_name||item.category},{preview:true}));
+ const label=document.createElement('small');label.className='business-preview-label';label.textContent=item.name||'Название компании';
+ target.replaceChildren(wrap,pin,label);
+}
+function updateBusinessPreview(){if(!$('businessForm').hidden)previewBusiness($('businessPreview'),businessValues())}
 function updateBusinessHint(){
  const slug=$('businessCategory').selectedOptions[0]?.dataset.slug;
  $('businessDescriptionHint').textContent=businessHints[slug]||'Перечислите товары или услуги вашей компании.';
+ updateBusinessPreview();
 }
 function showBusinessPoint(lat,lng,move=false){
  $('businessLat').value=Number(lat).toFixed(7);
  $('businessLng').value=Number(lng).toFixed(7);
  $('businessPointHint').textContent='Точка выбрана. Чтобы изменить её, нажмите на карту или перетащите метку.';
+ updateBusinessPreview();
  if(!businessMap)return;
  if(!businessMarker){
   businessMarker=L.marker([lat,lng],{draggable:true}).addTo(businessMap);
@@ -823,107 +861,113 @@ function showBusinessPoint(lat,lng,move=false){
  if(move)businessMap.setView([lat,lng],16);
 }
 function initBusinessMap(){
- if(businessMap||$('authenticated').classList.contains('hidden'))return;
+ if($('businessForm').hidden||$('authenticated').classList.contains('hidden'))return;
  if(!window.L){
-  $('businessMap').hidden=true;
+  $('businessMap').hidden=true;$('businessCoordinates').open=true;
   $('businessPointHint').textContent='Карта недоступна. Укажите координаты вручную.';
   return;
  }
- businessMap=L.map('businessMap').setView([42.87,74.59],12);
- businessMap.attributionControl.setPrefix(false);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(businessMap);
- businessMap.on('click',({latlng})=>showBusinessPoint(latlng.lat,latlng.lng));
+ $('businessMap').hidden=false;
+ $('businessPointHint').textContent='Нажмите на карту, чтобы выбрать точку компании.';
+ if(!businessMap){
+  businessMap=L.map('businessMap').setView([42.87,74.59],12);
+  businessMap.attributionControl.setPrefix(false);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(businessMap);
+  businessMap.on('click',({latlng})=>showBusinessPoint(latlng.lat,latlng.lng));
+ }
+ businessMap.invalidateSize();
  const lat=$('businessLat'),lng=$('businessLng');
  if(lat.value&&lng.value&&lat.validity.valid&&lng.validity.valid)showBusinessPoint(lat.valueAsNumber,lng.valueAsNumber,true);
+ else businessMap.setView([42.87,74.59],12);
 }
 function resetBusinessForm(){
  editingBusiness=null;
  $('businessForm').reset();
- const category=$('businessCategory');
- category.value=[...category.options].find(option=>option.dataset.slug==='ev-service')?.value||'';
- $('businessFormTitle').textContent='Добавить компанию на карту';
- $('businessCancel').classList.add('hidden');
- $('businessPointHint').textContent=businessMap?'Нажмите на карту, чтобы выбрать точку компании.':'Укажите координаты вручную, если карта недоступна.';
- businessMarker?.remove();
- businessMarker=null;
+ $('businessCategory').value=[...$('businessCategory').options].find(option=>option.dataset.slug==='ev-service')?.value||'';
+ $('businessFormTitle').textContent='Добавить компанию';
+ $('businessPointHint').textContent='Нажмите на карту, чтобы выбрать точку компании.';
+ $('businessMsg').textContent='';
+ businessMarker?.remove();businessMarker=null;
  updateBusinessHint();
+}
+function closeBusinessForm(){
+ $('businessForm').hidden=true;$('businessOverview').hidden=false;
+ resetBusinessForm();
 }
 function resetBusinessPanel(){
- businessRevision++;
- resetBusinessForm();
- $('businessApplications').replaceChildren();
- $('businessMsg').textContent='';
- $('businessSubmit').disabled=true;
+ businessRevision++;businessReady=false;businessSaving=false;
+ closeBusinessForm();
+ $('businessApplications').replaceChildren();$('businessPreview').replaceChildren();$('businessListMessage').textContent='';
+ $('businessSubmit').disabled=$('businessAdd').disabled=true;
+ $('businessRefresh').disabled=false;
 }
-function editBusiness(item){
+function openBusinessForm(item=null){
+ if(!businessReady||businessSaving)return;
  resetBusinessForm();
- editingBusiness=Number(item.id);
- for(const [id,key] of Object.entries(businessFields))$('business'+id).value=item[key]??'';
- $('businessCategory').value=String(item.category_id);
+ $('businessOverview').hidden=true;$('businessForm').hidden=false;
+ $('businessSubmit').disabled=false;$('businessCancel').disabled=false;
+ if(item){
+  editingBusiness=Number(item.id);
+  const fields=item.revision?.status==='rejected'?item.revision:item;
+  for(const [id,key] of Object.entries(businessFields))$('business'+id).value=fields[key]??'';
+  $('businessCategory').value=String(fields.category_id);
+  if(fields.latitude!==null&&fields.longitude!==null)showBusinessPoint(fields.latitude,fields.longitude,true);
+  $('businessFormTitle').textContent=item.status==='approved'?'Редактировать компанию':'Доработать заявку';
+ }
+ $('businessEditHint').textContent=item?.status==='approved'?'Новая версия отправится на модерацию. До её одобрения на карте останутся текущие данные.':'После одобрения компания появится на карте.';
  updateBusinessHint();
- if(item.latitude!==null&&item.longitude!==null)showBusinessPoint(item.latitude,item.longitude,true);
- $('businessFormTitle').textContent='Доработать заявку';
- $('businessCancel').classList.remove('hidden');
- $('businessName').focus();
+ $('businessFormTitle').focus();$('companyPanel').scrollIntoView({block:'start'});
+ if(window.L)initBusinessMap();else void businessLeaflet.then(initBusinessMap);
+}
+function businessElement(tag,text,cls){
+ const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node;
+}
+function businessPreviewBlock(title,item){
+ const block=document.createElement('div'),surface=document.createElement('div');
+ surface.className='business-preview-surface';previewBusiness(surface,item);
+ block.append(businessElement('h4',title),surface);return block;
+}
+function renderBusinessRow(item){
+ const row=document.createElement('article');row.className='business-owner-row';
+ const head=document.createElement('div');head.className='business-owner-head';
+ const name=businessElement('h3',item.name);
+ const state=businessElement('span',({pending:'На модерации',approved:'Одобрена',rejected:'На доработке',draft:'Черновик'})[item.status],'business-state');
+ state.dataset.state=item.status;head.append(name,state);
+ row.append(head,businessElement('p',[item.category,item.address].filter(Boolean).join(' · ')));
+ if(item.status==='approved'){
+  row.append(businessElement('p','Переходы в Instagram за 30 дней: '+Number(item.instagram_clicks_30d||0),'business-stats'));
+  if(item.revision)row.append(businessElement('p',item.revision.status==='pending'?'Изменения на модерации. Текущая версия остаётся на карте.':'Изменения возвращены на доработку. Текущая версия остаётся на карте.','business-review-state'));
+ }
+ const note=item.revision?.note||item.note;
+ if(note)row.append(businessElement('p','Комментарий модератора: '+note,'business-review-note'));
+ const details=document.createElement('details');details.className='business-owner-details';
+ details.append(businessElement('summary','Посмотреть карточку'));
+ details.append(businessPreviewBlock(item.status==='approved'?'Опубликованная карточка':'Предпросмотр заявки',item));
+ if(item.revision)details.append(businessPreviewBlock('Предложенные изменения',item.revision));
+ row.append(details);
+ if((item.status==='approved'&&item.revision?.status!=='pending')||['rejected','draft'].includes(item.status)){
+  const edit=businessElement('button',item.status==='approved'&&!item.revision?'Редактировать':'Исправить и отправить снова','secondary');
+  edit.type='button';edit.addEventListener('click',()=>openBusinessForm(item));row.append(edit);
+ }
+ return row;
 }
 async function loadBusinessApplications(revision){
  const container=$('businessApplications');
  try{
   const {items}=await api('my_businesses');
   if(revision!==businessRevision)return;
-  container.replaceChildren();
-  if(!items.length)container.textContent='Заявок пока нет.';
-  for(const item of items){
-   const row=document.createElement('article');
-   const heading=document.createElement('strong');
-   heading.textContent=item.name;
-   const status=document.createElement('p');
-   const statusName={pending:'На проверке',approved:'Одобрена',rejected:'На доработке',draft:'Черновик'}[item.status];
-   status.textContent=[item.category,statusName].filter(Boolean).join(' · ');
-   row.append(heading,status);
-   if(item.note){
-    const note=document.createElement('p');
-    note.textContent=item.note;
-    row.append(note);
-   }
-   if(item.instagram){
-    const link=document.createElement('a');link.href=item.instagram;link.textContent='Instagram';link.target='_blank';link.rel='noopener noreferrer';row.append(link);
-   }
-   if(item.status==='approved'){
-    const stats=document.createElement('p');stats.textContent='Переходы в Instagram за 30 дней: '+Number(item.instagram_clicks_30d||0);
-    const label=document.createElement('label');label.textContent='Instagram (необязательно)';
-    const input=document.createElement('input');input.maxLength=300;input.placeholder='@company или ссылка';input.value=item.instagram||'';input.autocapitalize='none';
-    label.append(input);
-    const save=document.createElement('button');save.type='button';save.textContent='Сохранить Instagram';
-    const message=document.createElement('p');message.setAttribute('role','status');
-    save.addEventListener('click',async()=>{
-     save.disabled=true;
-     try{
-      const result=await api('business_instagram',{id:Number(item.id),instagram:input.value.trim()});
-      input.value=result.instagram||'';message.textContent='Сохранено.';
-      if(revision===businessRevision)void loadBusinessApplications(revision);
-     }catch(error){message.textContent=error.message||'Не удалось сохранить Instagram.'}
-     finally{save.disabled=false}
-    });
-    row.append(stats,label,save,message);
-   }
-   if(item.status==='rejected'){
-    const edit=document.createElement('button');
-    edit.type='button';
-    edit.textContent='Исправить заявку';
-    edit.addEventListener('click',()=>editBusiness(item));
-    row.append(edit);
-   }
-   container.append(row);
-  }
+  container.replaceChildren(...items.map(renderBusinessRow));
+  if(!items.length)container.append(businessElement('p','У вас пока нет компаний.','business-empty'));
+  $('businessAdd').textContent=items.length?'+ Добавить ещё компанию':'+ Добавить первую компанию';
  }catch{
-  if(revision===businessRevision)container.textContent='Не удалось загрузить заявки. Обновите страницу.';
+  if(revision===businessRevision)container.textContent='Не удалось загрузить компании. Нажмите «Обновить».';
  }
 }
 async function loadBusinessPanel(){
  const revision=++businessRevision;
- if(document.readyState==='complete')initBusinessMap();
- else window.addEventListener('load',initBusinessMap,{once:true});
+ closeBusinessForm();businessReady=false;
+ $('businessAdd').disabled=true;$('businessRefresh').disabled=true;
+ $('businessApplications').textContent='Загружаем компании…';$('businessListMessage').textContent='';
  try{
   const {categories}=await api('categories');
   if(revision!==businessRevision)return;
@@ -932,24 +976,22 @@ async function loadBusinessPanel(){
   const serviceGroup=document.createElement('optgroup'),shopGroup=document.createElement('optgroup');
   serviceGroup.label='Сервисы';shopGroup.label='Магазины';
   for(const category of categories){
-   const option=new Option(category.name_ru,String(category.id));
-   option.dataset.slug=category.slug;
-   (['charging-accessories','dealership'].includes(category.slug)?shopGroup:serviceGroup).append(option);
+   const option=new Option(category.name_ru,String(category.id));option.dataset.slug=category.slug;
+   (businessGeometry.layerOf(category.slug)==='shops'?shopGroup:serviceGroup).append(option);
   }
   select.append(serviceGroup,shopGroup);
-  resetBusinessForm();
-  $('businessSubmit').disabled=false;
-  if(location.hash==='#companyPanel'){
-   $('companyPanel').scrollIntoView();
-  }
+  businessReady=true;$('businessAdd').disabled=false;
  }catch{
-  if(revision===businessRevision)$('businessMsg').textContent='Не удалось загрузить виды бизнеса. Обновите страницу.';
+  if(revision===businessRevision)$('businessListMessage').textContent='Не удалось загрузить виды бизнеса. Нажмите «Обновить».';
  }finally{
-  if(revision===businessRevision)void loadBusinessApplications(revision);
+  if(revision===businessRevision){await loadBusinessApplications(revision);if(revision===businessRevision)$('businessRefresh').disabled=false;}
  }
 }
 $('businessCategory').addEventListener('change',updateBusinessHint);
-$('businessCancel').addEventListener('click',resetBusinessForm);
+$('businessForm').addEventListener('input',updateBusinessPreview);
+$('businessAdd').addEventListener('click',()=>openBusinessForm());
+$('businessRefresh').addEventListener('click',loadBusinessPanel);
+$('businessCancel').addEventListener('click',()=>{if(!businessSaving){closeBusinessForm();$('businessAdd').focus()}});
 for(const id of ['businessLat','businessLng']){
  $(id).addEventListener('change',()=>{
   const lat=$('businessLat'),lng=$('businessLng');
@@ -959,35 +1001,28 @@ for(const id of ['businessLat','businessLng']){
 $('businessForm').addEventListener('submit',async event=>{
  event.preventDefault();
  const button=$('businessSubmit'),message=$('businessMsg');
- if(button.disabled)return;
+ if(button.disabled||businessSaving)return;
  const latitude=$('businessLat').valueAsNumber,longitude=$('businessLng').valueAsNumber;
- if(!Number.isFinite(latitude)||!Number.isFinite(longitude)){
-  message.textContent='Выберите точку на карте или укажите координаты.';
-  return;
+ if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||Math.abs(latitude)>90||Math.abs(longitude)>180){
+  message.textContent='Выберите точку на карте или укажите координаты.';return;
  }
- const details=Object.fromEntries(Object.entries(businessFields).map(([id,key])=>[key,$('business'+id).value.trim()]));
- if(!details.phone&&!details.whatsapp){
-  message.textContent='Укажите телефон или WhatsApp.';
-  return;
- }
+ const details=businessValues();
+ if(!details.phone&&!details.whatsapp){message.textContent='Укажите телефон или WhatsApp.';return;}
  const revision=businessRevision;
- button.disabled=true;
- message.textContent='';
+ businessSaving=true;button.disabled=$('businessCancel').disabled=true;message.textContent='';
  try{
-  await api('business_apply',{...details,id:editingBusiness,category_id:Number($('businessCategory').value),latitude,longitude});
+  await api('business_apply',{...details,id:editingBusiness,latitude,longitude});
   if(revision!==businessRevision)return;
-  resetBusinessForm();
-  message.textContent='Заявка отправлена на проверку.';
+  closeBusinessForm();
+  $('businessListMessage').textContent='Отправлено на модерацию.';
   await loadBusinessApplications(revision);
  }catch(error){
   if(revision!==businessRevision)return;
-  message.textContent={
-   invalid_business:'Проверьте название, адрес, описание и координаты.',
-   invalid_business_contact:'Проверьте формат номера телефона или WhatsApp.',
-   business_changed:'Статус заявки изменился. Обновите страницу.'
-  }[error.code]||error.message;
+  message.textContent=({invalid_business:'Проверьте название, адрес, описание и координаты.',
+   invalid_business_contact:'Проверьте формат телефона или WhatsApp.',
+   business_changed:'Статус компании изменился. Закройте редактор и обновите список.'})[error.code]||error.message;
  }finally{
-  if(revision===businessRevision)button.disabled=false;
+  if(revision===businessRevision){businessSaving=false;button.disabled=$('businessCancel').disabled=false;}
  }
 });
 const deleteDialog=$('deleteAccountDialog');

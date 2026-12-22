@@ -1,0 +1,10 @@
+.business-popup{display:grid;gap:7px;font-size:13px}
+.business-popup strong{font-size:16px;overflow-wrap:anywhere}
+.business-popup-category{opacity:.72;font-size:12px}
+.business-popup-actions{display:flex;flex-wrap:wrap;gap:6px}
+.business-popup-actions a,.business-cluster-list button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 10px;border-radius:10px;background:#eef0f2;color:#171717;font-weight:600;text-decoration:none;border:0;cursor:pointer}
+html[data-theme=dark] :is(.business-popup-actions a,.business-cluster-list button){background:#383a40;color:#fff}
+
+.business-popup{line-height:1.5;overflow-wrap:anywhere}
+.business-popup .business-route{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;margin-top:10px;padding:12px;border-radius:12px;background:#157648;color:#fff;text-decoration:none;font:700 14px system-ui;text-align:center}
+.business-popup [aria-disabled=true]{cursor:default;pointer-events:none}

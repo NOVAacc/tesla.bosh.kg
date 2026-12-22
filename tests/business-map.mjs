@@ -33,3 +33,45 @@ test('map includes the new layers, category-specific pins, safe profile links an
  assert.match(page,/business_instagram/);
  assert.match(fs.readFileSync('mobile/build.mjs','utf8'),/'business-map\.js'/);
 });
+test('account and map share the card renderer; preview actions are inert and profiles normalized',()=>{
+ const page=fs.readFileSync('public/index.html','utf8');
+ const account=fs.readFileSync('public/account.html','utf8');
+ assert.match(page,/businessGeometry\.renderPopup/);
+ assert.match(account,/businessGeometry\.renderPopup\([\s\S]*?preview:true/);
+ assert.match(account,/href="\/company" id="myCompanies"/);
+ assert.match(account,/id="businessForm" hidden/);
+ assert.match(account,/Предложенные изменения/);
+ assert.match(account,/item\.revision\?\.status!=='pending'/);
+ const {instagramUrl}=globalThis.BoshBusinessMap;
+ assert.equal(instagramUrl('@ev.shop'),'https://www.instagram.com/ev.shop/');
+ assert.equal(instagramUrl('https://evil.example/name'),null);
+ assert.equal(instagramUrl('javascript:alert(1)'),null);
+ // A small DOM fixture exercises the same renderer without browser dependencies.
+ class El {
+  constructor(tag){this.tag=tag;this.children=[];this.attributes={};this.textContent='';}
+  append(...nodes){this.children.push(...nodes)}
+  get childElementCount(){return this.children.length}
+  setAttribute(key,value){this.attributes[key]=value}
+  addEventListener(){}
+ }
+ const prior=globalThis.document;globalThis.document={createElement:tag=>new El(tag)};
+ try{
+  const item={name:'Shop',category_name:'Магазин',address:'Bishkek',description:'Accessories',phone:'+996555123456',instagram:'https://www.instagram.com/shop/',lat:42.87,lng:74.59};
+  const mapCard=globalThis.BoshBusinessMap.renderPopup(item),preview=globalThis.BoshBusinessMap.renderPopup(item,{preview:true});
+  const flatten=el=>[el,...el.children.filter(n=>typeof n==='object').flatMap(flatten)];
+  const mapLinks=flatten(mapCard).filter(el=>el.tag==='a'),previewLinks=flatten(preview).filter(el=>el.tag==='a');
+  assert.equal(mapLinks.length,3);assert.equal(previewLinks.length,3);
+  assert.ok(mapLinks.every(el=>el.href));assert.ok(previewLinks.every(el=>!el.href&&el.attributes['aria-disabled']==='true'));
+ }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
+});
+test('owner edits only enter the private revision queue and map endpoints read published businesses',()=>{
+ const account=fs.readFileSync('public/api/account.php','utf8');
+ const api=fs.readFileSync('public/api/map-services.php','utf8');
+ assert.match(account,/ev_business_edit\(ev_db\(\),\(int\)\$u\['id'\],\$id,\['instagram'=>\$instagram\],true\)/);
+ assert.match(account,/WHERE b.owner_user_id=\? AND b.status='approved'/);
+ assert.doesNotMatch(api,/business_revisions/);
+ assert.match(api,/b.status = 'approved'/);
+ const review=fs.readFileSync('public/api/root-businesses.php','utf8');
+ assert.match(review,/ev_business_review\(\$db,\$id,\$kind,\$token,\$decision,\$note\)/);
+ assert.match(review,/review_token/);
+});

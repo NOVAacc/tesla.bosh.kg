@@ -252,6 +252,12 @@ if ($allowed && $page === 'businesses') {
         $db->rollBack();
         throw new InvalidArgumentException('Компания не найдена или больше не опубликована.');
       }
+      $pending=$db->prepare("SELECT business_id FROM business_revisions WHERE business_id=? AND status='pending' FOR UPDATE");
+      $pending->execute([$id]);
+      if ($pending->fetchColumn()) {
+        $db->rollBack();
+        throw new InvalidArgumentException('Сначала рассмотрите изменения владельца в разделе заявок.');
+      }
       $update = $db->prepare("UPDATE businesses SET category_id=?,name=?,address=?,description=?,phone=?,whatsapp=?,instagram=CASE WHEN ? THEN ? ELSE instagram END,latitude=?,longitude=? WHERE id=? AND status='approved'");
       $update->execute([$category,$fields['name'],$fields['address'],$fields['description'] ?: null,$fields['phone'] ?: null,$fields['whatsapp'] ?: null,(int)array_key_exists('instagram',$_POST),$instagram,$lat,$lng,$id]);
       $db->commit();
