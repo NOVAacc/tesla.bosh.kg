@@ -714,7 +714,7 @@ body[data-section="account"] #accountNewsDialog :is(h2, .news-dialog-copy) {
 /* Company management uses the same minimal, responsive account design. */
 body[data-section=company] main{width:min(calc(100% - 28px),880px)}
 body[data-section=company] .heading{font-size:clamp(30px,6vw,44px);letter-spacing:-.045em}
-#companyPanel{--company-line:#e4e4e4;--company-surface:#f5f5f5;--company-text:#171717;background:#fff;color:var(--company-text);border-radius:22px}
+#companyPanel{--company-line:#e4e4e4;--company-surface:#f5f5f5;--company-text:#171717;background:#fff;color:var(--company-text);border-radius:22px;padding:clamp(16px,3vw,26px)}
 #companyPanel p{overflow-wrap:anywhere}
 #companyPanel :is(input,select,textarea){border-radius:10px}
 #companyPanel :is(h3,h4){margin:0;font-size:16px;overflow-wrap:anywhere}
