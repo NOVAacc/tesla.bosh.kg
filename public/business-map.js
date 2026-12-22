@@ -62,6 +62,11 @@
   if(!handle||handle.endsWith('.')||handle.includes('..')||['p','reel','reels','stories','explore','accounts','direct','about','developer'].includes(handle.toLowerCase()))return null;
   return 'https://www.instagram.com/'+handle.toLowerCase()+'/';
  }
+ const contactIcons={
+  'Позвонить':'M7 3H4a1 1 0 0 0-1 1c0 9.4 7.6 17 17 17a1 1 0 0 0 1-1v-3l-5-2-2 2a16 16 0 0 1-7-7l2-2-2-5Z',
+  WhatsApp:'M4.3 17A9.5 9.5 0 1 1 8 20.6L2.5 22l1.8-5ZM8 7.5l1.4-.1 1.2 2.8-1 1.1a8 8 0 0 0 3.4 3.2l1.2-1.3 2.8 1.3c-.1 2.5-2 2.9-4.6 1.6-3-1.5-6.9-6.2-4.4-8.6Z',
+  Instagram:'M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM17 7h.1'
+ };
  function renderPopup(item,{preview=false,onInstagram}={}){
   const details=document.createElement('div');details.className='business-popup';
   const line=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;details.append(node);return node};
@@ -70,7 +75,11 @@
   for(const value of [item.address,item.description])if(value)line('div',value);
   const actions=document.createElement('div');actions.className='business-popup-actions';
   const action=(label,href,external=false)=>{
-   const link=document.createElement('a');link.textContent=label;
+   const link=document.createElement('a');if(label){
+    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+    svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 24 24');
+    path.setAttribute('d',contactIcons[label]);svg.append(path);link.append(svg,label);
+   }
    if(preview)link.setAttribute('aria-disabled','true');
    else{link.href=href;if(external){link.target='_blank';link.rel='noopener noreferrer'}}
    return link;

@@ -54,13 +54,18 @@ test('account and map share the card renderer; preview actions are inert and pro
   setAttribute(key,value){this.attributes[key]=value}
   addEventListener(){}
  }
- const prior=globalThis.document;globalThis.document={createElement:tag=>new El(tag)};
+ const prior=globalThis.document;globalThis.document={createElement:tag=>new El(tag),createElementNS:(_,tag)=>new El(tag)};
  try{
   const item={name:'Shop',category_name:'Магазин',address:'Bishkek',description:'Accessories',phone:'+996555123456',instagram:'https://www.instagram.com/shop/',lat:42.87,lng:74.59};
   const mapCard=globalThis.BoshBusinessMap.renderPopup(item),preview=globalThis.BoshBusinessMap.renderPopup(item,{preview:true});
   const flatten=el=>[el,...el.children.filter(n=>typeof n==='object').flatMap(flatten)];
   const mapLinks=flatten(mapCard).filter(el=>el.tag==='a'),previewLinks=flatten(preview).filter(el=>el.tag==='a');
-  assert.equal(mapLinks.length,3);assert.equal(previewLinks.length,3);
+  assert.equal(mapLinks.length,3);
+  for(const card of [mapCard,preview]){
+   const icons=flatten(card).filter(el=>el.tag==='svg');
+   assert.equal(icons.length,2);
+   assert.ok(icons.every(icon=>icon.attributes['aria-hidden']==='true'&&icon.children[0].attributes.d));
+  }assert.equal(previewLinks.length,3);
   assert.ok(mapLinks.every(el=>el.href));assert.ok(previewLinks.every(el=>!el.href&&el.attributes['aria-disabled']==='true'));
  }finally{if(prior===undefined)delete globalThis.document;else globalThis.document=prior;}
 });

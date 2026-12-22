@@ -46,6 +46,15 @@ test('Company editor: first and additional company, prefilled edit, preview and 
     $('businessName').value='EV Master New';
     $('businessName').dispatchEvent(new Event('input',{bubbles:true}));
     check($('businessPreview').querySelector('strong').textContent==='EV Master New','live preview');
+    $('businessWhatsapp').value='+996555123456';updateBusinessPreview();
+    const contacts=$('businessPreview').querySelector('.business-popup-actions');
+    check(contacts.querySelectorAll('a svg').length===3,'contact icons');
+    for(const width of [205,245,290]){
+     contacts.style.width=width+'px';
+     check(new Set([...contacts.children].map(a=>a.offsetTop)).size===1,'one row '+width);
+     check([...contacts.children].every(a=>a.scrollWidth<=a.clientWidth),'labels fit '+width);
+    }
+    contacts.style.width='';
     check(!$('businessPreview').querySelector('a[href]'),'preview does not navigate');
     $('businessForm').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,10));

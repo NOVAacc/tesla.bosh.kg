@@ -258,7 +258,7 @@ body:has(:is(dialog[open],.station-panel.is-open,.mobile-sheet.is-open,#mapLayer
  html.native-map .app:not(:has(.station-list-view.is-open))::after{display:none}
  .nearby-header{padding-top:calc(17px + var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}
 }
-.map-layers{position:absolute;z-index:710;right:max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)));top:50%;transform:translateY(-50%);border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26}
+.map-layers{position:absolute;z-index:710;right:max(12px,var(--safe-area-inset-right,env(safe-area-inset-right,0px)));top:max(120px,calc(50% - 87px));max-height:calc(100% - 132px);overflow:auto;border:1px solid #e3e9ef;border-radius:14px;background:#fff;color:#23364d;box-shadow:0 3px 16px #14213b26}
 .map-layer-icon{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer}
 .map-layer-icon[hidden]{display:none}
 a.map-layer-icon{text-decoration:none}
@@ -272,7 +272,7 @@ a.map-layer-icon{text-decoration:none}
 #mapLayerOptions{display:grid;gap:4px}
 #mapLayerOptions .map-layer-icon{width:62px;height:53px;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #mapLayerOptions .map-layer-icon span{font-size:10px;font-weight:600;line-height:12px}
-@media(max-width:850px){.map-layers{top:calc(50% - 40px)}}
+@media(max-width:850px){.map-layers{top:max(calc(72px + var(--safe-area-inset-top,env(safe-area-inset-top,0px))),calc(50% - 127px));max-height:calc(100% - 96px - var(--dock-clearance,80px) - var(--safe-area-inset-top,env(safe-area-inset-top,0px)))}}
 .map-layer-options:not(:has(.map-layer-feedback:not([hidden]))) .map-add-company{display:none}
 .map-layer-feedback{display:grid;place-items:center}
 .map-layer-feedback[hidden]{display:none}
@@ -411,7 +411,7 @@ html[data-theme=dark] .station-action-stack a.operator-app-link{background:#282d
  .station-panel-actions .station-action-stack{margin:0}
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=13"></script><link rel="stylesheet" href="/business-card.css?v=1"><script src="/business-map.js?v=2"></script><script>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=13"></script><link rel="stylesheet" href="/business-card.css?v=2"><script src="/business-map.js?v=3"></script><script>
 async function fetchMapStations(){
  const signal=window.AbortSignal?.timeout?.(45000);
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal,cache:'no-store'});
