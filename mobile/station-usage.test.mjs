@@ -12,7 +12,7 @@ const station = {id:'spark:Бишкек & 1',connectors:[{id:'A'}]};
 const key = '@'+JSON.stringify([station.id,'A']);
 for(const os of ['ios','android','web']) test('Station history transport and chart: '+os, async()=>{
   let attempts=0;
-  const elements={stationUsageInsight:{isConnected:true},usageSummary:{},usageDetails:{}};
+  const elements={usageRetry:{},stationUsageInsight:{isConnected:true},usageSummary:{},usageDetails:{}};
   const nodes={};
   elements.usageDetailsBody={querySelector(selector){return nodes[selector]??={
     selectedIndex:0,add(){},replaceChildren(){this.count=0},append(){this.count++}
@@ -43,12 +43,19 @@ for(const os of ['ios','android','web']) test('Station history transport and cha
   await load(station);
   assert.equal(attempts,1);
   assert.equal(elements.usageDetails.hidden,true);
-  await load(station);
+  assert.equal(elements.usageRetry.hidden,false);
+  elements.usageRetry.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(elements.usageRetry.hidden,true);
   assert.match(elements.usageSummary.textContent,/50%/);
   assert.equal(elements.usageDetails.hidden,false);
   assert.equal(nodes['.usage-bars'].count,24);
   await load(station,{key,i:0});
   assert.match(elements.usageSummary.textContent,/25%/);
+  assert.equal(attempts,2);
+  await load({...station,restricted:true});
+  assert.match(elements.usageSummary.textContent,/ограниченным доступом/);
+  assert.equal(elements.usageDetails.hidden,true);
   assert.equal(attempts,2);
   if(os!=='web')await assert.rejects(env.platform.fetchData('/api/station-usage.php',{method:'POST'}),/Unsupported/);
 });

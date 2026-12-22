@@ -67,6 +67,32 @@ jobs:
       - run: npm run build
       - run: npm run ios:add -- --packagemanager SPM
       - run: npm run ios:sync
+      - run: grep -q usageRetry ios/App/App/public/index.html && grep -q station-usage.php ios/App/App/public/map-platform.js
       - run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run android:add
+      - run: npm run android:sync
+      - name: Verify Android station panel assets and compile debug APK
+        run: |
+          grep -q 'usageRetry' android/app/src/main/assets/public/index.html
+          grep -q 'station-usage.php' android/app/src/main/assets/public/map-platform.js
+          cd android
+          bash gradlew --no-daemon :app:assembleDebug

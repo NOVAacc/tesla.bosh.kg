@@ -58,10 +58,12 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
    section('function panelActions','function enableSheetDrag'),
    section('function renderStationPanel','function closeStationPanel'),
    'selectedStation='+JSON.stringify(site)+';panelState={expanded:new Set(),version:1};',
-   `const fetch=async()=>({ok:true,json:async()=>[{key:'@["spark:1","b"]',percent:50,samples:20,hours:Array(24).fill(50)}]});
+   `platform.fetchData=async()=>({ok:true,json:async()=>[{key:'@["spark:1","b"]',percent:50,samples:20,hours:Array(24).fill(50)}]});
    setPanelSize('normal');renderStationPanel();
-   const check=ok=>{if(!ok)throw Error('panel check')};
+   let step=0;const check=ok=>{document.body.dataset.step=++step;if(!ok)throw Error('panel check '+step)};
    check(document.querySelectorAll('.bc-port').length===6);
+   check($('usageSummary').textContent.includes('Загружаем'));
+   check(stationAvailability(selectedStation).free===1);
    check($('stationPanelActions').firstElementChild.tagName==='A');
    const route=document.querySelector('#stationPanelActions .route-yandex');
    check(route.dataset.navigator==='yandexnavi://build_route_on_map?lat_to=42&lon_to=74');
@@ -80,6 +82,9 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
    setTimeout(()=>{
     check(document.querySelectorAll('.usage-bars button').length===24);
     check($('stationName').textContent==='Разъём № 2');
+    check($('usageDetails').open && $('usageSummary').textContent.includes('50%'));
+    document.querySelector('.usage-bars button').click();
+    check(document.querySelector('#usageDetailsBody output').textContent.includes('00:00–01:00'));
     $('bcBack').click();
     check($('stationPanelBody').scrollWidth<=$('stationPanelBody').clientWidth);
     selectedStation.connectors.shift();renderStationPanel();
@@ -93,6 +98,6 @@ test('Mobile sheet opens physical port history, returns and offers Radar', {skip
   const sheet=section('<section class="station-panel"','<div class="status" id="status"');
   writeFileSync(page,'<!doctype html><meta charset=utf-8><style>body{width:320px;position:relative;height:680px;--dock-clearance:0px}#stationPanel{width:320px;display:flex;flex-direction:column}'+section('#stationPanel{--bc-card','</style>')+'</style><body>'+sheet+'<script>selectedFixture();function selectedFixture(){'+script+'}</script>');
   const dom=execFileSync('google-chrome',['--headless','--window-size=390,844','--disable-gpu','--user-data-dir='+dir+'/profile','--virtual-time-budget=500','--dump-dom','file://'+page],{encoding:'utf8',timeout:25000});
-  assert.ok(dom.includes('data-passed="yes"'),dom.split('<script>')[0].slice(-600));
+  assert.ok(dom.includes('data-passed="yes"'),dom.match(/<body[^>]*>/)?.[0]);
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
