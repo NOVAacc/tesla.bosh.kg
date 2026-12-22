@@ -11,7 +11,7 @@ try {
   $db = ev_db();
   if ($method === 'GET') {
     $before = filter_var($_GET['before'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: null;
-    $query = $db->prepare("SELECT b.id,b.name,b.address,b.description,b.phone,b.whatsapp,b.latitude,b.longitude,c.name_ru AS category
+    $query = $db->prepare("SELECT b.id,b.name,b.address,b.description,b.phone,b.whatsapp,b.instagram,b.latitude,b.longitude,c.name_ru AS category
       FROM businesses b JOIN business_categories c ON c.id=b.category_id
       WHERE b.status='pending'".($before ? ' AND b.id < ?' : '')." ORDER BY b.id DESC LIMIT 31");
     $query->execute($before ? [$before] : []);

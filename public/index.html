@@ -270,6 +270,8 @@ a.map-layer-icon{text-decoration:none}
 .map-layer-options{padding:0 4px 4px}
 .map-layer-options .map-layer-icon[aria-pressed=true]{background:#23364d;color:#fff}
 #mapLayerOptions{display:grid;gap:4px}
+#mapLayerOptions .map-layer-icon{width:62px;height:53px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+#mapLayerOptions .map-layer-icon span{font-size:10px;font-weight:600;line-height:12px}
 @media(max-width:850px){.map-layers{top:calc(50% - 40px)}}
 .map-layer-options:not(:has(.map-layer-feedback:not([hidden]))) .map-add-company{display:none}
 .map-layer-feedback{display:grid;place-items:center}
@@ -289,9 +291,24 @@ a.map-layer-icon{text-decoration:none}
 .port .availability-icon{width:15px;height:15px;vertical-align:middle;margin-right:4px}
 .port .availability-icon svg{width:10px;height:10px}
 .station-summary .availability-icon{vertical-align:middle;margin-right:5px}
-.map-service-marker{background:#3948a3}
-.map-accessory-marker{background:#006b63}
-.map-accessory-marker svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.business-map-icon{background:none;border:0;overflow:visible}
+.business-pin{display:grid;place-items:center;width:32px;height:32px;border:2px solid #fff;border-radius:50%;background:#171717;color:#fff;box-shadow:0 1px 4px #0004;font:600 13px/1 system-ui,sans-serif}
+.business-pin.shops{background:#20864b}
+.business-pin.mixed{background:#171717;border-color:#4fca86}
+.business-pin svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.business-map-label{position:absolute;top:35px;left:50%;transform:translateX(-50%);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 11px/16px system-ui,sans-serif;color:#171717;background:#fffffff2;border-radius:5px;padding:0 4px;pointer-events:none}
+.business-map-label[hidden]{display:none}
+html[data-theme=dark] .business-map-label{background:#202126f2;color:#fff}
+html[data-theme=dark] .business-pin{border-color:#ddd}
+html[data-theme=dark] .business-pin.mixed{border-color:#4fca86}
+.business-popup{display:grid;gap:7px;font-size:13px}
+.business-popup strong{font-size:16px;overflow-wrap:anywhere}
+.business-popup-category{opacity:.72;font-size:12px}
+.business-popup-actions{display:flex;flex-wrap:wrap;gap:6px}
+.business-popup-actions a,.business-cluster-list button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:6px 10px;border-radius:10px;background:#eef0f2;color:#171717;font-weight:600;text-decoration:none;border:0;cursor:pointer}
+html[data-theme=dark] :is(.business-popup-actions a,.business-cluster-list button){background:#383a40;color:#fff}
+.business-cluster-list{display:grid;gap:6px}
+.business-cluster-list button{text-align:left;justify-content:flex-start}
 .main:has(.station-list-view.is-open,.station-panel.is-open) .map-layers,
 .main.chargers-hidden:not(:has(.station-list-view.is-open)) :is(.map-loading,.status,.mobile-map-refresh){display:none}
 .map-loading{position:absolute;z-index:780;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;width:max-content;max-width:calc(100% - 32px);padding:13px 16px;border:1px solid #e3e9ef;border-radius:16px;background:#fff;color:#23364d;box-shadow:0 4px 20px #14213b26;font-size:14px;text-align:center}
@@ -400,13 +417,13 @@ html[data-theme=dark] .station-action-stack a.operator-app-link{background:#282d
  .station-panel-actions .station-action-stack{margin:0}
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=12"></script><script>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=7"><script src="/map-platform.js?v=13"></script><script src="/business-map.js?v=1"></script><script>
 async function fetchMapStations(){
  const signal=window.AbortSignal?.timeout?.(45000);
  return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal,cache:'no-store'});
 }
 let earlyStationRequest=fetchMapStations().catch(()=>null);
-</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=4" defer></script><script defer src="/map-promos.js?v=4"></script>
+</script><script src="/smart-search.js?v=radar-6"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=5" defer></script><script defer src="/map-promos.js?v=4"></script>
 <style>
 #mapPromo{position:absolute;bottom:calc(var(--dock-clearance,0px) + 26px);left:50%;transform:translateX(-50%);z-index:690;width:min(340px,calc(100% - 116px));border-radius:18px;background:#fffffff5;color:#18202b;box-shadow:0 4px 22px #17243926;border:1px solid #8594a436;overflow-wrap:anywhere}
 #mapPromo a{display:block;padding:10px 68px 11px 15px;color:inherit;text-decoration:none}
@@ -640,94 +657,134 @@ if(cartoKey){
  baseTiles=positronTiles;
 }
 baseTiles.addTo(map);const layer=L.layerGroup().addTo(map);let stations=[],meta={};const filter={spark:true,weway:true,evion:true,tazatok:true,redpay:true};const selectedConnectorTypes=new Set();let vehicleConnectorTypes=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const statuses={AVAILABLE:'Свободен',OCCUPIED:'Занят',FAULTED:'Неисправен',RESERVED:'Зарезервирован',UNAVAILABLE:'Недоступен',FINISHING:'Завершение',PREPARING:'Подключение',UNKNOWN:'Неизвестно'};
-const accessoryIcon='M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0V8Zm5 8v5';
-
-function createBusinessLayer({id,name,icon,category,marker,track}){
- const markers=new Map();
- const group=L.layerGroup();
- const template=$('mapBusinessFeedback');
- const feedback=template.content.firstElementChild.cloneNode(true);
- const status=feedback.querySelector('[role="status"]');
- const spinner=feedback.querySelector('.map-loading-spinner');
- const retry=feedback.querySelector('button');
- status.id=id+'Status';
- retry.setAttribute('aria-label','Повторить загрузку: '+name);
- template.before(feedback);
-
- let loaded=false;
- let request=null;
+const businessGeometry=window.BoshBusinessMap;
+const businessGroup=L.layerGroup().addTo(map),businessSources=new Map();
+let businessFrame=0;
+function openBusinessPopup(item,latlng=L.latLng(Number(item.lat),Number(item.lng))){
+ const details=document.createElement('div');
+ details.className='business-popup';
+ const title=document.createElement('strong');title.textContent=item.name;details.append(title);
+ const type=document.createElement('div');type.className='business-popup-category';type.textContent=item.category_name||'';details.append(type);
+ for(const value of [item.address,item.description]){
+  if(!value)continue;
+  const line=document.createElement('div');line.textContent=value;details.append(line);
+ }
+ const actions=document.createElement('div');actions.className='business-popup-actions';
+ for(const [number,whatsapp] of [[item.phone,false],[item.whatsapp,true]]){
+  if(!number)continue;
+  const digits=String(number).replace(/[^0-9]/g,'');
+  if(digits.length<7||digits.length>15)continue;
+  const link=document.createElement('a');
+  link.href=whatsapp?'https://wa.me/'+digits:'tel:'+(String(number).startsWith('+')?'+':'')+digits;
+  link.textContent=whatsapp?'WhatsApp':'Позвонить';
+  if(whatsapp){link.target='_blank';link.rel='noopener noreferrer'}
+  actions.append(link);
+ }
+ if(typeof item.instagram==='string'&&/^https:\/\/www\.instagram\.com\/[a-z0-9_.]{1,30}\/$/i.test(item.instagram)){
+  const link=document.createElement('a');link.href=item.instagram;link.textContent='Instagram';
+  link.target='_blank';link.rel='noopener noreferrer';
+  link.addEventListener('click',()=>{
+   if(platform.native)platform.trackBusinessInstagram?.(item.id);
+   else window.evTrack?.('business_instagram',String(item.id),true);
+  });
+  actions.append(link);
+ }
+ if(actions.childElementCount)details.append(actions);
+ const route=route2gisLink(item);if(route)details.append(route);
+ L.popup({maxHeight:300,maxWidth:290,className:'business-popup-window'}).setLatLng(latlng).setContent(details).openOn(map);
+}
+function renderBusinessMarkers(){
+ businessFrame=0;
+ const zoom=map.getZoom(),bounds=map.getPixelBounds(),points=[],seen=new Set();
+ for(const source of businessSources.values())if(source.visible)for(const item of source.items){
+  const id=String(item.id);
+  if(seen.has(id))continue;
+  seen.add(id);
+  const p=map.project([Number(item.lat),Number(item.lng)],zoom);
+  if(p.x<bounds.min.x-100||p.x>bounds.max.x+100||p.y<bounds.min.y-100||p.y>bounds.max.y+100)continue;
+  points.push({item,x:p.x,y:p.y});
+ }
+ points.sort((a,b)=>String(a.item.id).localeCompare(String(b.item.id),'en',{numeric:true}));
+ const groups=businessGeometry.cluster(points,zoom<14?56:zoom<17?38:32);
+ const obstacles=groups.map(g=>({left:g.x-17,right:g.x+17,top:g.y-17,bottom:g.y+17}));
+ // The labels are at most 140px wide; measure only with an approximate width
+ // and reserve padding, avoiding layout reads on scrolling Android WebViews.
+ const labels=zoom>=14?groups.filter(g=>g.items.length===1).map(g=>{
+  const width=140;return {id:String(g.items[0].id),left:g.x-width/2,right:g.x+width/2,top:g.y+19,bottom:g.y+37};
+ }):[];
+ const visible=businessGeometry.visibleLabels(labels,obstacles);
+ businessGroup.clearLayers();
+ for(const group of groups){
+  const items=group.items,item=items[0],count=items.length;
+  const coord=map.unproject([group.x,group.y],zoom);
+  const types=new Set(items.map(x=>businessGeometry.layerOf(x.category)));
+  const kind=types.size>1?'mixed':[...types][0];
+  const content=document.createElement('div'),pin=document.createElement('span');
+  pin.className='business-pin '+kind;
+  if(count>1)pin.textContent=String(count);
+  else{
+   const path=businessGeometry.icons[item.category]||businessGeometry.icons['ev-service'];
+   pin.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>';
+  }
+  content.append(pin);
+  if(count===1){
+   const label=document.createElement('span');label.className='business-map-label';label.textContent=item.name;
+   label.hidden=!visible.has(String(item.id));content.append(label);
+  }
+  const marker=L.marker(coord,{icon:L.divIcon({className:'business-map-icon',html:content,iconSize:[32,32],iconAnchor:[16,16]}),
+   title:count>1?count+' компаний':item.name,alt:count>1?count+' компаний':item.name,riseOnHover:true});
+  marker.on('click',()=>{
+   if(count===1){openBusinessPopup(item,coord);return}
+   if(zoom<17&&items.some(x=>Number(x.lat)!==Number(item.lat)||Number(x.lng)!==Number(item.lng))){
+    map.setView(coord,Math.min(17,zoom+2),{animate:false});return;
+   }
+   const list=document.createElement('div');list.className='business-cluster-list';
+   const heading=document.createElement('strong');heading.textContent='Компании рядом';list.append(heading);
+   for(const company of items){
+    const button=document.createElement('button');button.type='button';button.textContent=company.name+' · '+(company.category_name||'');
+    button.addEventListener('click',()=>openBusinessPopup(company));list.append(button);
+   }
+   L.popup({maxHeight:300,maxWidth:290,className:'business-popup-window'}).setLatLng(coord).setContent(list).openOn(map);
+  });
+  marker.addTo(businessGroup);
+ }
+}
+function scheduleBusinessRender(){if(!businessFrame)businessFrame=requestAnimationFrame(renderBusinessMarkers)}
+map.on('moveend zoomend resize',()=>{if([...businessSources.values()].some(source=>source.visible))scheduleBusinessRender()});
+function createBusinessLayer({id,name,icon,category,track}){
+ const source={items:[],visible:false};businessSources.set(category,source);
+ const template=$('mapBusinessFeedback'),feedback=template.content.firstElementChild.cloneNode(true);
+ const status=feedback.querySelector('[role="status"]'),spinner=feedback.querySelector('.map-loading-spinner'),retry=feedback.querySelector('button');
+ status.id=id+'Status';retry.setAttribute('aria-label','Повторить загрузку: '+name);template.before(feedback);
+ let loaded=false,request=null;
  async function load(){
-  spinner.hidden=false;
-  status.textContent='Загрузка: '+name+'…';
+  spinner.hidden=false;status.textContent='Загрузка: '+name+'…';
   try{
-   const path='/api/map-services.php'+(category?'?category='+category:'');
-   const response=await platform.fetchData(path,{credentials:'omit',signal:AbortSignal.timeout(12000)});
+   const response=await platform.fetchData('/api/map-services.php?layer='+category,{credentials:'omit',signal:AbortSignal.timeout(12000)});
    if(!response.ok)throw Error('Business layer unavailable');
    const {items}=await response.json();
-   const markerIcon=L.divIcon({html:marker,iconSize:[31,31],popupAnchor:[0,-13]});
-   for(const item of items){
-    const details=document.createElement('div');
-    const title=document.createElement('strong');
-    title.textContent=item.name;
-    details.append(title);
-    for(const text of [item.address,item.description]){
-     if(!text)continue;
-     const line=document.createElement('div');
-     line.textContent=text;
-     details.append(line);
-    }
-    for(const [number,whatsapp] of [[item.phone,false],[item.whatsapp,true]]){
-     if(!number)continue;
-     const digits=number.replace(/[^0-9]/g,'');
-     if(digits.length<7||digits.length>15)continue;
-     const link=document.createElement('a');
-     link.href=whatsapp?'https://wa.me/'+digits:'tel:'+(number.startsWith('+')?'+':'')+digits;
-     link.textContent=whatsapp?'WhatsApp':number;
-     const line=document.createElement('div');
-     line.append(link);
-     details.append(line);
-    }
-    const route=route2gisLink(item);
-    if(route)details.append(route);
-    markers.set(String(item.id),L.marker([item.lat,item.lng],{icon:markerIcon,title:item.name,alt:item.name})
-     .bindPopup(details,{maxHeight:300}).addTo(group));
-   }
-   loaded=true;
-   status.textContent=items.length?'':'В этом слое пока нет компаний.';
+   source.items=items.filter(item=>item.lat!=null&&item.lng!=null&&validCoordinates(item)&&typeof item.name==='string');
+   loaded=true;status.textContent=source.items.length?'':'В этом слое пока нет компаний.';
+   scheduleBusinessRender();
   }catch{
-   markers.clear();
-   group.clearLayers();
-   status.textContent='Не удалось загрузить слой.';
-   retry.hidden=false;
-  }finally{
-   spinner.hidden=true;
-  }
+   source.items=[];status.textContent='Не удалось загрузить слой.';retry.hidden=false;scheduleBusinessRender();
+  }finally{spinner.hidden=true}
  }
-
- function ensureLoaded(){
-  if(loaded||request)return;
-  retry.hidden=true;
-  request=load().finally(()=>{request=null});
- }
-
+ function ensureLoaded(){if(loaded||request)return;retry.hidden=true;request=load().finally(()=>{request=null})}
  retry.addEventListener('click',ensureLoaded);
  return {id,name,icon,visible:false,description:status.id,async openCompany(key){
   if($(id).getAttribute('aria-pressed')!=='true')$(id).click();
   await request;
-  const target=markers.get(String(key));
-  if(!target || !map.hasLayer(group) || listMode)return false;
-  map.setView(target.getLatLng(),Math.max(16,map.getZoom()),{animate:false});
-  target.openPopup();
-  return true;
+  const target=source.items.find(item=>String(item.id)===String(key));
+  if(!target||!source.visible)return false;
+  if(listMode)setListMode(false);
+  map.setView([Number(target.lat),Number(target.lng)],Math.max(16,map.getZoom()),{animate:false});
+  openBusinessPopup(target);return true;
  },setVisible(visible){
-  feedback.hidden=!visible;
-  if(visible){
-   if(track)window.evTrack?.(track);
-   group.addTo(map);
-   ensureLoaded();
-  }else{
-   map.removeLayer(group);
-  }
+  source.visible=visible;feedback.hidden=!visible;
+  if(visible){if(track)window.evTrack?.(track);ensureLoaded()}
+  else if(map._popup?.options.className==='business-popup-window')map.closePopup();
+  scheduleBusinessRender();
  }};
 }
 
@@ -743,16 +800,8 @@ function setChargingLayer(visible){
 
 const mapLayers=[
  {id:'mapLayerChargers',name:'Зарядки',icon:'m13 2-9 12h7l-1 8 10-12h-7l1-8Z',visible:true,setVisible:setChargingLayer},
- createBusinessLayer({
-  id:'mapLayerServices',name:'Сервисы',
-  icon:'M14.7 6.3a5 5 0 0 0-6.5 6.5l-5.1 5.1a2 2 0 0 0 2.8 2.8l5.1-5.1a5 5 0 0 0 6.5-6.5l-3 3-2.8-2.8 3-3Z',
-  marker:'<span class="marker map-service-marker" aria-hidden="true">С</span>',
-  track:'services_open'
- }),
- createBusinessLayer({
-  id:'mapLayerAccessories',name:'Зарядные аксессуары',icon:accessoryIcon,category:'charging-accessories',
-  marker:`<span class="marker map-accessory-marker" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${accessoryIcon}"/></svg></span>`
- })
+ createBusinessLayer({id:'mapLayerServices',name:'Сервисы',icon:businessGeometry.icons['ev-service'],category:'services',track:'services_open'}),
+ createBusinessLayer({id:'mapLayerShops',name:'Магазины',icon:'M4 8h16l1 13H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2',category:'shops',track:'shops_open'})
 ];
 
 function setupMapLayers(){
@@ -767,12 +816,15 @@ function setupMapLayers(){
   button.setAttribute('aria-pressed',String(visible));
   if(description)button.setAttribute('aria-describedby',description);
   button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
+  const caption=document.createElement('span');caption.textContent=name;button.append(caption);
   button.addEventListener('click',()=>{
    const enabled=button.getAttribute('aria-pressed')!=='true';
    button.setAttribute('aria-pressed',String(enabled));
    setVisible(enabled);
+   try{localStorage.setItem('bosh:layer:'+id,String(enabled))}catch{}
   });
   container.append(button);
+  try{if(localStorage.getItem('bosh:layer:'+id)===String(!visible))button.click()}catch{}
  }
 }
 
@@ -2133,7 +2185,7 @@ map.on('click',()=>{if(!mobileMQ.matches&&selectedStation)closeStationPanel()});
 mobileMQ.addEventListener('change',syncMobileLayout);
 setupMapLayers();
 window.openPromotedCompany=({business,category})=>mapLayers.find(layer=>
- layer.id===(category==='charging-accessories'?'mapLayerAccessories':'mapLayerServices')
+ layer.id===(businessGeometry.layerOf(category)==='shops'?'mapLayerShops':'mapLayerServices')
 ).openCompany(business);
 syncMobileLayout();
 if(!mobileMQ.matches)setListMode(true);

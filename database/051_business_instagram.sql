@@ -1,0 +1,1 @@
+ALTER TABLE businesses ADD COLUMN instagram VARCHAR(100) NULL;

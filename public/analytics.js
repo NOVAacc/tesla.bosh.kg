@@ -60,10 +60,10 @@
     }
     fetch('/api/analytics.php',{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:true,credentials:'omit'}).catch(()=>{});
   }
-  function track(name,label=''){
-    if(!enabled() || !/^(map_open|station_open|filter_apply|favorite_add|favorite_remove|list_open|faq_open|services_open|route_open)$/.test(name))return;
+  function track(name,label='',immediate=false){
+    if(!enabled() || !/^(map_open|station_open|filter_apply|favorite_add|favorite_remove|list_open|faq_open|services_open|shops_open|business_instagram|route_open)$/.test(name))return;
     queue.push({name,label:String(label).slice(0,80)});
-    if(queue.length>=12)flush();
+    if(immediate||queue.length>=12)flush();
     else if(!scheduled){scheduled=true;setTimeout(flush,1800)}
   }
   window.addEventListener('storage',event=>{

@@ -216,6 +216,7 @@ $businessPage = 1;
 $businessPages = 1;
 $businessLoadError = false;
 if ($allowed && $page === 'businesses') {
+  require_once __DIR__.'/api/business-profile.php';
   try {
     $db = ev_db();
     $businessCategories = $db->query('SELECT id,slug,name_ru FROM business_categories ORDER BY name_ru')->fetchAll(PDO::FETCH_ASSOC);
@@ -229,6 +230,7 @@ if ($allowed && $page === 'businesses') {
         if (!is_string($value) || mb_strlen($value)>$limit) throw new InvalidArgumentException('Проверьте длину полей.');
         $fields[$field] = trim($value);
       }
+      $instagram=ev_business_instagram($_POST['instagram']??'');
       $lat = filter_var($_POST['latitude'] ?? null, FILTER_VALIDATE_FLOAT);
       $lng = filter_var($_POST['longitude'] ?? null, FILTER_VALIDATE_FLOAT);
       if (!$id || !$category || $fields['name']==='' || $fields['address']==='' || $lat===false || $lng===false ||
@@ -250,8 +252,8 @@ if ($allowed && $page === 'businesses') {
         $db->rollBack();
         throw new InvalidArgumentException('Компания не найдена или больше не опубликована.');
       }
-      $update = $db->prepare("UPDATE businesses SET category_id=?,name=?,address=?,description=?,phone=?,whatsapp=?,latitude=?,longitude=? WHERE id=? AND status='approved'");
-      $update->execute([$category,$fields['name'],$fields['address'],$fields['description'] ?: null,$fields['phone'] ?: null,$fields['whatsapp'] ?: null,$lat,$lng,$id]);
+      $update = $db->prepare("UPDATE businesses SET category_id=?,name=?,address=?,description=?,phone=?,whatsapp=?,instagram=CASE WHEN ? THEN ? ELSE instagram END,latitude=?,longitude=? WHERE id=? AND status='approved'");
+      $update->execute([$category,$fields['name'],$fields['address'],$fields['description'] ?: null,$fields['phone'] ?: null,$fields['whatsapp'] ?: null,(int)array_key_exists('instagram',$_POST),$instagram,$lat,$lng,$id]);
       $db->commit();
       header('Location: /root?page=businesses&edit='.$id.'&saved=1', true, 303);
       exit;
@@ -266,17 +268,18 @@ if ($allowed && $page === 'businesses') {
   try {
     $db = ev_db();
     $businessCount = (int)$db->query("SELECT COUNT(*) FROM businesses WHERE status='approved'")->fetchColumn();
-    $businessMapCount = (int)$db->query("SELECT COUNT(*) FROM businesses b JOIN business_categories c ON c.id=b.category_id WHERE b.status='approved' AND c.slug IN ('ev-service','charging-accessories') AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180")->fetchColumn();
+    $businessMapCount = (int)$db->query("SELECT COUNT(*) FROM businesses b JOIN business_categories c ON c.id=b.category_id WHERE b.status='approved' AND c.slug IN ('ev-service','parts','tire-service','software','charging-accessories','dealership') AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180")->fetchColumn();
     $businessPages = max(1, (int)ceil($businessCount/25));
     $requested = filter_var($_GET['p'] ?? 1, FILTER_VALIDATE_INT, ['options'=>['min_range'=>1]]);
     $businessPage = min($requested ?: 1,$businessPages);
-    $baseSql = "SELECT b.id,b.name,b.category_id,b.address,b.description,b.phone,b.whatsapp,b.latitude,b.longitude,c.name_ru AS category,
-      (c.slug IN ('ev-service','charging-accessories') AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180) AS on_map
+    $baseSql = "SELECT b.id,b.name,b.category_id,b.address,b.description,b.phone,b.whatsapp,b.instagram,b.latitude,b.longitude,c.name_ru AS category,
+      (c.slug IN ('ev-service','parts','tire-service','software','charging-accessories','dealership') AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180) AS on_map
       FROM businesses b JOIN business_categories c ON c.id=b.category_id WHERE b.status='approved'";
     $list = $db->prepare($baseSql.' ORDER BY on_map DESC,b.id DESC LIMIT 25 OFFSET :offset');
     $list->bindValue(':offset',($businessPage-1)*25,PDO::PARAM_INT);
     $list->execute();
     $businessRows = $list->fetchAll(PDO::FETCH_ASSOC);
+    $instagramCounts=ev_business_instagram_counts($db,array_column($businessRows,'id'));
     $editId = filter_var($_GET['edit'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);
     if ($editId) {
       $edit = $db->prepare($baseSql.' AND b.id=?');
@@ -284,7 +287,7 @@ if ($allowed && $page === 'businesses') {
       $businessEdit = $edit->fetch(PDO::FETCH_ASSOC) ?: null;
       if (!$businessEdit && $businessError==='') $businessError='Компания не найдена.';
       if ($businessEdit && ($_SERVER['REQUEST_METHOD'] ?? 'GET')==='POST' && $businessError!=='') {
-        foreach (['name','category_id','address','description','phone','whatsapp','latitude','longitude'] as $field) {
+        foreach (['name','category_id','address','description','phone','whatsapp','instagram','latitude','longitude'] as $field) {
           if (is_string($_POST[$field] ?? null)) $businessEdit[$field]=$_POST[$field];
         }
       }
@@ -604,6 +607,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
           <label>Описание<textarea name="description" rows="5" maxlength="1500"><?= root_business_html($businessEdit['description']) ?></textarea></label>
           <label>Телефон<input name="phone" type="tel" maxlength="40" value="<?= root_business_html($businessEdit['phone']) ?>"></label>
           <label>WhatsApp<input name="whatsapp" type="tel" maxlength="40" value="<?= root_business_html($businessEdit['whatsapp']) ?>"></label>
+          <label>Instagram (необязательно)<input name="instagram" maxlength="300" placeholder="@company" value="<?= root_business_html($businessEdit['instagram']) ?>"></label>
           <div class="donation-total-fields">
             <label>Широта<input name="latitude" type="number" step="0.0000001" min="-90" max="90" required value="<?= root_business_html($businessEdit['latitude']) ?>"></label>
             <label>Долгота<input name="longitude" type="number" step="0.0000001" min="-180" max="180" required value="<?= root_business_html($businessEdit['longitude']) ?>"></label>
@@ -619,6 +623,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
           <p>Адрес: <?= root_business_html($company['address'] ?? '—') ?></p>
           <p>Описание: <?= root_business_html($company['description'] ?? '—') ?></p>
           <p>Телефон: <?= root_business_html($company['phone'] ?? '—') ?><br>WhatsApp: <?= root_business_html($company['whatsapp'] ?? '—') ?></p>
+          <p>Instagram: <?php if ($company['instagram']): ?><a href="<?= root_business_html($company['instagram']) ?>" target="_blank" rel="noopener noreferrer"><?= root_business_html($company['instagram']) ?></a><?php else: ?>—<?php endif; ?><br>Переходы в Instagram за 30 дней: <?= (int)($instagramCounts[$company['id']]??0) ?></p>
           <p>Координаты: <?= root_business_html($company['latitude'] ?? '—') ?>, <?= root_business_html($company['longitude'] ?? '—') ?></p>
           <?php if ($company['latitude']!==null && $company['longitude']!==null): ?>
             <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=<?= rawurlencode((string)$company['latitude']) ?>&amp;mlon=<?= rawurlencode((string)$company['longitude']) ?>#map=17/<?= rawurlencode((string)$company['latitude']) ?>/<?= rawurlencode((string)$company['longitude']) ?>">Посмотреть точку</a><br>

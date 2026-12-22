@@ -11,13 +11,14 @@ $body=json_decode($raw,true);
 if (!is_array($body)) ev_response(400,['error'=>'invalid_json']);
 $visitor=$body['visitor'] ?? '';
 $events=$body['events'] ?? [];
-$allowed=['map_open','station_open','filter_apply','favorite_add','favorite_remove','list_open','faq_open','services_open','route_open'];
+$allowed=['map_open','station_open','filter_apply','favorite_add','favorite_remove','list_open','faq_open','services_open','shops_open','business_instagram','route_open'];
 if (!is_string($visitor) || !preg_match('/^[a-f0-9]{32}$/D',$visitor) || !is_array($events) || count($events)>12) ev_response(422,['error'=>'invalid_payload']);
 $parsed=[];
 foreach ($events as $event) {
   if (!is_array($event) || !in_array($event['name'] ?? null,$allowed,true)) continue;
   $label=$event['label'] ?? '';
   if (!is_string($label) || strlen($label)>80 || preg_match('/[[:cntrl:]]/',$label)) $label='';
+  if ($event['name']==='business_instagram' && !preg_match('/^[1-9][0-9]{0,18}$/D',$label)) continue;
   $parsed[]=[$event['name'],$label];
 }
 if (!$parsed) ev_response(200,['ok'=>true]);

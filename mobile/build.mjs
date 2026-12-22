@@ -13,7 +13,7 @@ const informationPages = [
 export const pages = ['index.html', 'account.html', ...informationPages];
 export const assets = [
   'appearance.js', 'appearance.css', 'icons/2gis.png',
-  'context-help.js', 'context-help.css', 'app-update.js', 'notifications.js', 'smart-search.js', 'smart-search.css', 'map-platform.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
+  'context-help.js', 'context-help.css', 'app-update.js', 'notifications.js', 'smart-search.js', 'smart-search.css', 'map-platform.js', 'business-map.js', 'map-config.js', 'mobile-nav.js', 'mobile-nav.css',
   'native-google-sign-in.js', 'tesla-connect.js', 'tesla-dashboard.css', 'account.css', 'garage.css', 'garage.js', 'account-news.js',
   'tesla-model3-threequarter.svg', 'tesla-models-threequarter.svg',
   'tesla-modelx-threequarter.svg', 'tesla-modely-threequarter.svg',
@@ -88,8 +88,12 @@ export async function build(source = resolve(root, '../public'), output = resolv
     if (file === 'cookies/index.html') {
       document = document.replace('</main>', `<section data-ios-analytics-settings hidden>
         <h2>Аналитика iOS</h2>
-        <p>Если разрешить, приложение отправляет случайный идентификатор установки, модель устройства, версии и события использования. При входе в аккаунт активность учитывается в статистике аккаунтов.</p>
+        <p>Если разрешить, приложение отправляет случайный идентификатор установки, модель устройства, версии и события использования, включая переходы в Instagram компаний. При входе в аккаунт активность учитывается в статистике аккаунтов.</p>
         <label><input type="checkbox" data-ios-analytics-opt-in> Разрешить аналитику использования приложения</label>
+      </section><section data-android-business-analytics-settings hidden>
+        <h2>Аналитика компаний</h2>
+        <p>При разрешении учитываются нажатия Instagram в карточках компаний и случайный идентификатор установки.</p>
+        <label><input type="checkbox" data-android-business-analytics-opt-in> Разрешить аналитику компаний</label>
       </section></main>`);
     }
     document = document.replace('</body>', '<script src="/ios-analytics.js" defer></script></body>');

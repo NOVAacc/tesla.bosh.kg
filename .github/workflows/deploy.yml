@@ -34,6 +34,7 @@ jobs:
           node --check public/root-analytics.js
           node --check public/analytics.js
           node --check public/root-businesses.js
+          node --check public/business-map.js
           node --check public/pwa.js
           node --check public/sw.js
           node --check public/notifications.js
@@ -51,6 +52,10 @@ jobs:
           php tests/finik-test.php
           php -l public/api/stations.php
           php -l public/api/map-services.php
+          php -l public/api/business-profile.php
+          php -l public/api/account.php
+          php -l public/root.php
+          php tests/business-profile-test.php
           php -l public/api/root-businesses.php
           php -l public/api/wraps.php
           php -r 'define("EV_WRAP_LIBRARY_ONLY",true); require "public/api/wraps.php"; $files=glob("public/wraps/model3/*.png"); if(count($files)!==8) exit(1); foreach($files as $file) ev_wrap_validate($file,"model3");'
@@ -193,7 +198,7 @@ jobs:
           cmp public/index.html "$published"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/drive/?deploy=$GITHUB_SHA" -o "$published"
           cmp public/drive/index.html "$published"
-          for asset in app-update.js support/index.html account.html account.css tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png icons/maskable-192.png icons/maskable-512.png icons/bosh-badge.png icons/bosh-charge.svg icons/bosh-charge-mark.svg icons/bosh-charge-mark-white.svg icons/bosh-charge-lockup.svg icons/bosh-charge-lockup-dark.svg apple-touch-icon.png favicon.ico; do
+          for asset in business-map.js app-update.js support/index.html account.html account.css tesla-connect.js tesla-dashboard.css tesla-model3.svg tesla-model3-threequarter.svg tesla-modely-threequarter.svg tesla-models-threequarter.svg tesla-modelx-threequarter.svg mobile-nav.css mobile-nav.js root.js root-analytics.js analytics.js root-businesses.js station-feedback.html manifest.webmanifest sw.js pwa.js offline.html smart-search.js smart-search.css notifications.js push/service-worker.js icons/icon-180.png icons/icon-192.png icons/icon-512.png icons/maskable-192.png icons/maskable-512.png icons/bosh-badge.png icons/bosh-charge.svg icons/bosh-charge-mark.svg icons/bosh-charge-mark-white.svg icons/bosh-charge-lockup.svg icons/bosh-charge-lockup-dark.svg apple-touch-icon.png favicon.ico; do
             curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/$asset?deploy=$GITHUB_SHA" -o "$published"
             cmp "public/$asset" "$published"
           done
@@ -207,6 +212,10 @@ jobs:
             jq -e '(.enabled | type == "boolean") and (.radii == [1,3,5,10,20])' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/map-services.php' |
             jq -e '.items | type == "array"' > /dev/null
+          curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/map-services.php?layer=services' |
+            jq -e '.items | type == "array" and all(.[]; (.category == "ev-service" or .category == "parts" or .category == "tire-service" or .category == "software") and has("instagram"))' > /dev/null
+          curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/map-services.php?layer=shops' |
+            jq -e '.items | type == "array" and all(.[]; (.category == "charging-accessories" or .category == "dealership") and has("instagram"))' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/support/' -o "$published"
           cmp public/support/index.html "$published"
           curl --fail --silent --show-error --max-time 20 'https://tesla.bosh.kg/api/app-update.php' | jq -e '.ios.enabled|type == "boolean"' > /dev/null

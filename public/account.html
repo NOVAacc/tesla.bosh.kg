@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <script src="/appearance.js?v=1"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>Кабинет — Bosh Charge</title>
-<script src="/map-platform.js?v=5"></script>
+<script src="/map-platform.js?v=13"></script>
 <script>
 // Start authentication while the account styles and markup load.
 const initialAccountSession = window.TeslaMapPlatform.fetchData('/api/account.php?action=me',{
@@ -326,6 +326,7 @@ input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; bor
   <p id="businessDescriptionHint"></p>
   <label for="businessPhone">Рабочий телефон</label><input id="businessPhone" type="tel" maxlength="40">
   <label for="businessWhatsapp">WhatsApp с кодом страны</label><input id="businessWhatsapp" type="tel" maxlength="40" placeholder="+996">
+  <label for="businessInstagram">Instagram (необязательно)</label><input id="businessInstagram" maxlength="300" placeholder="@company или ссылка на профиль" autocomplete="off" autocapitalize="none">
   <p>Укажите хотя бы один контакт. После одобрения он будет виден посетителям.</p>
   <label for="businessAddress">Адрес</label><input id="businessAddress" required maxlength="255">
   <p id="businessPointHint">Нажмите на карту, чтобы выбрать точку компании.</p>
@@ -800,7 +801,7 @@ $('vehicleForm').addEventListener('submit',async e=>{
  }
 });
 let businessMap=null,businessMarker=null,editingBusiness=null,businessRevision=0;
-const businessFields={Name:'name',Address:'address',Description:'description',Phone:'phone',Whatsapp:'whatsapp'};
+const businessFields={Name:'name',Address:'address',Description:'description',Phone:'phone',Whatsapp:'whatsapp',Instagram:'instagram'};
 const businessHints={
  'ev-service':'Например, диагностика, ремонт батарей и автоэлектрика. Укажите марки, с которыми работаете.',
  'charging-accessories':'Укажите типы разъёмов и доступна ли продажа или аренда.',
@@ -888,6 +889,27 @@ async function loadBusinessApplications(revision){
     note.textContent=item.note;
     row.append(note);
    }
+   if(item.instagram){
+    const link=document.createElement('a');link.href=item.instagram;link.textContent='Instagram';link.target='_blank';link.rel='noopener noreferrer';row.append(link);
+   }
+   if(item.status==='approved'){
+    const stats=document.createElement('p');stats.textContent='Переходы в Instagram за 30 дней: '+Number(item.instagram_clicks_30d||0);
+    const label=document.createElement('label');label.textContent='Instagram (необязательно)';
+    const input=document.createElement('input');input.maxLength=300;input.placeholder='@company или ссылка';input.value=item.instagram||'';input.autocapitalize='none';
+    label.append(input);
+    const save=document.createElement('button');save.type='button';save.textContent='Сохранить Instagram';
+    const message=document.createElement('p');message.setAttribute('role','status');
+    save.addEventListener('click',async()=>{
+     save.disabled=true;
+     try{
+      const result=await api('business_instagram',{id:Number(item.id),instagram:input.value.trim()});
+      input.value=result.instagram||'';message.textContent='Сохранено.';
+      if(revision===businessRevision)void loadBusinessApplications(revision);
+     }catch(error){message.textContent=error.message||'Не удалось сохранить Instagram.'}
+     finally{save.disabled=false}
+    });
+    row.append(stats,label,save,message);
+   }
    if(item.status==='rejected'){
     const edit=document.createElement('button');
     edit.type='button';
@@ -910,11 +932,14 @@ async function loadBusinessPanel(){
   if(revision!==businessRevision)return;
   const select=$('businessCategory');
   select.replaceChildren(new Option('Выберите вид бизнеса',''));
+  const serviceGroup=document.createElement('optgroup'),shopGroup=document.createElement('optgroup');
+  serviceGroup.label='Сервисы';shopGroup.label='Магазины';
   for(const category of categories){
    const option=new Option(category.name_ru,String(category.id));
    option.dataset.slug=category.slug;
-   select.append(option);
+   (['charging-accessories','dealership'].includes(category.slug)?shopGroup:serviceGroup).append(option);
   }
+  select.append(serviceGroup,shopGroup);
   resetBusinessForm();
   $('businessSubmit').disabled=false;
   if(location.hash==='#companyPanel'){

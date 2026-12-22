@@ -206,7 +206,7 @@ function promo_save(array $post, ?int $now = null, array $upload = []): void {
 function promo_companies(): array {
     return ev_db()->query("SELECT b.id, b.name, c.slug FROM businesses b
         JOIN business_categories c ON b.category_id=c.id
-        WHERE b.status='approved' AND c.slug IN ('ev-service','charging-accessories')
+        WHERE b.status='approved' AND c.slug IN ('ev-service','parts','tire-service','software','charging-accessories','dealership')
         AND b.latitude BETWEEN -90 AND 90 AND b.longitude BETWEEN -180 AND 180 ORDER BY b.name")
         ->fetchAll(PDO::FETCH_UNIQUE|PDO::FETCH_ASSOC);
 }

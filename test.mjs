@@ -1,4 +1,5 @@
 import './tests/station-panel.mjs';
+import './tests/business-map.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {normalizeAll,groupSites,loadCcs2Ids,assignStationTypes} from './spark.mjs';import {normalizeCharge24,loadCharge24} from './charge24.mjs';
 import {loadWeWay,normalizeWeWay} from './weway.mjs';
 import {loadEvion,loadEvionActive,normalizeEvion,attachEvionPercentages} from './evion.mjs';

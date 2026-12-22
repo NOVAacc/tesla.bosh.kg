@@ -96,7 +96,8 @@
 
   const sessionActions = new Map([
     ['/api/map-promos.php', {POST:['report']}],
-    ['/api/account.php', { GET: ['smart_search', 'connector_alerts', 'station_favorites', 'map_preferences', 'me', 'categories', 'my_businesses', 'vehicles', 'vehicle_catalog', 'notifications'], POST: ['smart_search', 'connector_alerts', 'notification_dismiss', 'notification_read', 'push_device', 'fcm_push_device', 'station_favorites', 'map_preferences', 'business_apply', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
+    ['/api/analytics.php', {POST:[null]}],
+    ['/api/account.php', { GET: ['smart_search', 'connector_alerts', 'station_favorites', 'map_preferences', 'me', 'categories', 'my_businesses', 'vehicles', 'vehicle_catalog', 'notifications'], POST: ['smart_search', 'connector_alerts', 'notification_dismiss', 'notification_read', 'push_device', 'fcm_push_device', 'station_favorites', 'map_preferences', 'business_apply', 'business_instagram', 'vehicle_add', 'vehicle_update', 'vehicle_delete', 'logout', 'delete_account'] }],
     ...(ios ? [
       ['/api/apple-native.php', { POST: ['start', 'finish'] }],
       ['/api/ios-analytics.php', { POST: [null] }]
@@ -148,6 +149,22 @@
       signal.addEventListener('abort', abort, { once: true });
       request.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
     });
+  }
+
+  // Native analytics is opt-in; do not change the Web privacy preference.
+  function trackBusinessInstagram(id) {
+    if (!native || !/^[1-9][0-9]{0,18}$/.test(String(id))) return;
+    try {
+      const preference=ios?'bosh:ios-analytics-opt-in':'bosh:android-business-analytics-opt-in';
+      if(localStorage.getItem(preference)!=='1'||navigator.globalPrivacyControl===true||navigator.doNotTrack==='1')return;
+      const key='bosh:business-analytics-visitor';
+      let visitor=localStorage.getItem(key);
+      if(!/^[a-f0-9]{32}$/.test(visitor||'')){
+        visitor=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem(key,visitor);
+      }
+      void fetchData('/api/analytics.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visitor,events:[{name:'business_instagram',label:String(id)}]})}).catch(()=>{});
+    }catch{}
   }
 
   function openSite(path) {
@@ -218,7 +235,7 @@
     };
   }
 
-  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation, operatorApp, openOperatorApp };
+  window.TeslaMapPlatform = { native, ios, commerceEnabled, fetchData, siteUrl, openSite, geolocation, watchLocation, operatorApp, openOperatorApp, trackBusinessInstagram };
 
   if (ios || android) void connectLiveActivity().catch(console.warn);
 

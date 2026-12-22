@@ -15,7 +15,7 @@ function renderApplication(item){
  const card=document.createElement('article');
  card.className='card';
  card.append(element('h3',item.name),element('p',item.category));
- for(const value of [item.address,item.description,item.phone,item.whatsapp]){
+ for(const value of [item.address,item.description,item.phone,item.whatsapp,item.instagram]){
   if(value)card.append(element('p',value));
  }
  const hasPoint=item.latitude!==null&&item.longitude!==null&&!!item.address;

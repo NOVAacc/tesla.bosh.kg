@@ -1,5 +1,21 @@
 (() => {
   const platform = window.TeslaMapPlatform;
+  if(platform?.native&&!platform.ios){
+    const section=document.querySelector('[data-android-business-analytics-settings]');
+    const control=document.querySelector('[data-android-business-analytics-opt-in]');
+    if(section&&control){
+      const key='bosh:android-business-analytics-opt-in';
+      try{control.checked=localStorage.getItem(key)==='1'}catch{}
+      control.addEventListener('change',()=>{
+        try{
+          if(control.checked)localStorage.setItem(key,'1');
+          else{localStorage.removeItem(key);localStorage.removeItem('bosh:business-analytics-visitor')}
+        }catch{control.checked=false}
+      });
+      section.hidden=false;
+    }
+    return;
+  }
   if (!platform?.ios) return;
   const preference = 'bosh:ios-analytics-opt-in';
   const installKey = 'bosh:analytics-installation';
@@ -54,6 +70,7 @@
           localStorage.removeItem(preference);
           localStorage.removeItem(installKey);
           localStorage.removeItem(sessionKey);
+          localStorage.removeItem('bosh:business-analytics-visitor');
         }
       } catch { control.checked = false; }
     });
