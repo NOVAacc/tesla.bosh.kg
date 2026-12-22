@@ -38,7 +38,6 @@
   text-decoration: none;
 }
 
-.account-intro-art,
 .tesla-energy-label { display: none; }
 
 body[data-section="account"] {
@@ -90,22 +89,10 @@ body[data-section="account"] :is(.account-avatar#accountAvatar, .account-menu[op
 body[data-section="account"] main { padding-top: var(--account-gap); }
 
 body[data-section="account"] .account-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
-  align-items: center;
-  gap: 10px;
-  overflow: hidden;
-  isolation: isolate;
-  position: relative;
+  text-align: center;
   margin-bottom: var(--account-gap);
-  border-radius: var(--account-radius);
-  border: 1px solid var(--account-line);
-  padding: clamp(21px, 4.8vw, 54px);
-  min-height: 220px;
-  background: var(--account-soft);
+  padding-block: 12px;
 }
-
-body[data-section="account"] .account-intro-copy { position: relative; z-index: 1; }
 
 body[data-section="account"] .heading {
   margin: 0;
@@ -114,29 +101,6 @@ body[data-section="account"] .heading {
   font-weight: 800;
   letter-spacing: -.057em;
   text-wrap: balance;
-  max-width: 10ch;
-}
-
-body[data-section="account"] .account-intro-art {
-  display: block;
-  grid-column: 2;
-  align-self: stretch;
-  min-height: clamp(125px, 19vw, 224px);
-}
-
-body[data-section="account"] .account-intro-art img {
-  position: absolute;
-  top: -26%;
-  mix-blend-mode: multiply;
-  filter: grayscale(1);
-  right: 3%;
-  width: auto;
-  height: 145%;
-  max-width: 52%;
-  object-fit: contain;
-  object-position: right center;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 13%, #000 90%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 13%, #000 90%, transparent);
 }
 
 body[data-section="account"] .grid { gap: var(--account-gap); }
@@ -162,7 +126,7 @@ body[data-section="account"] :is(.card p, .account-panel p, .notice, summary, la
   color: var(--account-muted);
 }
 
-body[data-section="account"] #guest { width: min(100%, 510px); max-width: none; }
+body[data-section="account"] #guest { margin-inline: auto; width: min(100%, 510px); max-width: none; }
 body[data-section="account"] #guest .card { padding: clamp(20px, 4vw, 32px); }
 body[data-section="account"] #guest details { padding-top: 14px; border-top: 1px solid var(--account-line); }
 body[data-section="account"] #guest summary { min-height: 30px; font-weight: 700; }
@@ -430,14 +394,11 @@ body[data-section="account"] .notification-actions button {
   body[data-section="account"] { --account-radius: 22px; }
   body[data-section="account"] #authenticated { grid-template-columns: minmax(0, 1fr); }
   body[data-section="account"] .garage { grid-column: 1; grid-row: auto; }
-  body[data-section="account"] .account-intro { min-height: 170px; padding: 17px; }
-  body[data-section="account"] .account-intro-art img { right: 0; max-width: 49%; }
   body[data-section="account"] .heading { font-size: clamp(30px, 8vw, 45px); }
 }
 
 @media (max-width: 410px) {
   body[data-section="account"] .vehicle-add-noun { display: none; }
-  body[data-section="account"] .account-intro { grid-template-columns: 1fr .73fr; }
   body[data-section="account"] .tesla-dashboard .tesla-energy-meta { font-size: 12px; }
 }
 
