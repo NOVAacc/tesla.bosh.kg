@@ -12,7 +12,7 @@ const station = {id:'spark:Бишкек & 1',connectors:[{id:'A'}]};
 const key = '@'+JSON.stringify([station.id,'A']);
 for(const os of ['ios','android','web']) test('Station history transport and chart: '+os, async()=>{
   let attempts=0;
-  const elements={stationUsageInsight:{isConnected:true},usageSummary:{},usageDetails:{}};
+  const elements={usageRetry:{},stationUsageInsight:{isConnected:true},usageSummary:{},usageDetails:{}};
   const nodes={};
   elements.usageDetailsBody={querySelector(selector){return nodes[selector]??={
     selectedIndex:0,add(){},replaceChildren(){this.count=0},append(){this.count++}
@@ -43,7 +43,10 @@ for(const os of ['ios','android','web']) test('Station history transport and cha
   await load(station);
   assert.equal(attempts,1);
   assert.equal(elements.usageDetails.hidden,true);
-  await load(station);
+  assert.equal(elements.usageRetry.hidden,false);
+  elements.usageRetry.onclick();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(elements.usageRetry.hidden,true);
   assert.match(elements.usageSummary.textContent,/50%/);
   assert.equal(elements.usageDetails.hidden,false);
   assert.equal(nodes['.usage-bars'].count,24);
@@ -51,4 +54,24 @@ for(const os of ['ios','android','web']) test('Station history transport and cha
   assert.match(elements.usageSummary.textContent,/25%/);
   assert.equal(attempts,2);
   if(os!=='web')await assert.rejects(env.platform.fetchData('/api/station-usage.php',{method:'POST'}),/Unsupported/);
+});
+
+// Read-only smoke check for the release verification branch only.
+if(process.env.GITHUB_HEAD_REF==='fix/history-check-mobile')test('Production station history sample',async()=>{
+ const get=async path=>{
+  const response=await fetch('https://tesla.bosh.kg/api/'+path,{signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  return response.json();
+ };
+ const data=await get('stations?view=map');
+ const all=[...data.sites,...data.stations];
+ for(const op of ['spark','weway','evion','tazatok','redpay']){
+  const sites=all.filter(s=>s.id.startsWith(op+':'));
+  const ports=s=>(s.devices||[s]).flatMap(d=>d.connectors.map(c=>({c,key:'@'+JSON.stringify([d.id,String(c.id)])})));
+  const site=sites.find(s=>ports(s).some(({c})=>c.available))||sites[0];
+  if(!site){console.log('SMOKE',op,'no stations');continue}
+  const rows=await get('station-usage.php?stationId='+encodeURIComponent(site.id));
+  const matched=rows.filter(r=>ports(site).some(p=>p.key===r.key));
+  console.log('SMOKE',op,'stations',sites.length,'current free',ports(site).filter(p=>p.c.available).length,'history rows',rows.length,'matched ports',matched.length,'24h',matched.some(r=>r.hours.length===24));
+ }
 });

@@ -1449,7 +1449,7 @@ function stationPanelMarkup(site,ports,chosen){
   if(ports.length)html+=portFacts(ports);
  }
  if(site.detailError)html+='<p class="bc-note">'+esc(site.detailError)+'</p>';
- html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Доступность за 7 дней</div><p class="usage-insight-summary" id="usageSummary">Загружаем историю…</p><details class="usage-insight-details" id="usageDetails" hidden><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
+ html+='<section class="usage-insight" id="stationUsageInsight"><div class="usage-insight-title">Доступность за 7 дней</div><p class="usage-insight-summary" id="usageSummary">Загружаем историю…</p><button type="button" class="chip" id="usageRetry" hidden>Повторить загрузку истории</button><details class="usage-insight-details" id="usageDetails" hidden><summary>Подробная статистика</summary><div id="usageDetailsBody"></div></details></section>';
  if(chosen||a.kind==='occupied')html+='<p class="bc-note">Радар сообщит, когда на станции освободится любой разъём выбранного типа. <button type="button" data-help="alert" aria-label="О Радаре"></button></p>';
  return html+'<div class="station-action-stack">'+(operatorAppLink(site.operator)?.outerHTML||'')+'</div>';
 }
@@ -1588,6 +1588,9 @@ function renderStationPanel(){
 }
 async function loadStationUsage(site,chosen){
  const root=$('stationUsageInsight'),summary=$('usageSummary'),details=$('usageDetails'),body=$('usageDetailsBody');
+ const retry=$('usageRetry');
+ retry.hidden=true;
+ summary.textContent='Загружаем историю…';
  details.hidden=true;
  try{
   if(chosen&&!chosen.key){summary.textContent='Нет истории для этого рукава';return}
@@ -1647,7 +1650,12 @@ async function loadStationUsage(site,chosen){
    if(best>=0&&items[0].samples>=1440&&items[0].hours.every(v=>v!==null)&&items[0].hours[best]>items[0].percent)
     summary.textContent+=' · чаще свободен с '+best+':00 до '+(best+1)+':00';
   }
- }catch{summary.textContent='История временно недоступна';details.hidden=true}
+ }catch{
+  if(!root.isConnected)return;
+  summary.textContent='История временно недоступна';details.hidden=true;
+  retry.hidden=false;
+  retry.onclick=()=>{if(root.isConnected&&!retry.hidden)void loadStationUsage(site,chosen)};
+ }
 }
 function closeStationPanel(){
  resetStationDrag();
