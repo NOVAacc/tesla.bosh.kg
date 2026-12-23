@@ -371,6 +371,16 @@ try {
     }
     ev_response($editing?200:201,['id'=>$id]);
   }
+  if ($action === 'business_delete') {
+    $owner=ev_require_user();
+    $id=$data['id']??null;
+    $name=$data['name']??null;
+    if (!is_int($id) || $id<1 || !is_string($name)) ev_response(422,['error'=>'invalid_business']);
+    $delete=ev_db()->prepare('DELETE FROM businesses WHERE id=? AND BINARY name=? AND owner_user_id=?');
+    $delete->execute([$id,$name,(int)$owner['id']]);
+    if ($delete->rowCount()!==1) ev_response(409,['error'=>'business_changed']);
+    ev_response(200,['ok'=>true]);
+  }
   if ($action === 'business_instagram') {
     $u=ev_require_user();
     $id=$data['id']??null;

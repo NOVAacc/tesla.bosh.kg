@@ -12,12 +12,14 @@ try {
   $db = ev_db();
   if ($method === 'GET') {
     $before = filter_var($_GET['before'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]) ?: null;
+    $inactive=($_GET['view']??'')==='inactive';
+    $where=$inactive ? "b.status IN ('draft','rejected')" : "(b.status='pending' OR (b.status='approved' AND r.business_id IS NOT NULL))";
     $fields=implode(',',array_map(static fn($field)=>"IF(r.business_id IS NULL,b.$field,r.$field) AS $field",EV_BUSINESS_FIELDS));
-    $query = $db->prepare("SELECT b.id,$fields,c.name_ru AS category,b.name AS published_name,
+    $query = $db->prepare("SELECT b.id,b.status,$fields,c.name_ru AS category,b.name AS published_name,
       IF(r.business_id IS NULL,'new','revision') AS review_kind,r.review_token
       FROM businesses b LEFT JOIN business_revisions r ON r.business_id=b.id AND r.status='pending'
       JOIN business_categories c ON c.id=COALESCE(r.category_id,b.category_id)
-      WHERE (b.status='pending' OR (b.status='approved' AND r.business_id IS NOT NULL))"
+      WHERE $where"
       .($before ? ' AND b.id < ?' : '')." ORDER BY b.id DESC LIMIT 31");
     $query->execute($before ? [$before] : []);
     $items = $query->fetchAll();
@@ -33,6 +35,14 @@ try {
   ev_csrf($data);
   $id = $data['id'] ?? null;
   $decision = $data['decision'] ?? '';
+  if ($decision === 'business_delete') {
+    $name=$data['name']??null;
+    if (!is_int($id) || $id<1 || !is_string($name)) ev_response(422,['error'=>'invalid_business']);
+    $delete=$db->prepare('DELETE FROM businesses WHERE id=? AND BINARY name=?');
+    $delete->execute([$id,$name]);
+    if ($delete->rowCount()!==1) ev_response(409,['error'=>'business_changed']);
+    ev_response(200,['ok'=>true]);
+  }
   $kind=$data['review_kind']??'new';
   $token=$data['review_token']??null;
   $note = is_string($data['note'] ?? null) ? trim($data['note']) : '';

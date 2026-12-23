@@ -635,6 +635,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
             <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=<?= rawurlencode((string)$company['latitude']) ?>&amp;mlon=<?= rawurlencode((string)$company['longitude']) ?>#map=17/<?= rawurlencode((string)$company['latitude']) ?>/<?= rawurlencode((string)$company['longitude']) ?>">Посмотреть точку</a><br>
           <?php endif; ?>
           <a class="action" href="/root?page=businesses&amp;p=<?= $businessPage ?>&amp;edit=<?= (int)$company['id'] ?>">Редактировать</a>
+          <button type="button" data-delete-company="<?= (int)$company['id'] ?>" data-name="<?= root_business_html($company['name']) ?>" data-csrf="<?= root_business_html($csrf) ?>">Удалить компанию</button>
         </details>
       <?php endforeach; ?>
       <?php if (!$businessLoadError && $businessPages>1): ?>
@@ -648,6 +649,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
 
     <section aria-labelledby="businessReviewTitle">
       <div class="section-heading"><h2 id="businessReviewTitle">Заявки компаний</h2><button type="button" id="businessReviewRefresh">Обновить</button></div>
+      <select id="businessView" aria-label="Статус заявок"><option value="pending">На проверке</option><option value="inactive">Черновики и на доработке</option></select>
       <p id="businessReviewStatus" role="status"></p>
       <div id="businessReviewCards"></div>
       <button type="button" id="businessReviewNext" hidden>Показать ещё</button>
