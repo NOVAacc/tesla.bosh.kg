@@ -535,9 +535,58 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
 }
 @media(prefers-reduced-motion:reduce){#stationPanel{transition:none}}
 </style>
+<style>
+.desktop-map-actions{display:none}
+@media(min-width:851px){
+ .app .mobile-nav{display:none}
+ .toolbar .top{justify-content:flex-start;padding-bottom:10px;border-bottom:1px solid var(--line)}
+ .toolbar .actions{flex:1;min-width:0}
+ .toolbar .desktop-drive-links{gap:2px;align-items:center}
+ .drive-mode .toolbar .desktop-drive-links{display:none}
+ .desktop-drive-links a,.site-docs summary{padding:10px 8px;border-radius:10px;font:500 14px/20px system-ui;color:var(--ink);white-space:nowrap;cursor:pointer}
+ .site-docs{position:relative}
+ .site-docs summary{list-style:none}
+ .site-docs summary::-webkit-details-marker{display:none}
+ .site-docs>div{position:absolute;right:0;top:100%;z-index:3000;display:grid;padding:6px;background:var(--canvas);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 26px #0002}
+ .desktop-drive-links a:hover,.site-docs summary:hover,.site-docs[open] summary{background:var(--surface)}
+ .account-links,.desktop-map-actions{display:flex;align-items:center;margin-left:auto;gap:8px}
+ .account-links a{display:inline-flex;align-items:center;text-decoration:none}
+}
+@media(min-width:851px) and (max-width:1200px){
+ .toolbar .desktop-drive-links{flex:1}
+}
+</style>
 </head><body>
 <script type="module" src="/donation.js?v=4"></script>
-<div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png?v=bc2" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions"><div class="desktop-drive-links"><a class="chip" href="/support/">Поддержка</a><a class="chip" href="/company">Сервисы</a><a class="chip" href="/about">О проекте</a><a class="chip" href="/app" data-web-download>Скачать в App Store</a></div><button class="chip" id="login" type="button">Войти по QR</button><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><a class="chip" href="/faq" style="text-decoration:none;display:inline-flex;align-items:center">FAQ</a><a class="chip" href="/account.html" style="text-decoration:none;display:inline-flex;align-items:center">Кабинет</a><button class="chip" id="reset" type="button">Сбросить фильтры</button></div></div><div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
+<div class="app"><div class="toolbar"><div class="top"><div class="brand"><img src="/icons/icon-192.png?v=bc2" alt=""><div><h1>Bosh <b>Charge</b></h1><div class="sub">by Mederio</div></div></div><div class="actions">
+<nav class="desktop-drive-links" aria-label="Меню сайта">
+ <a href="https://charge.bosh.kg/" target="_blank" rel="noopener">О приложении ↗</a>
+ <a href="/company">Моя компания</a>
+ <a href="/faq">FAQ</a>
+ <a href="/support/">Поддержка</a>
+ <a href="/about">О проекте</a>
+ <a href="/app" data-web-download>App Store</a>
+ <details class="site-docs">
+  <summary>Документы ▾</summary>
+  <div>
+   <a href="/terms/">Условия использования</a>
+   <a href="/privacy/">Конфиденциальность</a>
+   <a href="/cookies/">Файлы cookie и настройки</a>
+  </div>
+ </details>
+</nav>
+<div class="account-links"><button class="chip" id="login" type="button">Войти по QR</button><a class="chip" href="/account.html">Кабинет</a></div>
+</div></div>
+<script>
+{
+ const docs=document.querySelector('.site-docs');
+ document.addEventListener('click',event=>{if(docs.open&&!docs.contains(event.target))docs.open=false});
+ docs.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){docs.open=false;docs.querySelector('summary').focus()}
+ });
+}
+</script>
+<div class="filters" role="group" aria-label="Фильтры зарядных станций"><div class="filter-group">
 <h3 class="filter-heading">Операторы</h3>
 <div class="filter-group filter-networks"><button type="button" data-help="filters" aria-label="Справка. Фильтры" aria-haspopup="dialog"></button><button class="chip" id="spark" type="button" aria-pressed="true">SPARK KG</button><button class="chip" id="weway" type="button" aria-pressed="true">WeWay</button><button class="chip" id="evion" type="button" aria-pressed="true">EVION</button><button class="chip" id="tazatok" type="button" aria-pressed="true">TazaTok</button><button class="chip" id="redpay" type="button" aria-pressed="true" hidden>RedPay</button></div>
 </div>
@@ -556,7 +605,9 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
 <label class="filter-row"><span>Станция</span><select class="control" id="station" aria-label="Состояние устройства"><option value="all">Любые станции</option><option value="active">Только активные</option><option value="inactive">Неактивные / заблокированные</option></select></label>
 <label class="filter-row"><span>Статус порта</span><select class="control" id="portstatus" aria-label="Статус порта"><option value="all">Любой статус порта</option><option value="AVAILABLE">Свободен</option><option value="OCCUPIED">Занят / зарядка</option><option value="FAULTED">Неисправен</option><option value="UNAVAILABLE">Недоступен</option><option value="FINISHING">Завершение</option><option value="RESERVED">Зарезервирован</option><option value="PREPARING">Подключение</option><option value="UNKNOWN">Неизвестный статус</option></select></label>
 <label class="filter-row"><span>Дополнительно</span><select class="control" id="extras" aria-label="Дополнительный фильтр"><option value="all">Без доп. условий</option><option value="pending">Ожидает подключения</option><option value="finished">Зарядка завершена</option><option value="percentage">Показан % заряда</option></select></label>
-</div></div><div class="summary" id="summary" hidden></div></div><div class="main"><div id="map"></div><button id="activeWaitsButton" type="button" aria-label="Активные ожидания" aria-haspopup="dialog" aria-controls="activeWaitsDialog" hidden><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="activeWaitsCount" aria-hidden="true">0</span></button><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
+</div>
+<div class="desktop-map-actions"><button class="chip" id="desktopList" type="button" aria-pressed="false">Списком</button><button class="chip" id="reset" type="button">Сбросить фильтры</button></div>
+</div><div class="summary" id="summary" hidden></div></div><div class="main"><div id="map"></div><button id="activeWaitsButton" type="button" aria-label="Активные ожидания" aria-haspopup="dialog" aria-controls="activeWaitsDialog" hidden><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="activeWaitsCount" aria-hidden="true">0</span></button><button id="themeToggle" class="chip" type="button" aria-label="Переключить цветовую тему">☾</button><button id="mapGps" class="chip" type="button" aria-label="Моё местоположение" title="Моё местоположение">◎</button>
 <details class="map-layers" id="mapLayers">
   <summary class="map-layer-icon" aria-label="Слои карты"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></svg></summary>
   <div class="map-layer-options">
