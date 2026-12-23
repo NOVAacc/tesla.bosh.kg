@@ -949,6 +949,23 @@ function renderBusinessRow(item){
   const edit=businessElement('button',item.status==='approved'&&!item.revision?'Редактировать':'Исправить и отправить снова','secondary');
   edit.type='button';edit.addEventListener('click',()=>openBusinessForm(item));row.append(edit);
  }
+ const remove=businessElement('button','Удалить компанию','secondary business-delete');
+ remove.type='button';
+ remove.addEventListener('click',async()=>{
+  if(!window.confirm('Удалить компанию «'+item.name+'» вместе со всеми заявками и изменениями? Восстановить её будет нельзя.'))return;
+  const revision=businessRevision;
+  remove.disabled=true;
+  try{
+   await api('business_delete',{id:Number(item.id),name:item.name});
+   if(revision!==businessRevision)return;
+   if(Number(editingBusiness)===Number(item.id))closeBusinessForm();
+   $('businessListMessage').textContent='Компания удалена.';
+   await loadBusinessApplications(revision);
+  }catch(error){
+   if(revision===businessRevision)$('businessListMessage').textContent=error.code==='business_changed'?'Компания изменилась или уже удалена. Обновите список.':'Не удалось удалить компанию. Попробуйте ещё раз.';
+  }finally{remove.disabled=false;}
+ });
+ row.append(remove);
  return row;
 }
 async function loadBusinessApplications(revision){

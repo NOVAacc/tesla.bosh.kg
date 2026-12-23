@@ -21,6 +21,7 @@ test('Company editor: first and additional company, prefilled edit, preview and 
    const published={id:1,category_id:1,category:'EV-автосервисы',category_slug:'ev-service',status:'approved',name:'EV Master',description:'Ремонт',phone:'+996555123456',whatsapp:'',instagram:'https://www.instagram.com/master/',address:'Бишкек',latitude:'42.8700000',longitude:'74.5900000',revision:null};
    let items=[],posted=[];
    async function api(action,data){
+    if(action==='business_delete'){items=items.filter(item=>item.id!==data.id||item.name!==data.name);return {ok:true};}
     if(action==='categories')return {categories};
     if(action==='my_businesses')return {items};
     if(action==='business_apply'){
@@ -60,7 +61,7 @@ test('Company editor: first and additional company, prefilled edit, preview and 
     await new Promise(resolve=>setTimeout(resolve,10));
     check(posted[0].id===1&&posted[0].name==='EV Master New','edit sent');
     check($('businessApplications').textContent.includes('Изменения на модерации'),'pending revision');
-    check(!$('businessApplications').querySelector('button'),'pending revision immutable');
+    check(!$('businessApplications').querySelector('button:not(.business-delete)'),'pending revision immutable');
     check($('businessApplications').textContent.includes('Предложенные изменения'),'proposal preview');
     $('businessAdd').click();
     $('businessName').value='EV Shop';$('businessCategory').value='2';
@@ -73,6 +74,13 @@ test('Company editor: first and additional company, prefilled edit, preview and 
     $('businessForm').dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));
     await new Promise(resolve=>setTimeout(resolve,10));
     check(posted[1].id===null&&$('businessApplications').children.length===2,'second company added');
+    const remove=$('businessApplications').querySelector('.business-delete');
+    window.confirm=()=>false;remove.click();
+    await new Promise(resolve=>setTimeout(resolve,10));
+    check(items.length===2,'cancel deletion');
+    window.confirm=message=>message.includes('EV Master');remove.click();
+    await new Promise(resolve=>setTimeout(resolve,10));
+    check(items.length===1&&items[0].id===2&&$('businessApplications').children.length===1,'delete only selected company');
     document.body.dataset.passed='yes';
    }
    runChecks().catch(error=>document.body.dataset.error=String(error));

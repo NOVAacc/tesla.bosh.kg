@@ -11,12 +11,32 @@ function element(tag,text){
  return node;
 }
 
+const view=document.getElementById('businessView');
+async function deleteCompany(button,id,name,token){
+ if(!window.confirm('Удалить компанию «'+name+'» вместе со всеми заявками и изменениями? Восстановить её будет нельзя.'))return;
+ button.disabled=true;
+ try{
+  const response=await fetch(apiUrl,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({decision:'business_delete',id:Number(id),name,csrf:token})});
+  if(response.status===409){window.alert('Компания изменилась или уже удалена. Обновите страницу.');return;}
+  if(!response.ok||!(await response.json()).ok)throw Error();
+  const url=new URL(location.href);
+  if(url.searchParams.get('edit')===String(id))url.searchParams.delete('edit');
+  url.searchParams.delete('saved');
+  location.replace(url);
+ }catch{window.alert('Не удалось удалить компанию. Обновите страницу и повторите попытку.');}
+ finally{button.disabled=false;}
+}
+for(const button of document.querySelectorAll('[data-delete-company]')){
+ button.onclick=()=>deleteCompany(button,button.dataset.deleteCompany,button.dataset.name,button.dataset.csrf);
+}
+
 function renderApplication(item){
  const card=document.createElement('article');
  card.className='card';
  const revision=item.review_kind==='revision';
  card.append(element('h3',item.name),element('p',item.category),
-  element('p',revision?'Изменение опубликованной компании: '+item.published_name+' · текущая версия остаётся на карте':'Новая компания'));
+  element('p',item.status==='draft'?'Черновик':item.status==='rejected'?'На доработке':revision?'Изменение опубликованной компании: '+item.published_name+' · текущая версия остаётся на карте':'Новая компания'));
 
  for(const value of [item.address,item.description,item.phone,item.whatsapp,item.instagram]){
   if(value)card.append(element('p',value));
@@ -30,6 +50,10 @@ function renderApplication(item){
   map.rel='noopener noreferrer';
   card.append(map);
  }else card.append(element('p','В заявке не указан адрес или точка на карте.'));
+ const remove=element('button','Удалить компанию');
+ remove.type='button';
+ remove.onclick=()=>deleteCompany(remove,item.id,item.published_name,csrf);
+ if(view.value==='inactive'){card.append(remove);return card;}
  const form=document.createElement('form');
  const label=element('label','Комментарий для доработки');
  const note=document.createElement('textarea');
@@ -77,7 +101,7 @@ function renderApplication(item){
  form.addEventListener('submit',event=>{event.preventDefault();void review('rejected');});
  approve.addEventListener('click',()=>void review('approved'));
  const actions=document.createElement('div');
- actions.append(approve,' ',returnButton);
+ actions.append(approve,' ',returnButton,' ',remove);
  form.append(label,actions,message);
  card.append(form);
  return card;
@@ -86,10 +110,12 @@ function renderApplication(item){
 async function loadApplications(append=false){
  if(loading)return;
  loading=true;
- refreshButton.disabled=nextButton.disabled=true;
+ view.disabled=refreshButton.disabled=nextButton.disabled=true;
  status.textContent='Загружаем заявки…';
  try{
-  const response=await fetch(append&&next?apiUrl+'?before='+encodeURIComponent(next):apiUrl,{cache:'no-store'});
+  const params=new URLSearchParams({view:view.value});
+  if(append&&next)params.set('before',next);
+  const response=await fetch(apiUrl+'?'+params,{cache:'no-store'});
   if(!response.ok)throw Error('Request failed');
   const data=await response.json();
   csrf=data.csrf;
@@ -97,14 +123,15 @@ async function loadApplications(append=false){
   if(!append)container.replaceChildren();
   container.append(...data.items.map(renderApplication));
   nextButton.hidden=!next;
-  status.textContent=container.childElementCount?'':'Заявок на проверке нет.';
+  status.textContent=container.childElementCount?'':'Нет заявок с таким статусом.';
  }catch{
   status.textContent='Не удалось загрузить заявки. Попробуйте обновить список.';
  }finally{
   loading=false;
-  refreshButton.disabled=nextButton.disabled=false;
+  view.disabled=refreshButton.disabled=nextButton.disabled=false;
  }
 }
+view.onchange=()=>{container.replaceChildren();nextButton.hidden=true;void loadApplications();};
 refreshButton.addEventListener('click',()=>void loadApplications());
 nextButton.addEventListener('click',()=>void loadApplications(true));
 void loadApplications();
