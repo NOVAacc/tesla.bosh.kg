@@ -166,3 +166,34 @@ the available complete daily reports and updates daily totals without adding
 duplicates on rerun. It does not request historic snapshots automatically.
 Review the updated privacy disclosure and the App Store Connect App Privacy
 answers with the next iOS release.
+
+## Direct Android downloads
+
+The verified website BoshCharge.apk matched BoshCharge(2).apk byte for byte
+(SHA-256 10aea2d6c4521a03526dfac9cac2350ce386b069fead86d7bc051962332d3698).
+Package kg.bosh.tesla, versionCode 2, versionName 2. The site build checks
+the signing certificate against that release before copying the signed file.
+Build from a committed revision with Node 22+, JDK 21, SDK 36, build tools
+and cmdline-tools on PATH. Choose an unused code above all previous releases.
+
+```bash
+export PATH="$ANDROID_HOME/build-tools/36.0.0:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+export BOSH_FIREBASE="$HOME/.bosh/google-services.json"
+export BOSH_SITE_KEYSTORE="$HOME/.bosh/original-site.jks"
+export BOSH_SITE_ALIAS="original-alias"
+bash mobile/google-play.sh "$VERSION_NAME" "$VERSION_CODE" site-apk
+```
+
+Use the original site's key and alias. Passwords are prompted locally.
+The two-argument command remains the Play build and never registers the site plugin.
+Check the accepted AAB with bundletool dump manifest and keytool -printcert -jarfile.
+Confirm the Play app signing fingerprint separately in Play Console. The AAB
+upload certificate alone cannot establish compatibility between channels.
+
+Test on a device with the original APK and an existing session. Install the
+new APK through the browser without uninstalling, verify saved data, then
+test the next higher build, deferral and cancellation. The first upgrade
+requires a manual download. Only after these checks publish the verified
+file and set /root?page=updates → Android / APK с сайта to its exact code,
+version, release notes and https://charge.bosh.kg/BoshCharge-<code>.apk.
+Check the hosted hash before enabling. Disable the checkbox to stop prompts.

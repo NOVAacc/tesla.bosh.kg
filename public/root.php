@@ -662,15 +662,21 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <?php if ($updateSettings!==null): ?>
     <form class="donation-form" method="post" action="/root?page=updates">
       <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
-      <?php foreach (['ios'=>'iOS / App Store','android'=>'Android / Google Play'] as $os=>$label): $item=$updateSettings[$os]; ?>
+      <?php foreach (['ios'=>'iOS / App Store','android'=>'Android / Google Play','apk'=>'Android / APK с сайта'] as $os=>$label): $item=$updateSettings[$os]; ?>
       <fieldset><legend><?= $label ?></legend>
       <label><input type="checkbox" name="<?= $os ?>[enabled]"<?= $item['enabled']?' checked':'' ?>> Показывать уведомление</label>
       <label>Новая версия <input name="<?= $os ?>[version]" maxlength="24" placeholder="1.1.0" value="<?= htmlspecialchars($item['version'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <?php if ($os==='apk'): ?>
+      <p>Только для сборок с сайта. Обновление можно отложить на сутки. Включайте после проверки подписи и установки поверх предыдущей версии.</p>
+      <label>versionCode <input type="number" name="apk[versionCode]" min="1" max="2100000000" value="<?= (int)$item['versionCode'] ?: '' ?>"></label>
+      <label>Что изменилось (кыргызча) <textarea name="apk[message_ky]" maxlength="500"><?= htmlspecialchars($item['message_ky'],ENT_QUOTES,'UTF-8') ?></textarea></label>
+      <?php else: ?>
       <label>Минимальная поддерживаемая версия <input name="<?= $os ?>[minimum_version]" maxlength="24" placeholder="1.0.0" value="<?= htmlspecialchars($item['minimum_version'],ENT_QUOTES,'UTF-8') ?>"></label>
       <label>Режим <select name="<?= $os ?>[mode]"><option value="optional"<?= $item['mode']==='optional'?' selected':'' ?>>Рекомендованное</option><option value="required"<?= $item['mode']==='required'?' selected':'' ?>>Обязательное ниже минимальной версии</option></select></label>
-      <label>Ссылка на приложение <input type="url" name="<?= $os ?>[url]" maxlength="500" value="<?= htmlspecialchars($item['url'],ENT_QUOTES,'UTF-8') ?>"></label>
+      <?php endif; ?>
+      <label><?= $os==='apk'?'Подписанный APK · https://charge.bosh.kg/BoshCharge.apk':'Ссылка на приложение' ?> <input type="url" name="<?= $os ?>[url]" maxlength="500" value="<?= htmlspecialchars($item['url'],ENT_QUOTES,'UTF-8') ?>"></label>
       <label>Заголовок <input name="<?= $os ?>[title]" maxlength="80" required value="<?= htmlspecialchars($item['title'],ENT_QUOTES,'UTF-8') ?>"></label>
-      <label>Сообщение <textarea name="<?= $os ?>[message]" maxlength="500" required rows="3"><?= htmlspecialchars($item['message'],ENT_QUOTES,'UTF-8') ?></textarea></label>
+      <label><?= $os==='apk'?'Что изменилось (RU)':'Сообщение' ?> <textarea name="<?= $os ?>[message]" maxlength="500" required rows="3"><?= htmlspecialchars($item['message'],ENT_QUOTES,'UTF-8') ?></textarea></label>
       <div class="update-preview" aria-label="Предпросмотр уведомления"><strong data-preview-title></strong><p data-preview-message></p><p data-preview-version></p><span>Обновить</span> <span data-preview-later> · Позже</span></div>
       </fieldset><?php endforeach; ?>
       <button type="submit">Сохранить настройки</button>
