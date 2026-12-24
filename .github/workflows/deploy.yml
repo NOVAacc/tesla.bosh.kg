@@ -220,6 +220,10 @@ jobs:
             jq -e '.items | type == "array" and all(.[]; (.category == "charging-accessories" or .category == "dealership") and has("instagram"))' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/support/' -o "$published"
           cmp public/support/index.html "$published"
+          for legal_page in offer refund payment services privacy terms; do
+            curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/$legal_page/?deploy=$GITHUB_SHA" -o "$published"
+            cmp "public/$legal_page/index.html" "$published"
+          done
           curl --fail --silent --show-error --max-time 20 'https://tesla.bosh.kg/api/app-update.php' | jq -e '.ios.enabled|type == "boolean"' > /dev/null
           for page in shop shop.html orders.html; do
             status="$(curl --silent --show-error --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code}' "https://tesla.bosh.kg/$page")"
