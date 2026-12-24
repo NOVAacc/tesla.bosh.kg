@@ -124,7 +124,7 @@ try {
 <body>
   <main>
     <p class="brand">Bosh Charge</p>
-    <h1><?= $esc($payment['item_name'] ?? 'Тестовая оплата') ?></h1>
+    <h1><?= $esc($payment['item_name'] ?? 'Оплата Bosh Charge') ?></h1>
     <?php if ($error): ?>
       <p role="alert"><?= $esc($error) ?></p>
       <a href="/account.html">Открыть кабинет</a>
@@ -135,7 +135,7 @@ try {
         <dt>Номер платежа</dt><dd><?= $esc($payment['id']) ?></dd>
       </dl>
       <?php if ($checkoutUrl): ?>
-        <p><?= $payment['environment'] === 'production' ? 'Реальная оплата через Finik. Радар на 30 дней без автопродления.' : 'Тестовая оплата Finik Beta.' ?></p>
+        <p><?= $payment['environment'] === 'production' ? 'Оплата по ELQR через Finik. Радар на 30 дней без автоматического продления.' : 'Тестовый счёт Finik Beta. Не является боевым платежом.' ?></p>
         <a class="primary" href="<?= $esc($checkoutUrl) ?>">Открыть ELQR</a>
       <?php endif; ?>
       <?php if ($payment['status'] !== 'paid'): ?>
