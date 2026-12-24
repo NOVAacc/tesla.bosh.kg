@@ -147,6 +147,7 @@ try {
         <a href="/account.html">Открыть кабинет</a>
       <?php endif; ?>
     <?php endif; ?>
+    <nav aria-label="Документы об оплате"><a href="/offer/">Публичная оферта</a> · <a href="/refund/">Правила возврата</a> · <a href="/payment/">Способы оплаты</a> · <a href="/privacy/">Конфиденциальность</a></nav>
   </main>
 </body>
 </html>
