@@ -261,3 +261,8 @@ html[data-theme=dark] .smart-search-display .smart-launch {
   :root .smart-search-display .smart-actions-row > button { font-size: 12px; gap: 4px; }
   .smart-actions-row svg { width: 16px; height: 16px; }
 }
+
+:root .smart-search-display .smart-actions-row .app-share[data-tone="gold"] { background:#ffbb00; color:#171717; }
+:root .smart-search-display .smart-actions-row .app-share[data-tone="graphite"] { background:#27292d; color:white; }
+:root .smart-search-display .smart-actions-row .app-share span { min-width:0; overflow-wrap:anywhere; }
+:root .smart-search-display .smart-actions-row .app-share svg { flex:none; }

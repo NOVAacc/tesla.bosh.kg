@@ -21,3 +21,13 @@
 .news-delete button {
   background: #97242f;
 }
+
+#sharePreview { padding: 18px; background: #f3f4f6; color:#171a20; border-radius:12px; min-width:0; }
+#sharePreview pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+#sharePreview .app-share { display:flex; align-items:center; justify-content:center; gap:6px; width:156px; min-height:44px; padding:6px; border:0; border-radius:6px; font-size:13px; font-weight:600; background:#fff; color:#181818; opacity:1; overflow-wrap:anywhere; }
+#sharePreview h4 { overflow-wrap:anywhere; }
+
+#sharePreview .app-share[data-tone="gold"] { background:#ffbb00; color:#171717; }
+#sharePreview .app-share[data-tone="graphite"] { background:#27292d; color:white; }
+#sharePreview .app-share span { min-width:0; overflow-wrap:anywhere; }
+#sharePreview .app-share svg { flex:none; }

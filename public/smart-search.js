@@ -2,31 +2,6 @@
   'use strict';
   const radar = '<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="m12 12 7-7"/></svg>';
   const sparkles = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false"><path class="smart-sparkle" fill="#429db5" d="M15 5l2.1 5.9L23 13l-5.9 2.1L15 21l-2.1-5.9L7 13l5.9-2.1z"/><path class="smart-sparkle smart-sparkle-small" fill="#9185cc" d="M6 1l1.3 3.7L11 6 7.3 7.3 6 11 4.7 7.3 1 6l3.7-1.3z"/></svg>';
-  const shareIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M6 11H4v10h16V11h-2"/></svg>';
-  async function shareApp(event) {
-    const control = event.currentTarget;
-    const url = 'https://tesla.bosh.kg/';
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'Bosh Charge', text: 'Bosh Charge — карта зарядных станций Кыргызстана. Найди свободный разъём или включи Радар, чтобы узнать, когда он освободится.', url });
-        return;
-      } catch (error) {
-        if (error.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      window.prompt('Скопируйте ссылку на Bosh Charge', url);
-      return;
-    }
-    control.querySelector('span').textContent = 'Скопировано';
-    clearTimeout(control.resetLabel);
-    control.resetLabel = setTimeout(() => {
-      control.querySelector('span').textContent = 'Рассказать другу';
-    }, 2200);
-  }
-
   const endpoint = '/api/account.php?action=smart_search&op=';
   const label = type => type.replace(/^GB\/T \((AC|DC)\)$/, 'GB/T $1');
   const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -61,6 +36,61 @@
     const status = byId('smartStatus');
     const start = byId('smartStart');
     const account = byId('smartAccount');
+    const shareKey = 'bosh-share-v1';
+    let share = read(shareKey) || {
+      label:'Рассказать другу', title:'Bosh Charge', url:'https://tesla.bosh.kg/',
+      message:'Bosh Charge — карта зарядных станций Кыргызстана. Найди свободный разъём или включи Радар, чтобы узнать, когда он освободится.',
+      style:'auto', icon:'share', spacing:'normal'
+    };
+    let lastRequest = 0;
+    let sending = false;
+    async function refreshShare() {
+      const id = ++lastRequest;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      try {
+        const response = await platform.fetchData('/api/share.php', {cache:'no-store',signal:controller.signal});
+        if (!response.ok) return;
+        const data = await response.json();
+        if (id !== lastRequest || !data?.label || !data.message || !data.url ||
+            JSON.stringify(data) === JSON.stringify(share)) return;
+        share = data;
+        save(shareKey, data);
+        for (const control of document.querySelectorAll('.smart-actions-row .app-share')) {
+          window.BoshShare.paint(control, share);
+        }
+      } catch { /* Keep the last successful configuration while offline. */ }
+      finally { clearTimeout(timer); }
+    }
+
+    async function shareApp(event) {
+      const control = event.currentTarget;
+      if (sending) return;
+      sending = true;
+      control.disabled = true;
+      try {
+        await refreshShare();
+        const text = window.BoshShare.message(share);
+        if (navigator.share) {
+          try {
+            await navigator.share({title:share.title, text});
+            return;
+          } catch (error) {
+            if (error.name === 'AbortError') return;
+          }
+        }
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          window.prompt('Скопируйте сообщение',text);
+          return;
+        }
+        control.querySelector('span').textContent = 'Скопировано';
+        clearTimeout(control.resetLabel);
+        control.resetLabel = setTimeout(() => window.BoshShare.paint(control, share),2200);
+      } finally { sending = false; control.disabled = false; }
+    }
+
     const displays = [...document.querySelectorAll('.smart-search-display')];
     const preferencesKey = 'bosh-smart-criteria';
     const seenKey = 'bosh-smart-result';
@@ -276,11 +306,11 @@
         } else {
           const open = button('',() => openForm(),'chip smart-launch');
           open.innerHTML = sparkles + 'Умный поиск';
-          const share = button('', shareApp, 'chip app-share');
-          share.innerHTML = shareIcon + '<span aria-live="polite">Рассказать другу</span>';
+          const invite = button('', shareApp, 'chip app-share');
+          window.BoshShare.paint(invite, share);
           const row = document.createElement('div');
           row.className = 'smart-actions-row';
-          row.append(open, share);
+          row.append(open, invite);
           display.replaceChildren(row);
         }
       }
@@ -418,6 +448,9 @@
     });
 
     render();
+    void refreshShare();
+    setInterval(() => { if (!document.hidden && !sending) void refreshShare(); },15000);
+    document.addEventListener('visibilitychange',() => { if (!document.hidden && !sending) void refreshShare(); });
     ready.then(async () => {
       try {
         settings = await api('state');
