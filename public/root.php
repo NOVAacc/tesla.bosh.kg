@@ -32,6 +32,7 @@ $page = match ($_GET['page'] ?? null) {
   'finances' => 'finances',
   'push' => 'push',
   'smart' => 'smart',
+  'share' => 'share',
   'updates' => 'updates',
   default => 'dashboard',
 };
@@ -78,6 +79,25 @@ if ($allowed && $subscriptionTab && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'P
   }
 }
 if ($allowed && $page === 'news') require __DIR__.'/root-news.php';
+if ($allowed && $page === 'share') {
+  require_once __DIR__.'/api/share-storage.php';
+  $shareError = '';
+  $shareData = [];
+  try {
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+      ev_csrf($_POST);
+      share_save($_POST);
+      header('Location: /root?page=share&saved=1', true, 303);
+      exit;
+    }
+    $shareData = share_read();
+  } catch (InvalidArgumentException $error) {
+    $shareError = $error->getMessage();
+    $shareData = array_intersect_key(array_filter($_POST,'is_string'),share_defaults()) + share_defaults();
+  } catch (Throwable $error) {
+    $shareError = 'Не удалось прочитать или сохранить настройки. Проверьте доступ к хранилищу.';
+  }
+}
 if ($allowed && $page === 'smart') {
   require_once __DIR__.'/api/root-smart-search.php';
   $smartSettings = $smartMetrics = $smartActive = [];
@@ -444,7 +464,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <script defer src="/root-promos.js?v=3"></script>
   <?php endif ?>
   <link rel="stylesheet" href="/root.css?v=<?= hash_file('sha256', __DIR__.'/root.css') ?>">
-  <?php if ($allowed && in_array($page,['faq','smart','news'],true)): ?>
+  <?php if ($allowed && in_array($page,['faq','smart','news','share'],true)): ?>
   <link rel="stylesheet" href="/root-faq.css?v=<?= hash_file('sha256', __DIR__.'/root-faq.css') ?>">
   <?php endif; ?>
   <?php if ($allowed && in_array($page,['shop','orders','push','finances'],true)): ?>
@@ -465,6 +485,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=users"<?= $page === 'users' ? ' aria-current="page"' : '' ?>>Пользователи</a>
       <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
       <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
+      <a href="/root?page=share"<?= $page === 'share' ? ' aria-current="page"' : '' ?>>Рассказать другу</a>
       <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>>Умный поиск</a>
       <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>>Финансы</a>
@@ -478,6 +499,8 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </nav>
     <?php if ($page === 'push'): ?>
     <?php require __DIR__.'/root-push-view.php'; ?>
+    <?php elseif ($page === 'share'): ?>
+    <?php require __DIR__.'/root-share.php'; ?>
     <?php elseif ($page === 'smart'): ?>
     <?php require __DIR__.'/root-smart-view.php'; ?>
     <?php elseif ($page === 'finances'): ?>
