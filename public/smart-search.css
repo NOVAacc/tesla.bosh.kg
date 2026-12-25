@@ -222,3 +222,42 @@ html[data-theme=dark] .smart-search-display .smart-launch {
   .smart-searching svg, .smart-highlight .marker, .smart-search-display .smart-launch, .smart-launch .smart-sparkle { animation: none; }
   .smart-search-display .smart-launch { transition: none; }
 }
+
+.charging-actions .smart-search-display:has(.smart-actions-row) {
+  width: min(100%, 352px);
+  justify-self: center;
+}
+.smart-actions-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  container-type: inline-size;
+}
+:root .smart-search-display .smart-actions-row > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 44px;
+  gap: 6px;
+  padding: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  color: var(--ink, #181818);
+  box-shadow: none;
+  animation: none;
+}
+.smart-actions-row svg { flex: none; width: 20px; height: 20px; }
+.smart-actions-row button:active { transform: scale(.97); }
+@container (max-width: 318px) {
+  :root .smart-search-display .smart-actions-row > button { font-size: 12px; gap: 4px; }
+  .smart-actions-row svg { width: 16px; height: 16px; }
+}
