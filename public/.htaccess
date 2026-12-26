@@ -22,6 +22,10 @@ RewriteRule ^api/spark-snapshot\.json$ - [F,L,NC]
 AddType application/manifest+json .webmanifest
 
 <IfModule mod_headers.c>
+  <FilesMatch "^(?:root.*\.php|account\.html|offline\.html|station-feedback\.html|confirm\.html|.*-payment\.php|.*-probe\.php)$">
+    Header always set X-Robots-Tag "noindex"
+  </FilesMatch>
+  Header always set X-Robots-Tag "noindex" "expr=%{REQUEST_URI} =~ m#^/(api|drive|drive-confirm|root|company)(/|$)#"
   <FilesMatch "\.(html|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
