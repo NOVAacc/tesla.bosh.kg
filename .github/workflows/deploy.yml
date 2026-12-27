@@ -189,6 +189,7 @@ jobs:
             set net:max-retries 2
             open --env-password -u $FTPS_USER ftp://$FTPS_HOST
             cd /
+            set xfer:use-temp-file yes
             mirror --reverse --verbose $release_dir .
             bye
           "
@@ -197,6 +198,8 @@ jobs:
           set -euo pipefail
           published="$(mktemp)"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/?deploy=$GITHUB_SHA" -o "$published"
+          cmp public/index.html "$published"
+          curl --fail --silent --show-error --compressed --retry 3 --max-time 20 https://tesla.bosh.kg/ -o "$published"
           cmp public/index.html "$published"
           curl --fail --silent --show-error --retry 3 --max-time 20 "https://tesla.bosh.kg/drive/?deploy=$GITHUB_SHA" -o "$published"
           cmp public/drive/index.html "$published"
