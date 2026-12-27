@@ -55,3 +55,20 @@ function cachedStationAddress(string $id): ?string
     }
     return $addresses[$key][$id] ?? (str_starts_with($id, 'spark:site:') ? substr($id, 11) : null);
 }
+
+const MAP_NETWORKS = ['spark'=>'SPARK KG','weway'=>'WeWay','evion'=>'EVION','tazatok'=>'TazaTok','charge24'=>'Charge24','redpay'=>'RedPay'];
+
+function hiddenMapNetworks(): array
+{
+    return array_values(array_filter(array_keys(MAP_NETWORKS),
+        static fn(string $key): bool => is_file(cachePath('map-hidden-'.$key))));
+}
+
+function setMapVisibility(string $network, bool $visible): void
+{
+    if (!isset(MAP_NETWORKS[$network])) throw new InvalidArgumentException();
+    $path = cachePath('map-hidden-'.$network);
+    if ($visible ? (is_file($path) && !@unlink($path)) : @file_put_contents($path, 'true', LOCK_EX) === false) {
+        throw new RuntimeException('Cannot update map visibility');
+    }
+}
