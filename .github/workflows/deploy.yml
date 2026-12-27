@@ -205,9 +205,9 @@ jobs:
             cmp "public/$asset" "$published"
           done
           curl --fail --silent --show-error --retry 2 --max-time 90 https://tesla.bosh.kg/api/stations |
-            jq -e '(.stations | length) > 0 and (.meta.spark != null) and (.meta.charge24.source == "disabled") and ([.stations[] | select(.operator == "Charge24" or (.id | startswith("charge24:")))] | length) == 0' > /dev/null
+            jq -e '(.stations | length) > 0 and (.meta.spark != null) and (.meta.charge24.source == "snapshot") and ([.stations[] | select(.operator == "Charge24" and (.id | startswith("charge24:")))] | length) == .meta.charge24.count and (.meta.charge24.count > 0 or .meta.charge24.error != null)' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 90 'https://tesla.bosh.kg/api/stations?view=map' |
-            jq -e '(.sites | length) > 0 and (.stations | length) > 0 and ([.stations[] | select(.operator == "SPARK KG")] | length) == 0 and (.meta | keys) == ["charge24", "evion", "redpay", "spark", "tazatok", "weway"] and (.meta.charge24.source == "disabled") and ([.stations[] | select(.operator == "Charge24" or (.id | startswith("charge24:")))] | length) == 0' > /dev/null
+            jq -e '(.sites | length) > 0 and (.stations | length) > 0 and ([.stations[] | select(.operator == "SPARK KG")] | length) == 0 and (.meta | keys) == ["charge24", "evion", "redpay", "spark", "tazatok", "weway"] and (.meta.charge24.source == "snapshot") and ([.stations[] | select(.operator == "Charge24" and (.id | startswith("charge24:")))] | length) == .meta.charge24.count and (.meta.charge24.count > 0 or .meta.charge24.error != null)' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/account.php?action=vehicle_catalog' |
             jq -e 'any(.makes[]; .name == "Tesla" and any(.models[]; .name == "Model 3")) and any(.makes[]; .name == "BYD" and any(.models[]; .name == "Song Plus DM-i"))' > /dev/null
           curl --fail --silent --show-error --retry 2 --max-time 20 'https://tesla.bosh.kg/api/account.php?action=smart_search' |
