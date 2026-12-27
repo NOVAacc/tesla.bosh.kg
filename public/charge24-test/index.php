@@ -1,4 +1,5 @@
 <?php
+// Admin-only snapshot viewer (PR #170).
 declare(strict_types=1);
 require_once dirname(__DIR__).'/api/root-access.php';
 header('Cache-Control: private, no-store');
