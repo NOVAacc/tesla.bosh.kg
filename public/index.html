@@ -1994,7 +1994,7 @@ async function refresh(){
   meta=data.meta||{};
   $('redpay').hidden=!meta.redpay||meta.redpay.source==='disabled';
   stations=[...(data.sites||[]).filter(x=>x.operator!=='Charge24'&&!String(x.id).startsWith('charge24:')),...(data.stations||[]).filter(x=>
-   x.operator==='Charge24'||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];
+   (meta.charge24?.source==='snapshot'&&x.operator==='Charge24')||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];
   refreshTypes();
   if(activeWaitsDialog.open)renderActiveWaits();
   const openId=selectedStation?.id,restorePanel=panelState;
