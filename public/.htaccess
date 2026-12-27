@@ -1,5 +1,7 @@
 DirectoryIndex index.html
 RewriteEngine On
+# Resolve the homepage explicitly, without relying on server directory defaults.
+RewriteRule ^$ index.html [END]
 RewriteRule ^app/?$ https://apps.apple.com/kg/app/bosh-charge/id6842093463?l=ru [R=302,L,NE]
 RewriteRule ^drive-confirm/?$ drive/confirm.html [L]
 RewriteRule ^drive/?$ drive/index.html [L]
@@ -29,4 +31,7 @@ AddType application/manifest+json .webmanifest
   <FilesMatch "\.(html|webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  <Files "index.html">
+    Header set Cache-Control "no-store, max-age=0"
+  </Files>
 </IfModule>
