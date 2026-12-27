@@ -40,6 +40,20 @@ $subscriptionTab = $page === 'finances' && ($_GET['tab'] ?? '') === 'subscriptio
 $subscriptionError = '';
 if ($allowed && $page === 'dashboard') {
   require_once __DIR__.'/api/redpay.php';
+  require_once __DIR__.'/api/station-cache.php';
+  $visibilityError = false;
+  if (isset($_POST['map_network'])) {
+    ev_csrf($_POST);
+    try {
+      if (!in_array($_POST['visible'] ?? null, ['0','1'], true)) throw new InvalidArgumentException();
+      setMapVisibility($_POST['map_network'], $_POST['visible'] === '1');
+      header('Location: /root#mapVisibility', true, 303);
+      exit;
+    } catch (Throwable $error) {
+      $visibilityError = true;
+    }
+  }
+  $hiddenNetworks = hiddenMapNetworks();
   $redpayError = '';
   if (isset($_POST['redpay_enabled'])) {
     ev_csrf($_POST);
@@ -777,6 +791,19 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     <section aria-labelledby="networks">
       <div class="section-heading"><h2 id="networks">Зарядные сети</h2><button id="refreshNetworks" type="button">Обновить</button></div>
       <p class="note">Рабочая зарядка имеет хотя бы один порт в рабочем статусе, включая занятые порты.</p>
+      <article class="card" id="mapVisibility">
+        <h3>Показ на карте и в фильтрах</h3>
+        <p class="note">Изменения действуют для всех пользователей. Сбор данных продолжается.</p>
+        <?php if ($visibilityError): ?><p role="alert">Не удалось изменить показ оператора.</p><?php endif; ?>
+        <?php foreach (MAP_NETWORKS as $key => $label): $shown = !in_array($key, $hiddenNetworks, true); ?>
+          <form method="post" action="/root#mapVisibility" class="map-network">
+            <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>">
+            <input type="hidden" name="map_network" value="<?= $key ?>">
+            <strong><?= $label ?></strong>
+            <button type="submit" role="switch" aria-label="Показ на карте · <?= $label ?>" aria-checked="<?= $shown ? 'true' : 'false' ?>" name="visible" value="<?= $shown ? '0' : '1' ?>"><?= $shown ? 'Вкл.' : 'Выкл.' ?></button>
+          </form>
+        <?php endforeach; ?>
+      </article>
       <article class="card">
         <h3>Настройки RedPay</h3>
         <p>Оператор <?= $redpayEnabled ? 'включён' : 'отключён' ?>.
