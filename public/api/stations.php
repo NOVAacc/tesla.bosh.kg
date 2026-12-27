@@ -1124,6 +1124,10 @@ if (isset($_GET['sparkCard'])) {
     exit;
 }
 
+if (($_GET['view'] ?? '') === 'visibility') {
+    echo json_encode(hiddenMapNetworks());
+    exit;
+}
 $mapView = ($_GET['view'] ?? null) === 'map';
 $cacheOnlyMap = $mapView && stationSharedCacheDirectory() !== null;
 $catalogStarted = hrtime(true);
@@ -1146,13 +1150,24 @@ $spark['count'] = count($spark['stations']);
 $charge['count'] = count($charge['stations']);
 $weway['count'] = count($weway['stations']);
 $evion['count'] = count($evion['stations']);
+$hiddenNetworks = $mapView ? hiddenMapNetworks() : [];
+foreach ($hiddenNetworks as $network) {
+    switch ($network) {
+        case 'spark': $spark['stations'] = []; break;
+        case 'weway': $weway['stations'] = []; break;
+        case 'evion': $evion['stations'] = []; break;
+        case 'tazatok': $tazatok['stations'] = []; break;
+        case 'charge24': $charge['stations'] = []; break;
+        case 'redpay': $redpayStations = []; break;
+    }
+}
 $stations = array_merge(
     $mapView ? [] : $spark['stations'],
     $charge['stations'], $weway['stations'], $evion['stations'], $tazatok['stations'],
     $mapView ? [] : $redpayStations
 );
 $sites = array_merge(groupSites($spark['stations']), groupSites($redpayStations));
-if ($mapView && !$stations && !$sites) http_response_code(503);
+if ($mapView && !$hiddenNetworks && !$stations && !$sites) http_response_code(503);
 unset($spark['stations'], $spark['checkedAt'], $charge['stations'], $charge['checkedAt'], $weway['stations'], $weway['checkedAt'], $evion['stations'], $evion['checkedAt'], $tazatok['stations'], $tazatok['checkedAt']);
 // Old cache entries may still contain upstream diagnostics.
 foreach ([&$spark, &$charge, &$weway, &$evion, &$tazatok] as &$provider) {
@@ -1167,6 +1182,7 @@ if (!empty($spark['connectorTypesError'])) {
     $spark['connectorTypesError'] = 'Данные временно недоступны';
 }
 $catalog = json_encode([
+    'hiddenNetworks' => $hiddenNetworks,
     'stations' => $stations, 'sites' => $sites, 'meta' => ['spark' => $spark, 'charge24' => $charge, 'weway' => $weway, 'evion' => $evion, 'tazatok' => $tazatok, 'redpay' => $redpay],
 ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
 if ($cacheOnlyMap) {

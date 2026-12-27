@@ -149,6 +149,7 @@
 #weway{--network-color:var(--network-weway)}
 #evion{--network-color:var(--network-evion)}
 #tazatok{--network-color:var(--network-tazatok)}
+.filter-networks[hidden],.filter-networks [hidden]{display:none!important}
 #charge24{--network-color:#6443c2}
 #redpay{--network-color:var(--network-redpay)}
 .filter-networks #redpay[hidden]{display:none}
@@ -167,8 +168,8 @@
  #filterSheet .filter-heading{display:block;margin:0 0 10px;font-size:15px;font-weight:700}
  #filterSheet .filter-networks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:4px;background:transparent;border:0}
  #filterSheet .filter-networks .chip{grid-column:span 2;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:6px 4px;border:1px solid #e4e4e2;background:#fff;color:#595959;border-radius:12px;font-size:13px;font-weight:600}
- #filterSheet .filter-networks:has(#redpay[hidden]) .chip:nth-last-child(2),
- #filterSheet .filter-networks:has(#redpay[hidden]) .chip:nth-last-child(3){grid-column:span 3}
+ #filterSheet .filter-networks .chip.wide-network{grid-column:span 3}
+ #filterSheet .filter-networks .chip.full-network{grid-column:span 6}
  #filterSheet .filter-networks .chip::before{content:"";flex:0 0 8px;height:8px;border:1px solid var(--network-color);border-radius:50%}
  #filterSheet .filter-networks .chip[aria-pressed=true]{border-color:var(--network-color);background:color-mix(in srgb,var(--network-color) 12%,white);color:#181818}
  #filterSheet .filter-networks .chip[aria-pressed=true]::before{background:var(--network-color)}
@@ -1959,7 +1960,7 @@ function finishAndroidPins(){
  pinBounds=null;
  syncAndroidPins();
 }
-function draw(){closeStationPanel();if(!androidMap)layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);if(androidMap){updateAndroidPin(s,availability);continue}const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}if(androidMap)finishAndroidPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free} · всего SPARK: ${meta.spark?.count||0}, WeWay: ${meta.weway?.count||0}, EVION: ${meta.evion?.count||0}, TazaTok: ${meta.tazatok?.count||0}, Charge24: ${meta.charge24?.count||0}, RedPay: ${meta.redpay?.count||0}`}
+function draw(){closeStationPanel();if(!androidMap)layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);if(androidMap){updateAndroidPin(s,availability);continue}const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}if(androidMap)finishAndroidPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
@@ -1970,6 +1971,21 @@ function providerStatus(name,provider){
 }
 let refreshing=false;
 let stationsLoaded=false;
+const mapNetworkKeys=['spark','weway','evion','tazatok','charge24','redpay'];
+let hiddenNetworks=[],checkingVisibility=false;
+async function checkVisibility(){
+ if(document.hidden||refreshing||checkingVisibility||!stationsLoaded)return;
+ checkingVisibility=true;
+ try{
+  const response=await window.TeslaMapPlatform.fetchData('/api/stations?view=visibility',{cache:'no-store',signal:window.AbortSignal?.timeout?.(8000)});
+  if(!response.ok)return;
+  const next=await response.json();
+  if(Array.isArray(next)&&next.join()!==hiddenNetworks.join())await refresh();
+ }catch{/* Normal map refresh also synchronizes visibility. */}
+ finally{checkingVisibility=false}
+}
+setInterval(checkVisibility,10000);
+document.addEventListener('visibilitychange',checkVisibility);
 async function refresh(){
  if(refreshing)return;
  refreshing=true;
@@ -1995,7 +2011,16 @@ async function refresh(){
   if(!response?.ok)throw Error(response?'HTTP '+response.status:'Нет соединения');
   const data=await response.json();
   meta=data.meta||{};
-  $('redpay').hidden=!meta.redpay||meta.redpay.source==='disabled';
+  hiddenNetworks=data.hiddenNetworks||[];
+  for(const key of mapNetworkKeys){
+   $(key).hidden=hiddenNetworks.includes(key)||(key==='redpay'&&(!meta.redpay||meta.redpay.source==='disabled'));
+  }
+  const visible=mapNetworkKeys.map(key=>$(key)).filter(button=>!button.hidden);
+  $('spark').closest('.filter-networks').hidden=!visible.length;
+  visible.forEach((button,index)=>{
+   button.classList.toggle('wide-network',[2,4,5].includes(visible.length)&&(visible.length!==5||index>=3));
+   button.classList.toggle('full-network',visible.length===1);
+  });
   stations=[...(data.sites||[]).filter(x=>x.operator!=='Charge24'&&!String(x.id).startsWith('charge24:')),...(data.stations||[]).filter(x=>
    (meta.charge24?.source==='snapshot'&&x.operator==='Charge24')||x.operator==='WeWay'||x.operator==='EVION'||x.operator==='TazaTok')];
   refreshTypes();
@@ -2017,7 +2042,7 @@ async function refresh(){
    providerStatus('TazaTok',meta.tazatok),
    providerStatus('Charge24',meta.charge24||{}),
    ...(meta.redpay?.source==='disabled'||!meta.redpay?[]:[providerStatus('RedPay',meta.redpay)]),
-  ].join(' · ')+' <span class="refresh-note">· EVION ~1 мин · остальные до 5 мин</span>';
+  ].filter((_,index)=>!hiddenNetworks.includes(mapNetworkKeys[index])).join(' · ');
   status.classList.add('provider-status');
   stationsLoaded=true;
   $('summary').hidden=false;
