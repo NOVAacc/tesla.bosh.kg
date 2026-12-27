@@ -1825,7 +1825,10 @@ function renderStationList(){
    card.append(title,address,line,connectors);
    const providerKey={'SPARK KG':'spark','WeWay':'weway','EVION':'evion','TazaTok':'tazatok','Charge24':'charge24','RedPay':'redpay'}[site.operator];
    const provider=meta[providerKey];
-   const fresh=provider?.source==='live'&&!provider.error&&provider.updatedAt&&Date.now()-Date.parse(provider.updatedAt)<360000;
+   const age=Date.now()-Date.parse(provider?.updatedAt);
+   const fresh=provider&&!provider.error&&(providerKey==='charge24'
+     ? provider.source==='snapshot'&&age>=-60000&&age<=900000
+     : provider.source==='live'&&age<360000);
    if(!fresh){status.className='nearby-card-status unknown';status.textContent='Нет актуальных данных'}
    const charging=fresh?ports.filter(p=>!p.connector.pending).map(p=>({type:type(p.connector)||'Разъём',percentage:chargingPercentage(p.connector,connectorStatus(p))})).filter(p=>p.percentage!==null):[];
    if(charging.length){const charge=document.createElement('span');charge.className='nearby-card-charge';charge.textContent='⚡ Заряд: '+charging.map(p=>p.type+' '+Math.round(p.percentage)+'%').join(' · ');card.append(charge)}
@@ -1960,7 +1963,7 @@ function draw(){closeStationPanel();if(!androidMap)layer.clearLayers();visibleMa
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
-  const label=source==='live'?name:name+': '+esc(source==='cache'?'сохранённые данные':source);
+  const label=source==='live'||source==='snapshot'?name:name+': '+esc(source==='cache'?'сохранённые данные':source);
   const error=provider?.error?' — '+esc(provider.error):'';
   const ccs2Warning=provider?.connectorTypesError?' · тип CCS2 не проверен: '+esc(provider.connectorTypesError):'';
   return `<span class="dot" style="background:${color}"></span>${label}${error}${ccs2Warning}`;
