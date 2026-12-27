@@ -122,7 +122,67 @@ function sparkStations(array $rows, array $ccs2 = []): array
     return $stations;
 }
 
-// Charge24 is retired. Retain an empty compatibility entry for older callers.
+// Public map reads only the local v2 snapshot. No upstream requests.
+function charge24MapSnapshot(string $raw, int $now): array
+{
+    $empty = ['stations'=>[], 'source'=>'snapshot', 'updatedAt'=>null, 'error'=>'snapshot_unavailable'];
+    $d = json_decode($raw, true);
+    $rows = $d['stations'] ?? null;
+    $stamp = is_string($d['received_at'] ?? null) ? strtotime($d['received_at']) : false;
+    if (!$stamp || ($d['schema_version'] ?? null) !== 2 || !is_array($rows)
+        || !$rows || count($rows) !== ($d['stations_in_response'] ?? null)) return $empty;
+    $fresh = $now - $stamp <= 900 && $now - $stamp >= -60;
+    $stations = [];
+    $str = static fn($v) => is_scalar($v) ? trim((string)$v) : '';
+    foreach ($rows as $s) {
+        if (!is_array($s)) continue;
+        $key = $str($s['id'] ?? $s['number'] ?? null);
+        if ($key === '') continue;
+        $id = 'charge24:'.rawurlencode($key);
+        $data = $s['data'] ?? [];
+        $group = $s['locationGroup'] ?? [];
+        $coords = $group['data'] ?? [];
+        foreach ([[$s['lat']??null,$s['lng']??null],[$data['latitude']??null,$data['longitude']??null],
+            [$coords['latitude']??null,$coords['longitude']??null]] as [$lat,$lng]) {
+            if (is_numeric($lat) && is_numeric($lng) && $lat >= 39 && $lat <= 44 && $lng >= 69 && $lng <= 81) break;
+            $lat = null;
+        }
+        if ($lat === null) continue;
+        $open = ($s['status']??null) === 'active' && ($s['isOpen']??true) !== false;
+        $ports = [];
+        foreach (is_array($s['connectors']??null) ? $s['connectors'] : [] as $i=>$p) {
+            if (!is_array($p)) continue;
+            $num = $str($p['connectorId']??null);
+            $pid = $id.':port:'.($num === '' ? 'missing:'.$i : rawurlencode($num));
+            $status = $fresh && $open && !isset($ports[$pid]) ? match ($p['status']??null) {
+                'Charging'=>'CHARGING', 'Available'=>'AVAILABLE', 'Preparing'=>'PREPARING',
+                'Faulted'=>'FAULTED', 'Unavailable'=>'UNAVAILABLE', default=>'UNKNOWN',
+            } : 'UNKNOWN';
+            $pct = $p['data']['percentage']??null;
+            $type = strtoupper($str($p['data']['name']??null));
+            $ports[$pid] = [
+                'tariff'=>$str($data['tariffPrice']??null), 'id'=>$pid, 'connectorId'=>$num, 'status'=>$status, 'available'=>$status==='AVAILABLE',
+                'type'=>match ($type) {'GBT','GB/T'=>'GB/T','CCS 2'=>'CCS2',default=>$type ?: null},
+                'percentage'=>$status==='CHARGING' && (is_float($pct)||is_int($pct)) && $pct>=0 && $pct<=100 ? $pct : null,
+            ];
+        }
+        $number = $str($s['number']??null);
+        $power = $data['tariffPower']??null;
+        $stations[$id] = stationWithConnectors([
+            'id'=>$id, 'sourceId'=>$key, 'seqNo'=>$number, 'operator'=>'Charge24',
+            'name'=>$str($s['name']??null) ?: ($str($data['name']??null) ?: 'Charge24 №'.($number ?: $key)),
+            'address'=>$str($data['address']??null) ?: $str($group['address']??null),
+            'lat'=>(float)$lat, 'lng'=>(float)$lng, 'active'=>$open, 'blocked'=>false,
+            'powerKw'=>is_numeric($power) && $power>0 ? (float)$power : null,
+            'supportedConnectorTypes'=>array_values(array_unique(array_filter(array_column($ports,'type')))),
+            'occupiedConnectors'=>count(array_filter($ports, static fn($p)=>$p['status']==='CHARGING')),
+        ], array_values($ports));
+    }
+    return ['stations'=>array_values($stations), 'source'=>'snapshot', 'updatedAt'=>gmdate('c',$stamp),
+        'error'=>$fresh && $stations ? null : 'snapshot_unavailable'];
+}
+
+// Legacy upstream provider stays disabled.
 function chargeStations(?callable $request = null): array
 {
     return [];
@@ -1069,7 +1129,7 @@ $cacheOnlyMap = $mapView && stationSharedCacheDirectory() !== null;
 $catalogStarted = hrtime(true);
 $providerLoader = $cacheOnlyMap ? 'readMapStationProvider' : 'loadStationProvider';
 $spark = $providerLoader('spark');
-$charge = ['stations' => [], 'source' => 'disabled', 'updatedAt' => null, 'error' => null];
+$charge = charge24MapSnapshot((string)@file_get_contents('/home/g143326/charge24/soc.json'), time());
 $weway = $providerLoader('weway');
 $evion = $providerLoader('evion');
 $tazatok = $providerLoader('tazatok');
