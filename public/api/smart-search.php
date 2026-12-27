@@ -17,7 +17,9 @@ function smart_catalog(): array
     $labels = ['spark'=>'SPARK', 'weway'=>'Weway', 'evion'=>'Evion', 'tazatok'=>'TazaTok', 'redpay'=>'RedPay'];
     $operators = [];
     $types = ['GB/T (DC)', 'GB/T (AC)', 'CCS2', 'NACS', 'Type 2', 'CHAdeMO', 'GB/T', 'Type 1'];
+    $hidden = hiddenMapNetworks();
     foreach (EV_ALERT_CACHE_KEYS as $network=>$key) {
+        if (in_array($network, $hidden, true)) continue;
         if ($network === 'redpay' && (!redpay_enabled() || redpay_token() === '')) continue;
         $snapshot = readCache(cachePath($key));
         $operators[$network] = $labels[$network] ?? $snapshot['stations'][0]['operator'] ?? $network;
