@@ -288,3 +288,9 @@ main.admin form :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=s
 .admin #newsEditor .faq-form-row > label { flex: 1 1 190px; max-width: 100%; }
 .admin #newsEditor .faq-form-row { flex-direction: row; }
 .admin .promos label:not(.pr-check) > :is(input,select,textarea) { margin-top: 6px; }
+
+#mapVisibility{margin-bottom:16px;scroll-margin-top:20px}
+#mapVisibility .map-network{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid #8883}
+#mapVisibility button{display:flex;align-items:center;gap:10px;background:transparent;color:inherit;min-height:44px}
+#mapVisibility button::after{content:"";width:46px;height:26px;border-radius:20px;background:radial-gradient(circle at 13px,#fff 10px,transparent 11px) #717782}
+#mapVisibility button[aria-checked=true]::after{background:radial-gradient(circle at 33px,#fff 10px,transparent 11px) #16844b}
