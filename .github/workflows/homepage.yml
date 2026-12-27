@@ -1,0 +1,18 @@
+name: Homepage response
+on:
+  pull_request:
+    paths: ['.github/workflows/homepage.yml']
+permissions: {}
+jobs:
+  homepage:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for path in / /index.html '/?view=map'; do
+            echo "$path"
+            curl -sS --compressed -D headers -o page --max-time 15 -w '%{http_code} %{size_download}\n' "https://tesla.bosh.kg$path" || continue
+            grep -Ei '^(server:|cache-control:|age:|content-|x-cache|cf-cache)' headers || true
+            wc -c page
+            sha256sum page
+            grep -o '<title>[^<]*' page | head -c 150
+          done
