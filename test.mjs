@@ -7,12 +7,12 @@ import {loadEvion,loadEvionActive,normalizeEvion,attachEvionPercentages} from '.
 const data=JSON.parse(fs.readFileSync('data/spark-snapshot.json','utf8'));
 test('SPARK: все 388 устройства',()=>assert.equal(normalizeAll(data).length,388));
 test('SPARK: площадки',()=>assert.ok(groupSites(normalizeAll(data)).length>100));
-test('Charge24 stays offline even with legacy data',async()=>{
+test('Charge24 keeps legacy upstream disabled and displays only snapshot rows',async()=>{
  let calls=0;
  assert.deepEqual(await loadCharge24({fetcher:()=>{calls++;}}),[]);
  assert.equal(calls,0);
  assert.deepEqual(normalizeCharge24([{id:'1',lat:42.8,lng:74.6}]),[]);
- assert.doesNotMatch(fs.readFileSync('public/index.html','utf8'),/meta\.charge24/i);
+ assert.ok(fs.readFileSync('public/index.html','utf8').includes("meta.charge24?.source==='snapshot'&&x.operator==='Charge24'"));
 });
 
 test('SPARK: распознаём CCS2 на уровне станции через подтверждённый GraphQL-фильтр',async()=>{
