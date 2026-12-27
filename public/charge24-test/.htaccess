@@ -1,1 +1,2 @@
+# Serve the admin-only snapshot viewer.
 DirectoryIndex index.php
