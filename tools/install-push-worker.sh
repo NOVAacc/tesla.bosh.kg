@@ -40,6 +40,11 @@ printf '* * * * * %s %s/current/dispatch-finik-webhooks.php >> %s/finik-webhooks
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
 printf '20 3 * * * %s %s/current/sync-ios-downloads.php --scheduled >> %s/ios-analytics.log 2>&1 %s\n' \
   "$php" "$worker_dir" "$worker_dir" "$marker" >>"$new_cron"
+# Local snapshot only. History deduplicates samples by five-minute slot.
+for job in collect-station-availability dispatch-connector-alerts; do
+  printf '* * * * * %s %s/current/%s.php charge24 >> %s/charge24-status.log 2>&1 %s\n' \
+    "$php" "$worker_dir" "$job" "$worker_dir" "$marker" >>"$new_cron"
+done
 offset=0
 for network in spark weway evion tazatok redpay; do
   printf '%s-59/5 * * * * %s %s/current/collect-station-availability.php %s >> %s/availability.log 2>&1 %s\n' \
@@ -62,11 +67,13 @@ installed_cron="$(crontab -l)"
 if command -v pkill >/dev/null; then
   pkill -TERM -u "$(id -u)" -f '(^|[[:space:]/])charge24-worker[.]py([[:space:]]|$)' || { rc=$?; [[ "$rc" == 1 ]] || exit "$rc"; }
 fi
-if grep -Eq '^[[:space:]]*[^#[:space:]].*(charge24-worker[.]py|(--refresh-provider|dispatch-connector-alerts[.]php)[[:space:]]+charge24)([[:space:]]|$)' <<<"$installed_cron"; then
+if grep -Eq '^[[:space:]]*[^#[:space:]].*(charge24-worker[.]py|--refresh-provider[[:space:]]+charge24)([[:space:]]|$)' <<<"$installed_cron"; then
   echo 'Retired Charge24 job still scheduled.' >&2
   exit 1
 fi
-echo 'Charge24 worker cron removed.'
+for job in collect-station-availability dispatch-connector-alerts; do
+  grep -Fq "/current/$job.php charge24 " <<<"$installed_cron" || exit 1
+done
 for network in spark weway evion tazatok redpay; do
   grep -Fq "/current/collect-station-availability.php $network " <<<"$installed_cron" || exit 1
 done
