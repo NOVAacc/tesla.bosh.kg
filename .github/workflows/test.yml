@@ -22,6 +22,8 @@ jobs:
           php -l public/api/ios-analytics.php
           php -l public/root-ios-analytics.php
           php -l tools/collect-station-availability.php
+          php -l public/root.php
+          php tests/traffic-monitor-test.php
           php tests/station-availability-test.php
           php tests/charge24-auth-test.php
           php tests/redpay-test.php
