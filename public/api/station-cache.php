@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli' && is_file(__DIR__.'/traffic-monitor.php')) require_once __DIR__.'/traffic-monitor.php';
 
 function stationSharedCacheDirectory(): ?string
 {
