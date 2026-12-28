@@ -24,6 +24,7 @@ $page = match ($_GET['page'] ?? null) {
   'promos' => 'promos',
   'donation' => 'donation',
   'users' => 'users',
+  'security' => 'security',
   'analytics' => 'analytics',
   'tesla' => 'tesla',
   'wraps' => 'wraps',
@@ -504,6 +505,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>>Финансы</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
+      <a href="/root?page=security"<?= $page === 'security' ? ' aria-current="page"' : '' ?>>Безопасность</a>
       <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>>Компании</a>
       <a href="/root?page=comments"<?= $page === 'comments' ? ' aria-current="page"' : '' ?>>Комментарии</a>
       <a href="/root?page=news"<?= $page === 'news' ? ' aria-current="page"' : '' ?>>Новости</a>
@@ -610,6 +612,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       </table></div>
       <?php endif; ?>
     </section>
+    <?php elseif ($page === 'security'): require __DIR__.'/root-security.php'; ?>
     <?php elseif ($page === 'analytics'): ?>
     <?php $iosTab = ($_GET['tab'] ?? '') === 'ios'; ?>
     <nav class="root-user-pages" aria-label="Разделы аналитики">
