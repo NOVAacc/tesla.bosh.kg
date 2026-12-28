@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+if (PHP_SAPI !== 'cli' && is_file(__DIR__.'/traffic-monitor.php')) require_once __DIR__.'/traffic-monitor.php';
 // Secret settings are read from PHP process environment, or a private file OUTSIDE webroot.
 // For this Fornex account, the default private file is /home/g143326/.tesla-ev.env (outside public_html).
 // EV_PRIVATE_ENV can override its path. Never put credentials inside the deployed website.
