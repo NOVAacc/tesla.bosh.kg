@@ -101,7 +101,7 @@ if (in_array('--check', $argv, true)) {
 }
 
 $network = $argv[1] ?? '';
-if (!isset(EV_ALERT_CACHE_KEYS[$network])) exit(1);
+if (!isset(EV_RADAR_NETWORKS[$network])) exit(1);
 $lock = $db->prepare('SELECT GET_LOCK(?,0)');
 $key = 'tesla_bosh_connector_alerts_'.$network;
 $lock->execute([$key]);
@@ -114,8 +114,9 @@ try {
     if (!$alerts) return;
     $platforms = array_keys(ev_push_platforms_available());
 
-    $snapshot = loadStationProvider($network, 55);
-    $observed = ev_alert_observed_at($snapshot);
+    $snapshot = $network === 'charge24' ? ev_charge24_snapshot() : loadStationProvider($network, 55);
+    $observed = ev_alert_observed_at($snapshot, $network);
+    if ($observed > time()) return;
     if ($observed < time() - ($network === 'redpay' ? REDPAY_MAX_AGE : 60)) return;
     $stationGroups = [];
     $names = [];

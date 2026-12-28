@@ -5,7 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 require_once __DIR__.'/account-bootstrap.php';
 
 $id = $_GET['stationId'] ?? '';
-if (!is_string($id) || strlen($id) > 512 || !preg_match('/\A(?:spark|weway|evion|tazatok|redpay):[^\x00-\x1f]+\z/', $id)) {
+if (!is_string($id) || strlen($id) > 512 || !preg_match('/\A(?:spark|weway|evion|tazatok|charge24|redpay):[^\x00-\x1f]+\z/', $id)) {
     http_response_code(400);
     echo json_encode(['error'=>'invalid_station']); exit;
 }

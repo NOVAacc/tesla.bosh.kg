@@ -52,3 +52,11 @@ if (($fresh['stations'][0]['availableConnectors']??null)!==1 ||
     charge24MapSnapshot(json_encode(['stations_in_response'=>2]+$sample),1700000000)['stations']!==[])
     throw new RuntimeException('Charge24 snapshot checks failed');
 echo "Charge24 local snapshot checks passed\n";
+
+require_once __DIR__.'/../tools/collect-station-availability.php';
+$ports = ev_alert_ports($fresh['stations'], 'charge24:7');
+if (empty($ports['GB/T']['busy']) || empty($ports['CCS2']['free'])
+    || !ev_availability_sample($fresh, 1700000030, 'charge24')
+    || ev_availability_sample($fresh, 1700000121, 'charge24')
+    || ev_alert_observed_at($old, 'charge24') !== 0)
+    throw new RuntimeException('Charge24 radar or history failed');

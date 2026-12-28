@@ -23,6 +23,15 @@ const EV_ALERT_CACHE_KEYS = [
     'evion' => 'evion', 'tazatok' => 'tazatok', 'redpay' => 'redpay',
 ];
 
+const EV_RADAR_NETWORKS = EV_ALERT_CACHE_KEYS + ['charge24'=>'snapshot'];
+
+function ev_charge24_snapshot(): array
+{
+    if (!defined('EV_STATIONS_LIBRARY')) define('EV_STATIONS_LIBRARY', true);
+    require_once __DIR__.'/stations.php';
+    return charge24MapSnapshot((string)@file_get_contents('/home/g143326/charge24/soc.json'), time());
+}
+
 function ev_alert_connector_type(string $raw): ?string
 {
     $key = preg_replace('/[\s_\-\/]/', '', strtoupper(trim($raw)));
@@ -73,9 +82,9 @@ function redpay_release_observed(array $stations, string $type, int $since, int 
     return false;
 }
 
-function ev_alert_observed_at(?array $snapshot): int
+function ev_alert_observed_at(?array $snapshot, string $network = ''): int
 {
-    if (($snapshot['source'] ?? null) !== 'live' || !empty($snapshot['error'])) return 0;
+    if (($snapshot['source'] ?? null) !== ($network === 'charge24' ? 'snapshot' : 'live') || !empty($snapshot['error'])) return 0;
     return strtotime($snapshot['updatedAt'] ?? '') ?: 0;
 }
 
@@ -152,19 +161,20 @@ function ev_connector_alert_account(string $method, array $input): never
     $id = $input['stationId'] ?? null;
     $summary = $method === 'GET' && $id === null;
     if (!$summary && (!is_string($id) || strlen($id) > 1024 ||
-        !preg_match('/\A(spark|weway|evion|tazatok|redpay):[^\p{Cc}]+\z/u', $id, $parts))) {
+        !preg_match('/\A(spark|weway|evion|tazatok|charge24|redpay):[^\p{Cc}]+\z/u', $id, $parts))) {
         ev_response(400, ['error'=>'Некорректная станция.']);
     }
-    $snapshot = $summary ? null : readCache(cachePath(EV_ALERT_CACHE_KEYS[$parts[1]]));
+    $snapshot = $summary ? null : ($parts[1] === 'charge24'
+        ? ev_charge24_snapshot() : readCache(cachePath(EV_ALERT_CACHE_KEYS[$parts[1]])));
     if (!$summary && $parts[1] === 'redpay') {
         require_once __DIR__.'/redpay.php';
         if (!redpay_enabled() || redpay_token() === ''
             || ev_alert_observed_at($snapshot) < time() - REDPAY_MAX_AGE) $snapshot = null;
     }
-    $ports = ev_alert_observed_at($snapshot) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
+    $ports = !$summary && ev_alert_observed_at($snapshot, $parts[1]) >= time() - 300 ? ev_alert_ports($snapshot['stations'], $id) : [];
     if ($method === 'GET') {
         $query = $db->prepare('SELECT id, station_id, connector_type, expires_at FROM connector_alerts
-            WHERE user_id=? AND expires_at>? AND network<>\'charge24\' ORDER BY created_at DESC, id DESC');
+            WHERE user_id=? AND expires_at>? ORDER BY created_at DESC, id DESC');
         $now = time();
         $query->execute([$user['id'], $now]);
         $active = array_map(static fn(array $alert): array => [
