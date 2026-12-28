@@ -7,8 +7,8 @@ require_once $api.'/connector-alerts.php';
 
 function ev_availability_sample(array $snapshot, int $now, string $network = 'spark'): array
 {
-    if (!isset(EV_ALERT_CACHE_KEYS[$network])) return [];
-    $observed = ev_alert_observed_at($snapshot);
+    if (!isset(EV_RADAR_NETWORKS[$network])) return [];
+    $observed = ev_alert_observed_at($snapshot, $network);
     if ($observed <= 0 || $observed > $now || $now - $observed > 120) return [];
     $hour = intdiv($observed, 3600) * 3600;
     $bit = 1 << intdiv($observed - $hour, 300);
@@ -73,7 +73,7 @@ define('EV_STATIONS_LIBRARY', true);
 require_once $api.'/stations.php';
 
 $network = $argv[1] ?? 'spark';
-if ($network !== '--check' && !isset(EV_ALERT_CACHE_KEYS[$network])) exit(2);
+if ($network !== '--check' && !isset(EV_RADAR_NETWORKS[$network])) exit(2);
 try {
     $db = ev_db();
     if ($network === '--check') {
@@ -86,7 +86,7 @@ try {
         $prune = $db->prepare('DELETE FROM station_availability_hourly WHERE hour_utc < ?');
         $prune->execute([intdiv($now, 3600) * 3600 - 90 * 86400]);
     }
-    $snapshot = loadStationProvider($network, 90);
+    $snapshot = $network === 'charge24' ? ev_charge24_snapshot() : loadStationProvider($network, 90);
     $rows = ev_availability_sample($snapshot, time(), $network);
     if (!$rows) {
         echo gmdate(DATE_ATOM)." Availability [$network]: no reliable observations\n";
