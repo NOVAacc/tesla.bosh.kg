@@ -124,6 +124,7 @@ def observe(response):
         except ValueError:
             return
         check_body(body, response.headers)
+        return body
 
 
 def check_body(body, headers):
@@ -140,7 +141,32 @@ def check_body(body, headers):
             raise Limited(headers, 'graphql', err)
 
 
-def execute():
+def interval(root):
+    try:
+        value = int((root / 'collector-interval.txt').read_text().strip())
+        if value in (1, 3, 5, 10, 15, 30, 60):
+            return value * 60
+    except (OSError, ValueError):
+        pass
+    return 300
+
+
+def execute(events=None):
+    if events is None:
+        events = []
+    # Store only start time and outcome. 0 = failed/unconfirmed, 1 = OK.
+    def begin(request):
+        url = getattr(request, 'full_url', None) or getattr(request, 'url', request)
+        if str(url).split('?')[0].rstrip('/') == 'https://charge24.app/graphql':
+            events.append([int(time.time()), 0])
+            return events[-1]
+
+    def finish(event, body):
+        if event and isinstance(body, dict) and body.get('data') is not None and not body.get('errors'):
+            event[1] = 1
+        return body
+
+    current = None
     try:
         import requests
     except ImportError:
@@ -162,7 +188,9 @@ def execute():
         count += 1
 
     def opened(*args, **kwargs):
+        nonlocal current
         pace()
+        current = begin(args[1] if len(args) > 1 else kwargs.get('fullurl'))
         try:
             return opener(*args, **kwargs)
         except HTTPError as exc:
@@ -176,15 +204,18 @@ def execute():
         body = load(fp, *args, **kwargs)
         if getattr(fp, 'status', None) == 200:
             check_body(body, fp.headers)
+            finish(current, body)
         return body
 
     def checked(*args, **kwargs):
+        nonlocal current
         pace()
+        current = begin(args[1] if len(args) > 1 else kwargs.get('request'))
         response = original(*args, **kwargs)
         try:
             if response.status_code == 429 or (
                     not kwargs.get('stream') and 'json' in response.headers.get('Content-Type','').lower()):
-                observe(response)
+                finish(current, observe(response))
         except Limited:
             response.close()
             raise
@@ -198,6 +229,8 @@ def execute():
         try:
             runpy.run_path(str(ROOT / 'collector.py'), run_name='__main__')
         except Limited as exc:
+            if current:
+                current[1] = 429
             exc.request_number = count
             raise
 
@@ -211,21 +244,34 @@ def run(root, collect):
         except BlockingIOError:
             return 0
         state = json.loads(path.read_text()) if path.exists() else {}
-        if state.get('until', 0) > time.time():
+        started = int(time.time())
+        if (state.get('until', 0) > time.time() or
+                started < state.get('started_at', 0) + interval(root)):
             return 0
         before = snapshot.stat().st_mtime_ns if snapshot.exists() else None
         error = None
         retry = None
         source = number = None
         details = {}
+        events = []
+        stations = None
+        tick = time.monotonic()
         try:
             try:
-                collect()
+                if collect is execute:
+                    collect(events)
+                else:
+                    collect()
             except SystemExit as exc:
                 if exc.code not in (None, 0):
                     raise
-            if snapshot.stat().st_mtime_ns == before or not json.loads(snapshot.read_text()).get('received_at'):
+            report = json.loads(snapshot.read_text()) if snapshot.exists() else {}
+            if not report.get('received_at') or snapshot.stat().st_mtime_ns == before:
                 error = 'snapshot'
+            elif isinstance(report.get('stations'), list):
+                stations = len(report['stations'])
+            elif type(report.get('stations_in_response')) is int:
+                stations = report['stations_in_response']
         except Limited as exc:
             error, retry = '429', exc.args[0]
             source = exc.args[1] if len(exc.args) > 1 else 'unknown'
@@ -240,6 +286,14 @@ def run(root, collect):
             else:
                 error = 'timeout' if 'timeout' in type(exc).__name__.lower() else 'failed'
         now = math.ceil(time.time())
+        if error == '429' and events and not events[-1][1] and source is None:
+            events[-1][1] = 429
+        state.setdefault('tracking_since', started)
+        history = [e for e in state.get('events', []) if e[0] > now - 86400]
+        state.update(started_at=started, events=history + events,
+                     last_run=dict(requests=len(events), successful=sum(e[1] == 1 for e in events),
+                                   limited=sum(e[1] == 429 for e in events),
+                                   seconds=round(time.monotonic() - tick, 2), stations=stations))
         n = state.get('failures', 0)
         state.update(attempt=now, error=error, until=0, failures=0)
         if error == '429':
