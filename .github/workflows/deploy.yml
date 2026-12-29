@@ -159,51 +159,6 @@ jobs:
             -C "$input_dir" push-credentials.json |
             ssh -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 "g143326@$SSH_HOST" \
               'umask 077; target="$(mktemp -d /home/g143326/.tesla-release.XXXXXXXX)"; trap '\''rm -rf -- "$target"'\'' EXIT; tar -xz -C "$target" && /opt/cpanel/ea-php83/root/usr/bin/php "$target/tools/install-push-credentials.php" "$target/push-credentials.json" && /opt/cpanel/ea-php83/root/usr/bin/php "$target/tools/migrate.php" && install -m 600 "$target/tools/sync-ios-downloads.php" "$target/public/api/sync-ios-downloads.php" && install -m 600 "$target/tools/collect-station-availability.php" "$target/public/api/collect-station-availability.php" && bash "$target/tools/install-push-worker.sh" "$target/public/api"'
-      - name: Restore previous collector schedule
-        run: |
-          set -euo pipefail
-          ssh -p "$SSH_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=12 "g143326@$SSH_HOST" 'python3 -' <<'PYTHON'
-          import hashlib, re, subprocess
-          from pathlib import Path
-          
-          root = Path('/home/g143326/charge24')
-          assert (root / 'collector.py').is_file(), 'Original collector missing'
-          guard = root / 'charge24_guard.py'
-          if guard.exists():
-              data = guard.read_bytes()
-              digest = hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\0' + data).hexdigest()
-              if digest != '38b5ecffd9440d0f78e2141404c1ea4b0cef5520':
-                  raise SystemExit('Guard differs from published version')
-          
-          def read_cron():
-              return subprocess.check_output(['crontab', '-l'])
-          
-          def active(line):
-              return line.strip() and not line.lstrip().startswith(b'#')
-          
-          old = read_cron()
-          lines = old.splitlines(keepends=True)
-          pattern = re.compile(rb'(?<![\w.-])charge24_guard\.py(?=[\s\x22\x27;&]|$)')
-          matches = [i for i, line in enumerate(lines) if active(line) and pattern.search(line)]
-          direct = [line for line in lines if active(line) and b'charge24' in line and b'collector.py' in line]
-          if len(matches) == 1 and not direct:
-              i = matches[0]
-              lines[i] = pattern.sub(b'collector.py', lines[i], count=1)
-              updated = b''.join(lines)
-              if read_cron() != old:
-                  raise SystemExit('Schedule changed during rollback')
-              subprocess.run(['crontab', '-'], input=updated, check=True)
-              if read_cron().splitlines() != updated.splitlines():
-                  raise SystemExit('Schedule verification failed')
-          elif matches or len(direct) != 1:
-              raise SystemExit('Ambiguous schedule. Left unchanged')
-          print('Direct collector cron verified')
-          for name in ['charge24_guard.py', 'collector-status.json', 'collector-status.tmp', 'collector-interval.txt', '.charge24-guard.lock']:
-              file = root / name
-              if file.is_file():
-                  file.unlink()
-          print('Guard files removed')
-          PYTHON
       - name: Install FTPS client
         run: sudo apt-get -o Acquire::Retries=3 update && sudo apt-get -o Acquire::Retries=3 install -y lftp
       - name: Upload site to Fornex
@@ -236,7 +191,6 @@ jobs:
             cd /
             set xfer:use-temp-file yes
             mirror --reverse --verbose $release_dir .
-            rm -f root-charge24.php
             bye
           "
       - name: Check the published site
