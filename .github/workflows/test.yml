@@ -24,6 +24,7 @@ jobs:
           php -l public/root-ios-analytics.php
           php -l tools/collect-station-availability.php
           php -l public/root.php
+          php -l public/root-charge24.php
           php tests/traffic-monitor-test.php
           php tests/station-availability-test.php
           php tests/charge24-auth-test.php
