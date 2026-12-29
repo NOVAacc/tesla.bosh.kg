@@ -24,6 +24,14 @@ $input = ['success'=>true, 'total'=>1, 'locations'=>[
         'stations'=>[$row, array_replace($row, ['id'=>'st:2'])], 'connectors_summary'=>['available'=>100]],
 ]];
 $normalized = normalizeRedpay($input);
+$withTestSite = $input;
+$withTestSite['total']++;
+$withTestSite['locations'][] = array_replace($input['locations'][0], [
+    'id'=>'test-site', 'name'=>'Служебная - проверка оборудования',
+]);
+redpay_check(normalizeRedpay($withTestSite) === $normalized, 'Equipment test site affected the public catalog');
+$withTestSite['locations'][1]['name'] = 'Служебная - проверка оборудования 2';
+redpay_check(normalizeRedpay($withTestSite)['locationCount'] === 2, 'Excluded a different RedPay site');
 $stations = $normalized['stations'];
 $station = $stations[0];
 $siteId = 'redpay:site:loc%3A1';
