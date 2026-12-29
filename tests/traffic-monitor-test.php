@@ -35,4 +35,6 @@ try {
     foreach (glob($dir.'/*') as $file) unlink($file);
     rmdir($dir);
 }
+passthru(escapeshellarg(PHP_BINARY).' '.escapeshellarg(__DIR__.'/admin-security-route.php'), $exitCode);
+trafficCheck($exitCode===0);
 echo "Traffic checks passed\n";
