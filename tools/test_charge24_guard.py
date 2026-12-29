@@ -92,3 +92,40 @@ for i in range(3):
                 self.assertEqual(state['last_limit']['request_number'],2)
                 self.assertEqual(state['until']-state['attempt'],900)
                 self.assertEqual(json.loads(old.read_text())['received_at'],'previous')
+
+    def test_diagnostics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            response = Mock(status_code=200, headers={
+                'Set-Cookie':'private', 'X-RateLimit-Remaining':'0',
+                'Date':'Tue, 29 Dec 2026 15:00:24 GMT'})
+            response.json.return_value = {'errors':[{
+                'message':'Too many requests. Retry after 60 seconds. Bearer private',
+                'extensions':{'code':429, 'retryAfter':60, 'debug':'private'}}]}
+            guard.run(root, lambda: guard.observe(response))
+            raw = (root/'collector-status.json').read_text()
+            self.assertNotIn('private',raw)
+            d = json.loads(raw)['last_limit']
+            self.assertIsNone(d['retry_after'])
+            self.assertEqual(d['http_status'],200)
+            self.assertEqual(d['rate_limits'],{'x-ratelimit-remaining':'0'})
+            self.assertEqual(d['graphql']['extensions'],{'code':429,'retryAfter':60})
+            self.assertIn('Too many requests.',d['graphql']['message'])
+            self.assertEqual(d['pause_seconds'],300)
+
+    def test_http_details(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        error = HTTPError('https://example.invalid',429,'limited',
+                          {'Content-Type':'application/json','Retry-After':'30'},
+                          BytesIO(b'{"errors":[{"message":"Too many requests"}]}'))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            guard.run(root, Mock(side_effect=guard.http_limit(error)))
+            d = json.loads((root/'collector-status.json').read_text())['last_limit']
+            self.assertEqual(d['http_status'],429)
+            self.assertEqual(d['graphql']['message'],'Too many requests')
+            self.assertEqual(d['retry_after'],'30')
+            self.assertEqual(d['retry_after_seconds'],30)
+            self.assertEqual(d['pause_seconds'],300)
+            error.close()
