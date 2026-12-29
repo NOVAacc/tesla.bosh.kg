@@ -11,6 +11,29 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "BoshOperatorLauncher")
 public class BoshOperatorLauncherPlugin extends Plugin {
+    @PluginMethod
+    public void notificationStatus(PluginCall call) {
+        JSObject result = new JSObject();
+        result.put("enabled", androidx.core.app.NotificationManagerCompat.from(getContext()).areNotificationsEnabled());
+        call.resolve(result);
+    }
+
+    @PluginMethod
+    public void notificationSettings(PluginCall call) {
+        String app = getContext().getPackageName();
+        try {
+            Intent intent = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, app);
+            if (android.os.Build.VERSION.SDK_INT < 26 || intent.resolveActivity(getContext().getPackageManager()) == null) {
+                intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + app));
+            }
+            getActivity().startActivity(intent);
+            call.resolve();
+        } catch (RuntimeException e) {
+            call.reject("Settings unavailable");
+        }
+    }
+
     private static boolean allowed(String name) {
         return "kg.spark.main".equals(name) || "tech.weway.app.kg".equals(name)
             || "kg.evion.app".equals(name) || "com.aits.tazatok".equals(name)

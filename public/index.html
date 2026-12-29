@@ -2094,6 +2094,7 @@ async function loadMapPreferences(){
   const changed=filterRevision!==revision||savingFilters||pendingFilters!==null;
   const wasSignedIn=preferencesCsrf!==null;
   preferencesCsrf=saved.signedIn?saved.csrf:null;
+  if(platform.native) window.BoshPush?.mapSession(preferencesCsrf);
   vehicleConnectorTypes=saved.automatic?new Set(saved.connectors.map(connector=>type({type:connector})).filter(Boolean)):null;
   if(platform.native&&!saved.signedIn&&!changed){
    try{applySavedFilters(JSON.parse(localStorage.getItem('tesla-map-filters')))}catch{}

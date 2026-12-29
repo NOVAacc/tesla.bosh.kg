@@ -48,20 +48,34 @@
       if (dialog?.open && accountApi) void loadInbox();
     }),
     plugin.addListener('registration', async ({ value }) => {
-      if (!accountApi) return;
+      registrationPending = false;
+      if (!accountApi || optedOut) return;
       try {
         if (platform === 'ios') await accountApi('push_device', { token: value.toLowerCase() });
         else await accountApi('fcm_push_device', { token: value, platform });
+        if (optedOut) return;
+        failed = false;
         nativeRegistered = true;
+        renderPush(true);
+        if (!bell) return;
         enable.hidden = true;
         pushStatus.textContent = 'Push-уведомления включены на этом устройстве.';
       } catch {
+        failed = true;
+        renderPush(false);
+        if (feedback) feedback.textContent = 'Не удалось подключить уведомления. Попробуйте ещё раз.';
+        if (!bell) return;
         pushStatus.textContent = 'Не удалось подключить push-уведомления. Попробуйте ещё раз.';
         enable.hidden = false;
       }
     }),
     plugin.addListener('registrationError', ({ error }) => {
       if (!accountApi) return;
+      registrationPending = false;
+      failed = true;
+      renderPush(false);
+      if (feedback) feedback.textContent = 'Не удалось подключить уведомления. Попробуйте ещё раз.';
+      if (!bell) return;
       const reason = typeof error === 'string' ? error.trim() : '';
       pushStatus.textContent = platform === 'ios' && /aps-environment/i.test(reason)
         ? 'В подписи приложения отсутствует разрешение aps-environment. Включите Push Notifications в Signing & Capabilities и пересоберите приложение.'
@@ -70,22 +84,121 @@
     })
   ]).then(() => true, () => false) : Promise.resolve(false);
 
+  const toggle = byId('devicePush');
+  const reminder = byId('pushReminder');
+  const feedback = byId('devicePushStatus') || pushStatus;
+  const key = 'bosh:push-disabled';
+  const settings = nativePush && window.Capacitor.Plugins[platform === 'ios' ? 'BoshIOSOperatorLauncher' : 'BoshOperatorLauncher'];
+  let optedOut = false;
+  let busy = false;
+  let revision = 0;
+  let registrationPending = false;
+  let failed = false;
+
+  async function permission() {
+    const { receive } = await plugin.checkPermissions();
+    if (platform === 'android' && receive === 'granted' && !(await settings.notificationStatus()).enabled) return 'denied';
+    return receive;
+  }
+
+  function renderPush(active) {
+    if (toggle) {
+      toggle.checked = active;
+      toggle.disabled = busy;
+    }
+    if (reminder) {
+      reminder.hidden = active && !failed;
+      reminder.disabled = busy;
+      reminder.textContent = failed ? 'Повторить подключение push' : 'Включить уведомления';
+    }
+  }
+
+  async function refresh() {
+    if (!plugin || busy) return;
+    const version = ++revision;
+    try {
+      const state = await permission();
+      if (version !== revision) return;
+      const active = !optedOut && state === 'granted';
+      if (!active) nativeRegistered = failed = false;
+      renderPush(active);
+      if (feedback) feedback.textContent = state === 'denied' ? 'Уведомления запрещены в настройках устройства.' : '';
+      if (active && accountApi && !nativeRegistered && !registrationPending && await listeners && version === revision) {
+        registrationPending = true;
+        try { await plugin.register(); }
+        catch (error) { registrationPending = false; throw error; }
+      }
+    } catch {
+      failed = true;
+      renderPush(false);
+      if (feedback) feedback.textContent = 'Не удалось подключить уведомления. Попробуйте ещё раз.';
+    }
+  }
+
+  async function changePush(on) {
+    if (busy || !plugin) return;
+    busy = true;
+    ++revision;
+    if (toggle) toggle.disabled = true;
+    if (reminder) reminder.disabled = true;
+    let problem = '';
+    try {
+      if (!on) {
+        localStorage.setItem(key, '1');
+        optedOut = true;
+        try { await plugin.unregister(); }
+        catch (error) {
+          optedOut = false;
+          localStorage.removeItem(key);
+          throw error;
+        }
+        nativeRegistered = registrationPending = false;
+        if (enable) enable.hidden = false;
+        if (pushStatus) pushStatus.textContent = '';
+      } else {
+        const state = await permission();
+        if (state.startsWith('prompt')) await plugin.requestPermissions();
+        else if (state === 'denied') await settings.notificationSettings();
+        localStorage.removeItem(key);
+        optedOut = false;
+      }
+    } catch { problem = 'Проверьте разрешение на уведомления в настройках Bosh Charge.'; }
+    finally {
+      busy = false;
+      await refresh();
+      if (problem && feedback) feedback.textContent = problem;
+      if (problem && reminder) reminder.textContent = 'Проверьте настройки уведомлений';
+    }
+  }
+
+  if (plugin && (toggle || reminder)) {
+    try { optedOut = localStorage.getItem(key) === '1'; } catch {}
+    toggle?.addEventListener('change', () => changePush(toggle.checked));
+    reminder?.addEventListener('click', () => changePush(true));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+    window.addEventListener('focus', refresh);
+    window.BoshPush = {
+      refresh, permission,
+      mapSession(csrf) {
+        if (!reminder) return;
+        accountApi = csrf ? async (action, data) => {
+          const response = await window.TeslaMapPlatform.fetchData('/api/account.php?action=' + action, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ csrf, ...data })
+          });
+          if (!response.ok) throw Error('Push registration failed');
+        } : undefined;
+        void refresh();
+      }
+    };
+    void refresh();
+  }
+
   if (!bell) return;
 
   async function register(requestPermission) {
-    if (!await listeners || !accountApi) return;
-    try {
-      let { receive } = await plugin.checkPermissions();
-      if (requestPermission && receive.startsWith('prompt')) {
-        ({ receive } = await plugin.requestPermissions());
-      }
-      if (receive === 'granted') await plugin.register();
-      if (requestPermission && receive === 'denied') {
-        pushStatus.textContent = 'Разрешите уведомления для Bosh Charge в настройках устройства.';
-      }
-    } catch {
-      pushStatus.textContent = 'Не удалось подключить push-уведомления. Попробуйте ещё раз.';
-    }
+    if (!accountApi) return;
+    return requestPermission ? changePush(true) : refresh();
   }
 
   async function registerWeb(requestPermission) {

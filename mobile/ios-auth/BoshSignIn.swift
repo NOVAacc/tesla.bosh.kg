@@ -124,8 +124,20 @@ final class BoshIOSOperatorLauncherPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "BoshIOSOperatorLauncherPlugin"
     let jsName = "BoshIOSOperatorLauncher"
     let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "notificationSettings", returnType: CAPPluginReturnPromise)
     ]
+
+    @objc func notificationSettings(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            var path = UIApplication.openSettingsURLString
+            if #available(iOS 16.0, *) { path = UIApplication.openNotificationSettingsURLString }
+            guard let url = URL(string: path) else { call.reject("Settings unavailable"); return }
+            UIApplication.shared.open(url, options: [:]) { opened in
+                if opened { call.resolve() } else { call.reject("Settings unavailable") }
+            }
+        }
+    }
 
     @objc func open(_ call: CAPPluginCall) {
         guard let scheme = call.getString("scheme"),

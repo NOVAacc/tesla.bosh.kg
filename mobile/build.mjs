@@ -56,9 +56,24 @@ export async function build(source = resolve(root, '../public'), output = resolv
   await Promise.all(pages.map(async file => {
     const page = await readFile(resolve(source, file), 'utf8');
     let document = nativePage(page);
+    if (file === 'account.html') {
+      document = document.replace('<h2 id="settingsTitle">Настройки</h2>',
+        `$&
+ <style>
+ #devicePush { appearance:none; width:44px; height:26px; padding:3px; border:0; border-radius:16px; background:#80858c; cursor:pointer }
+ #devicePush:checked { background:#198754 }
+ #devicePush::before { content:""; display:block; width:20px; height:20px; background:white; border-radius:50% }
+ #devicePush:checked::before { transform:translateX(18px) }
+ </style>
+ <label class="connector-setting"><input type="checkbox" role="switch" id="devicePush" disabled>Push-уведомления на этом устройстве</label>
+ <small id="devicePushStatus" role="status"></small>`);
+    }
     if (file === 'index.html') {
+      document = document.replace('</head>', '<style>#pushReminder[hidden]{display:none!important}</style></head>')
+        .replace('id="chargingActions">', `id="chargingActions">
+ <button type="button" class="chip" id="pushReminder" hidden style="background:#ffbb00;color:#161616;border:0;white-space:normal">Включить уведомления</button>`);
       document = document.replace('</body>', `<dialog class="drive-dialog" id="iosPermissions" aria-labelledby="iosPermissionsTitle">
-  <h2 id="iosPermissionsTitle">Настройте Bosh Charge</h2>
+  <h2 id="iosPermissionsTitle">Включить уведомления?</h2>
   <section data-permission="Geolocation">
     <h3>Геолокация</h3>
     <p>Показывает ближайшие зарядки и помогает «Умному поиску» найти свободную станцию.</p>
