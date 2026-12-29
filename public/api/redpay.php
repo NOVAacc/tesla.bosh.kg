@@ -72,6 +72,10 @@ function normalizeRedpay(array $data): array
     }
     $stations = $seenLocations = [];
     foreach ($locations as $location) {
+        // RedPay's equipment test site is not a public charging location.
+        if (preg_match('/^\s*Служебная\s*[-–—]\s*проверка\s+оборудования\s*$/iu', (string) ($location['name'] ?? ''))) {
+            continue;
+        }
         $siteId = 'redpay:site:'.redpay_id($location['id'] ?? null);
         $lat = $location['coordinates']['latitude'] ?? null;
         $lng = $location['coordinates']['longitude'] ?? null;
