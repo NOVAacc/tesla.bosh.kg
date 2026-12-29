@@ -839,6 +839,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </section>
     <?php endif; ?>
     <?php if ($page === 'dashboard'): ?>
+    <?php require __DIR__ . '/root-charge24.php'; ?>
     <section class="bc-overview" aria-labelledby="networks">
       <div class="section-heading">
         <div><h2 id="networks">Зарядные станции</h2><p id="networkStatus" role="status">Загрузка статистики…</p></div>
