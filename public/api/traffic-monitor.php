@@ -72,15 +72,38 @@ function bc_record(string $dir, int $now, string $route, array $server, int $sta
     }
 }
 
+function bc_valid_hour(array $data): bool
+{
+    foreach (['minutes','routes','platforms','results'] as $group) {
+        if (!is_array($data[$group] ?? null)) return false;
+        foreach ($data[$group] as $value) {
+            if (!is_int($value) || $value < 0) return false;
+        }
+    }
+    if (!$data['minutes'] || !is_array($data['sources'] ?? null)) return false;
+    foreach ($data['sources'] as $row) {
+        if (!is_array($row) || !is_int($row[0] ?? null) || !is_int($row[3] ?? null)) return false;
+    }
+    return true;
+}
+
 function bc_report(string $dir, int $now): array
 {
     $current = intdiv($now,3600);
-    $out = ['minute'=>0,'hour'=>0,'days'=>[],'routes'=>[],'platforms'=>[],'results'=>[],'sources'=>[],'peak'=>0];
+    $out = ['minute'=>0,'hour'=>0,'days'=>[],'routes'=>[],'platforms'=>[],'results'=>[],'sources'=>[],'peak'=>0,'skipped'=>0];
     for ($h=$current; $h>$current-BC_TRAFFIC_HOURS; --$h) {
         $path=$dir.'/'.($h%BC_TRAFFIC_HOURS);
         if (!is_file($path)) continue;
         $data=json_decode((string)@file_get_contents($path),true);
-        if (($data['hour']??null)!==$h || empty($data['minutes'])) continue;
+        if (!is_array($data) || !is_int($data['hour'] ?? null)) {
+            ++$out['skipped'];
+            continue;
+        }
+        if ($data['hour'] !== $h) continue;
+        if (!bc_valid_hour($data)) {
+            ++$out['skipped'];
+            continue;
+        }
         $day=gmdate('Y-m-d',($h+6)*3600);
         $count=array_sum($data['minutes']);
         $out['days'][$day]=($out['days'][$day]??0)+$count;

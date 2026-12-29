@@ -1,9 +1,14 @@
 <?php
 declare(strict_types=1);
 if (empty($allowed) || ($page ?? '') !== 'security') { http_response_code(404); exit; }
-require_once __DIR__.'/api/traffic-monitor.php';
 $now=time();
-$report=bc_report(BC_TRAFFIC_DIR,$now);
+try {
+    require_once __DIR__.'/api/traffic-monitor.php';
+    $report=bc_report(BC_TRAFFIC_DIR,$now);
+} catch (Throwable $error) {
+    error_log('Admin traffic report failed: '.get_class($error));
+    $report=null;
+}
 $today=gmdate('Y-m-d',$now+21600);
 $fmt=static fn($n)=>number_format((int)$n,0,',',' ');
 $esc=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
@@ -11,9 +16,16 @@ $esc=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 <section aria-labelledby="securityTitle">
   <div class="section-heading"><h2 id="securityTitle">Безопасность API</h2><a href="/root?page=security">Обновить</a></div>
   <p class="note">Наблюдение без блокировок · Бишкек · <?= gmdate('d.m.Y H:i',$now+21600) ?></p>
-  <?php if (!$report['days']): ?>
+  <?php if ($report === null): ?>
+    <p role="alert">Не удалось загрузить статистику API. Попробуйте обновить отчёт позже.</p>
+  </section>
+  <?php return; endif; ?>
+  <?php if (!empty($report['skipped'])): ?>
+    <p role="alert">Статистика неполная. Пропущено часовых файлов с ошибками · <?= $fmt($report['skipped']) ?></p>
+  <?php elseif (!$report['days']): ?>
     <p role="status">Записей пока нет. Если после открытия карты счётчики остаются пустыми, проверьте права записи в закрытую папку статистики.</p>
   <?php endif; ?>
+  <?php if (!$report['days']): ?></section><?php return; endif; ?>
   <div class="analytics-summary">
   <?php foreach (['За текущую минуту'=>$report['minute'],'С начала часа'=>$report['hour'],'Сегодня'=>$report['days'][$today]??0,'Пик за минуту сегодня'=>$report['peak']] as $label=>$n): ?>
     <div class="analytics-metric"><span><?= $label ?></span><strong><?= $fmt($n) ?></strong></div>
