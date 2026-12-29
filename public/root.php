@@ -34,6 +34,7 @@ $page = match ($_GET['page'] ?? null) {
   'push' => 'push',
   'smart' => 'smart',
   'share' => 'share',
+  'landing' => 'landing',
   'updates' => 'updates',
   default => 'dashboard',
 };
@@ -502,6 +503,7 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
       <a href="/root?page=share"<?= $page === 'share' ? ' aria-current="page"' : '' ?>>Рассказать другу</a>
       <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>>Умный поиск</a>
+      <a href="/root?page=landing"<?= $page === 'landing' ? ' aria-current="page"' : '' ?>>Лендинг</a>
       <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
       <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>>Финансы</a>
       <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
@@ -695,6 +697,25 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <button type="button" id="businessReviewNext" hidden>Показать ещё</button>
     </section>
     <script src="/root-businesses.js?v=<?= hash_file('sha256', __DIR__.'/root-businesses.js') ?>" type="module"></script>
+    <?php elseif ($page === 'landing'): ?>
+    <section class="card" id="landing-apk" data-token="<?= htmlspecialchars($csrf,ENT_QUOTES,'UTF-8') ?>">
+      <h2>Лендинг · Android APK</h2>
+      <p><a href="/api/landing-apk.php?download=1">Скачать текущий APK</a> · charge.bosh.kg</p>
+      <div id="apk-live"></div>
+      <fieldset class="donation-form" disabled>
+        <legend>Новая версия</legend>
+        <label>Перетащите APK сюда или выберите файл до 150 МБ
+          <input type="file" accept=".apk" id="apk-file">
+        </label>
+        <p>Подписанный релиз kg.bosh.tesla. Новая загрузка заменит черновик.</p>
+        <div id="apk-draft"></div>
+      </fieldset>
+      <p role="status" id="apk-status">Загрузка…</p>
+      <h3>История публикаций</h3>
+      <div id="apk-history"></div>
+      <p>Храним три сборки, включая текущую. Счётчик показывает запросы на скачивание. Откат меняет файл на сайте. Установленные приложения останутся без изменений.</p>
+    </section>
+    <script defer src="/root-landing.js"></script>
     <?php elseif ($page === 'updates'): ?>
     <section class="card"><h2>Обновления приложения<button type="button" data-help="update" aria-label="Справка. Обновления приложения" aria-haspopup="dialog"></button></h2>
     <p>Включайте уведомление после публикации версии в магазине. Оно появится при открытии приложения у пользователей более старой версии; рекомендованное обновление можно отложить на сутки. Обязательное действует только ниже минимальной версии. Не включайте его до доступности релиза во всех нужных регионах.</p>
