@@ -56,3 +56,39 @@ class GuardTest(unittest.TestCase):
             guard.run(root,success)
             self.assertEqual(status()['failures'],0)
             self.assertEqual(status()['success'],1900)
+
+    def test_urllib_limits(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        for source in ('http', 'graphql'):
+            with self.subTest(source=source), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root/'collector.py').write_text("""
+import json
+from urllib.request import build_opener
+for i in range(3):
+    with build_opener().open('https://example.invalid') as response:
+        json.load(response)
+""")
+                old = root/'soc.json'
+                old.write_text('{"received_at":"previous"}')
+                first = BytesIO(b'{}')
+                first.status, first.headers = 200, {}
+                headers = {'Retry-After':'900'}
+                second = BytesIO(b'{"errors":[{"extensions":{"code":"429"}}]}')
+                second.status, second.headers = 200, headers
+                if source == 'http':
+                    second = HTTPError('https://example.invalid',429,'limited',headers,second)
+                with patch.object(guard,'ROOT',root), patch.object(
+                        guard.OpenerDirector,'open',side_effect=[first,second]) as send, patch(
+                        'charge24_guard.time.sleep') as sleep, patch(
+                        'charge24_guard.time.monotonic',return_value=10):
+                    self.assertEqual(guard.run(root,guard.execute),1)
+                    self.assertEqual(guard.run(root,guard.execute),0)
+                    sleep.assert_called_once_with(2)
+                    self.assertEqual(send.call_count,2)
+                state = json.loads((root/'collector-status.json').read_text())
+                self.assertEqual(state['last_limit']['source'],source)
+                self.assertEqual(state['last_limit']['request_number'],2)
+                self.assertEqual(state['until']-state['attempt'],900)
+                self.assertEqual(json.loads(old.read_text())['received_at'],'previous')
