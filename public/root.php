@@ -492,29 +492,63 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
 <link rel="stylesheet" href="/context-help.css?v=1"><script defer src="/context-help.js?v=1"></script>
 </head>
 <body>
+<?php if ($allowed): ?>
+<div class="bc-layout">
+  <aside class="bc-sidebar">
+    <a class="bc-brand" href="/root"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#ffbb00"/><path d="M18 4 7 18h8l-1 10 11-15h-8z"/></svg>Bosh Charge</a>
+    <button type="button" id="bcToggle" aria-expanded="false" aria-controls="bcMenu">Меню</button>
+    <nav class="root-menu" id="bcMenu" aria-label="Разделы админки">
+      <div class="bc-group"><strong>Обзор</strong>
+      <a href="/root"<?= $page === 'dashboard' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></svg>Обзор системы</a>
+      <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 20V10m8 10V4m8 16v-6"/></svg>Аналитика</a>
+      <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM2 10h20M6 15h3"/></svg>Финансы</a>
+      <a href="/root?page=security"<?= $page === 'security' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6"/></svg>Безопасность</a>
+      </div>
+      <div class="bc-group"><strong>Аудитория</strong>
+      <a href="/root?page=users"<?= $page === 'users' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M16 21v-2a7 6 0 0 0-14 0v2 M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q6 3 0 6m0 4q5 1 5 7"/></svg>Пользователи</a>
+      <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17V11l3-7h12l3 7v6H3zm0-6h18M5 17v3m14-3v3M6 14h2m8 0h2"/></svg>Tesla</a>
+      <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10v11h16V10M2 10l3-7h14l3 7H2zm7 11v-7h6v7"/></svg>Компании</a>
+      <a href="/root?page=comments"<?= $page === 'comments' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM7 9h10m-10 4h5"/></svg>Сообщения о станциях</a>
+      <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/></svg>Уведомления</a>
+      </div>
+      <div class="bc-group"><strong>Контент</strong>
+      <a href="/root?page=news"<?= $page === 'news' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3h15v17H3zM7 8h7m-7 4h7m-7 4h4M18 8h4v12h-4"/></svg>Новости</a>
+      <a href="/root?page=faq"<?= $page === 'faq' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 2m0 3v.1"/></svg>FAQ</a>
+      <a href="/root?page=promos"<?= $page === 'promos' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h6l12-5v16L9 15H3zM9 9v6l2 6H7l-2-6"/></svg>Реклама на карте</a>
+      <a href="/root?page=donation"<?= $page === 'donation' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3 12C-2 4 8 0 12 7c4-7 14-3 9 5z"/></svg>Поддержка проекта</a>
+      </div>
+      <div class="bc-group"><strong>Приложение</strong>
+      <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6"/></svg>Умный поиск</a>
+      <a href="/root?page=share"<?= $page === 'share' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 12 16 6M8 12l8 6M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0M22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>Рассказать другу</a>
+      <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 15v5h16v-5M12 15V3m-5 5 5-5 5 5"/></svg>Обновления</a>
+      <a href="/root?page=landing"<?= $page === 'landing' ? ' aria-current="page"' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM2 9h20M8 9v11"/></svg>Лендинг</a>
+      </div>
+    </nav>
+  </aside>
+  <script type="module" src="/root-menu.js?v=1"></script>
+<?php endif; ?>
 <main class="admin">
   <nav><a href="/">Карта зарядок</a><a href="/account.html">Кабинет</a></nav>
-  <h1>Панель управления</h1>
+  <h1><?= $allowed ? ([
+    'dashboard' => 'Обзор системы',
+    'comments' => 'Сообщения о станциях',
+    'updates' => 'Обновления',
+    'analytics' => 'Аналитика',
+    'finances' => 'Финансы',
+    'security' => 'Безопасность',
+    'users' => 'Пользователи',
+    'tesla' => 'Tesla',
+    'businesses' => 'Компании',
+    'push' => 'Уведомления',
+    'news' => 'Новости',
+    'faq' => 'FAQ',
+    'promos' => 'Реклама на карте',
+    'donation' => 'Поддержка проекта',
+    'smart' => 'Умный поиск',
+    'share' => 'Рассказать другу',
+    'landing' => 'Лендинг',
+  ][$page] ?? 'Панель управления') : 'Панель управления' ?></h1>
   <?php if ($allowed): ?>
-    <nav class="root-menu" aria-label="Разделы админки">
-      <a href="/root"<?= $page === 'dashboard' ? ' aria-current="page"' : '' ?>>Дашборд</a>
-      <a href="/root?page=users"<?= $page === 'users' ? ' aria-current="page"' : '' ?>>Пользователи</a>
-      <a href="/root?page=tesla"<?= $page === 'tesla' ? ' aria-current="page"' : '' ?>>Tesla</a>
-      <a href="/root?page=push"<?= $page === 'push' ? ' aria-current="page"' : '' ?>>Уведомления</a>
-      <a href="/root?page=share"<?= $page === 'share' ? ' aria-current="page"' : '' ?>>Рассказать другу</a>
-      <a href="/root?page=smart"<?= $page === 'smart' ? ' aria-current="page"' : '' ?>>Умный поиск</a>
-      <a href="/root?page=landing"<?= $page === 'landing' ? ' aria-current="page"' : '' ?>>Лендинг</a>
-      <a href="/root?page=updates"<?= $page === 'updates' ? ' aria-current="page"' : '' ?>>Обновления приложения</a>
-      <a href="/root?page=finances&amp;tab=finik"<?= $page === 'finances' ? ' aria-current="page"' : '' ?>>Финансы</a>
-      <a href="/root?page=analytics"<?= $page === 'analytics' ? ' aria-current="page"' : '' ?>>Аналитика</a>
-      <a href="/root?page=security"<?= $page === 'security' ? ' aria-current="page"' : '' ?>>Безопасность</a>
-      <a href="/root?page=businesses"<?= $page === 'businesses' ? ' aria-current="page"' : '' ?>>Компании</a>
-      <a href="/root?page=comments"<?= $page === 'comments' ? ' aria-current="page"' : '' ?>>Комментарии</a>
-      <a href="/root?page=news"<?= $page === 'news' ? ' aria-current="page"' : '' ?>>Новости</a>
-      <a href="/root?page=faq"<?= $page === 'faq' ? ' aria-current="page"' : '' ?>>FAQ</a>
-      <a href="/root?page=promos"<?= $page === 'promos' ? ' aria-current="page"' : '' ?>>Реклама на карте</a>
-      <a href="/root?page=donation"<?= $page === 'donation' ? ' aria-current="page"' : '' ?>>Поддержка проекта</a>
-    </nav>
     <?php if ($page === 'push'): ?>
     <?php require __DIR__.'/root-push-view.php'; ?>
     <?php elseif ($page === 'share'): ?>
@@ -770,11 +804,11 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
       <?php endif; ?>
     </section>
     <?php elseif ($page === 'dashboard' || $page === 'users'): ?>
+    <?php if ($page === 'users'): ?>
     <section class="card users" aria-labelledby="users">
       <h2 id="users">Пользователи в базе</h2>
       <p class="total"><?= $userCount === null ? 'Недоступно' : number_format($userCount, 0, ',', ' ') ?></p>
     </section>
-    <?php if ($page === 'users'): ?>
     <section class="card root-user-list" aria-labelledby="rootUserListTitle">
       <div class="section-heading"><h2 id="rootUserListTitle">Зарегистрированные пользователи</h2><span class="muted">По 25 на странице</span></div>
       <?php if ($userListError): ?>
@@ -805,16 +839,25 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </section>
     <?php endif; ?>
     <?php if ($page === 'dashboard'): ?>
-    <section class="card users" aria-labelledby="teslaSummary">
-      <h2 id="teslaSummary">Подключённые Tesla</h2>
-      <p class="total"><?= $teslaVehicleCount === null ? 'Недоступно' : number_format($teslaVehicleCount, 0, ',', ' ') ?></p>
-      <p class="note">Аккаунтов с локальной привязкой: <?= $teslaAccounts === null ? 'Недоступно' : number_format($teslaAccounts, 0, ',', ' ') ?> · Без сведений об автомобилях: <?= $teslaAccounts === null ? '—' : $teslaUnknown ?></p>
-      <p class="note">По последним сохранённым данным, без запросов к Tesla API. Отозванные разрешения могут оставаться в локальной привязке.</p>
-      <?php if ($page === 'dashboard'): ?><a href="/root?page=tesla">Список подключений</a><?php endif; ?>
+    <section class="bc-overview" aria-labelledby="networks">
+      <div class="section-heading">
+        <div><h2 id="networks">Зарядные станции</h2><p id="networkStatus" role="status">Загрузка статистики…</p></div>
+        <button id="refreshNetworks" type="button">Обновить сети</button>
+      </div>
+      <div id="bcNotice" role="status" hidden></div>
+      <div class="bc-metrics">
+        <a href="#networkCards">Станции на карте<b id="bcTotal">—</b><small id="bcCoverage">По видимым сетям</small></a>
+        <a href="#networkCards">Работают<b id="bcWorking">—</b><small id="bcRate">Включая занятые</small></a>
+        <a href="/root?page=users">Пользователи ↗<b><?= $userCount === null ? '—' : number_format($userCount, 0, ',', ' ') ?></b><small><?= $userCount === null ? 'Данные недоступны' : 'Всего в базе' ?></small></a>
+        <a href="/root?page=tesla">Сохранённые Tesla ↗<b><?= $teslaVehicleCount === null ? '—' : number_format($teslaVehicleCount, 0, ',', ' ') ?></b><small><?= $teslaAccounts === null ? 'Данные недоступны' : 'Аккаунты · '.$teslaAccounts.' / без данных об авто · '.$teslaUnknown ?></small></a>
+      </div>
+      <div class="card bc-report">
+        <div class="section-heading"><h2>Операторы</h2><a href="#mapVisibility">Показ на карте ↓</a></div>
+        <div id="networkCards"></div>
+        <p class="note">Станция работает, если хотя бы один разъём исправен, даже когда он занят. Раскройте строку для просмотра тарифов и времени обновления.</p>
+      </div>
     </section>
-    <section aria-labelledby="networks">
-      <div class="section-heading"><h2 id="networks">Зарядные сети</h2><button id="refreshNetworks" type="button">Обновить</button></div>
-      <p class="note">Рабочая зарядка имеет хотя бы один порт в рабочем статусе, включая занятые порты.</p>
+    <section class="bc-settings" aria-label="Настройки операторов">
       <article class="card" id="mapVisibility">
         <h3>Показ на карте и в фильтрах</h3>
         <p class="note">Изменения действуют для всех пользователей. Сбор данных продолжается.</p>
@@ -842,8 +885,6 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
           <button type="submit" name="redpay_enabled" value="<?= $redpayEnabled ? '0' : '1' ?>"><?= $redpayEnabled ? 'Отключить RedPay' : 'Включить RedPay' ?></button>
         </form>
       </article>
-      <p id="networkStatus" role="status"></p>
-      <div class="networks" id="networkCards"></div>
     </section>
     <?php endif; ?>
     <?php else: ?>
@@ -866,5 +907,6 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </section>
   <?php endif; ?>
 </main>
+<?php if ($allowed): ?></div><?php endif; ?>
 </body>
 </html>
