@@ -43,24 +43,6 @@ $subscriptionError = '';
 if ($allowed && $page === 'dashboard') {
   require_once __DIR__.'/api/redpay.php';
   require_once __DIR__.'/api/station-cache.php';
-  $charge24Intervals = [1, 3, 5, 10, 15, 30, 60];
-  $charge24File = '/home/g143326/charge24/collector-interval.txt';
-  $charge24Error = false;
-  if (isset($_POST['charge24_interval'])) {
-    ev_csrf($_POST);
-    $minutes24 = filter_var($_POST['charge24_interval'], FILTER_VALIDATE_INT);
-    if (in_array($minutes24, $charge24Intervals, true)) {
-      $tmp24 = @tempnam(dirname($charge24File), '.interval-');
-      if ($tmp24 !== false && dirname($tmp24) === dirname($charge24File)
-          && @file_put_contents($tmp24, (string)$minutes24) === strlen((string)$minutes24)
-          && @rename($tmp24, $charge24File)) {
-        header('Location: /root?interval_saved=1#collector24', true, 303);
-        exit;
-      }
-      if ($tmp24 !== false) @unlink($tmp24);
-    }
-    $charge24Error = true;
-  }
   $visibilityError = false;
   if (isset($_POST['map_network'])) {
     ev_csrf($_POST);
@@ -857,7 +839,6 @@ if ($allowed && in_array($page, ['dashboard', 'tesla'], true)) {
     </section>
     <?php endif; ?>
     <?php if ($page === 'dashboard'): ?>
-    <?php require __DIR__ . '/root-charge24.php'; ?>
     <section class="bc-overview" aria-labelledby="networks">
       <div class="section-heading">
         <div><h2 id="networks">Зарядные станции</h2><p id="networkStatus" role="status">Загрузка статистики…</p></div>
