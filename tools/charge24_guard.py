@@ -17,25 +17,107 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parent
 
 
-def delay(value, now, failures):
+def retry_seconds(value, now):
     raw = str(value or '').strip()
     try:
         seconds = int(raw) if re.fullmatch('[0-9]{1,10}', raw) else math.ceil(
             parsedate_to_datetime(raw).timestamp() - now)
-        if 0 < seconds <= 9999999999:
+        if 0 <= seconds <= 9999999999:
             return seconds
     except (TypeError, ValueError, OverflowError, OSError):
         pass
+    return None
+
+
+def delay(value, now, failures):
+    seconds = retry_seconds(value, now)
+    if seconds:
+        return seconds
     return min(3600, 300 * 2 ** min(failures, 4))
 
 
+def safe_time(value):
+    if value is None:
+        return None
+    raw = str(value).strip()
+    if re.fullmatch(r'[0-9]{1,10}', raw):
+        return raw
+    if re.fullmatch(r'(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d\d [A-Za-z]{3} \d{4} \d\d:\d\d:\d\d GMT', raw):
+        return raw
+    return '[invalid]'
+
+
+def safe_message(value):
+    # Keep rate-limit language only. Never persist arbitrary server text.
+    if not isinstance(value, str) or not value:
+        return None
+    words = set(('too many requests request rate limit exceeded limited throttled '
+                 'please try again later retry after in seconds second minutes minute '
+                 'per hour wait s sec ms error graphql pullpoint 429 for this client '
+                 'you have reached the maximum number of allowed your ip address '
+                 'слишком много запросов превышен лимит повторите попытку через '
+                 'секунд минут позже').split())
+    def filter_word(match):
+        word = match.group()
+        if word.lower() in words or re.fullmatch('[0-9]{1,5}', word):
+            return word
+        return '[hidden]'
+
+    text = re.sub(r'[\w]+|[^\w\s.,:!()\-]', filter_word, value[:320])
+    return ' '.join(re.sub(r'(?:\[hidden\][.,:\- ]*)+', '[hidden] ', text).split())
+
+
 class Limited(BaseException):
-    pass
+    def __init__(self, headers, source, err=None):
+        h = {k.lower(): v for k, v in (headers or {}).items()}
+        super().__init__(h.get('retry-after'), source)
+        self.details = dict(http_status=200 if source == 'graphql' else 429,
+                            response_at=int(time.time()),
+                            server_date=safe_time(h.get('date')),
+                            retry_after=safe_time(h.get('retry-after')))
+        self.details['rate_limits'] = {
+            k: v for k, v in h.items()
+            if re.fullmatch(r'(x-)?ratelimit-(limit|remaining|reset)', k)
+            and re.fullmatch('[0-9]{1,13}', str(v))}
+        for key in ('ratelimit', 'ratelimit-policy'):
+            value = h.get(key, '')
+            if value and re.fullmatch(r'[0-9 =,;wrtq.]{1,120}', value):
+                self.details['rate_limits'][key] = value
+        if err:
+            ext = err.get('extensions')
+            fields = dict(err)
+            if isinstance(ext, dict):
+                fields.update(ext)
+            allowed = ('code', 'status', 'statusCode', 'retryAfter', 'retryAfterSeconds',
+                       'limit', 'remaining', 'reset')
+            self.details['graphql'] = dict(
+                message=safe_message(err.get('message')),
+                extensions={k: fields[k] for k in allowed if k in fields and
+                            isinstance(fields[k], (int, str)) and re.fullmatch(
+                                r'[0-9]{1,13}|RATE_LIMITED|RATE_LIMIT_EXCEEDED|TOO_MANY_REQUESTS|THROTTLED',
+                                str(fields[k]))})
+
+
+def http_limit(response):
+    headers = response.headers or {}
+    err = None
+    if 'json' in headers.get('Content-Type', '').lower():
+        try:
+            raw = getattr(response, 'raw', None)
+            data = raw.read(32768, decode_content=True) if raw is not None else response.read(32768)
+            body = json.loads(data)
+            errors = body.get('errors') if isinstance(body, dict) else None
+            if isinstance(errors, list):
+                err = next((e for e in errors if isinstance(e, dict)), None)
+        except Exception:
+            # A missing or truncated error body must never suppress the pause.
+            pass
+    return Limited(headers, 'http', err)
 
 
 def observe(response):
     if response.status_code == 429:
-        raise Limited(response.headers.get('Retry-After'), 'http')
+        raise http_limit(response)
     if response.status_code == 200:
         try:
             body = response.json()
@@ -53,9 +135,9 @@ def check_body(body, headers):
         codes = [err.get('code'), err.get('status')]
         if isinstance(ext, dict):
             codes.extend(ext.get(k) for k in ('code','status','statusCode'))
-        if any(str(v) == '429' for v in codes) or re.search(
+        if any(str(v) in ('429', 'RATE_LIMITED', 'RATE_LIMIT_EXCEEDED', 'TOO_MANY_REQUESTS') for v in codes) or re.search(
                 r'\b429\b|too many requests', str(err.get('message','')), re.I):
-            raise Limited(headers.get('Retry-After'), 'graphql')
+            raise Limited(headers, 'graphql', err)
 
 
 def execute():
@@ -86,8 +168,9 @@ def execute():
         except HTTPError as exc:
             if exc.code != 429:
                 raise
+            limit = http_limit(exc)
             exc.close()
-            raise Limited((exc.headers or {}).get('Retry-After'), 'http') from None
+            raise limit from None
 
     def loaded(fp, *args, **kwargs):
         body = load(fp, *args, **kwargs)
@@ -134,6 +217,7 @@ def run(root, collect):
         error = None
         retry = None
         source = number = None
+        details = {}
         try:
             try:
                 collect()
@@ -145,6 +229,7 @@ def run(root, collect):
         except Limited as exc:
             error, retry = '429', exc.args[0]
             source = exc.args[1] if len(exc.args) > 1 else 'unknown'
+            details = exc.details
             number = getattr(exc, 'request_number', None)
         except (Exception, SystemExit) as exc:
             response = getattr(exc, 'response', None)
@@ -161,7 +246,9 @@ def run(root, collect):
             seconds = max(delay(None, now, n), delay(retry, now, n))
             state.update(until=now + seconds, failures=n + 1,
                          last_limit=dict(at=now, source=source or 'collector',
-                                         request_number=number, pause_seconds=seconds))
+                                         request_number=number, pause_seconds=seconds,
+                                         backoff_seconds=delay(None, now, n),
+                                         retry_after_seconds=retry_seconds(retry, now), **details))
         elif not error:
             state['success'] = now
         temp = path.with_suffix('.tmp')
