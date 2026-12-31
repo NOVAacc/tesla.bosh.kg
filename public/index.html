@@ -282,6 +282,14 @@ a.map-layer-icon{text-decoration:none}
 .map-layers[open]>summary{background:#f0f3f8}
 .map-layer-options{padding:0 4px 4px}
 .map-layer-options .map-layer-icon[aria-pressed=true]{background:#23364d;color:#fff}
+#mapLayerOptions #mapLayerOccupancy span{font-size:9px;letter-spacing:-.22px;transform:scaleX(.88)}
+#occupancyLegend{position:absolute;z-index:450;pointer-events:none;bottom:calc(var(--dock-clearance,0px) + 54px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:16px;background:#fffffff2;color:#18202b;box-shadow:0 2px 10px #0002;font:600 11px system-ui;white-space:nowrap}
+#occupancyLegend i{width:66px;height:7px;border-radius:6px;background:linear-gradient(90deg,#00b964,#f9cc0f,#ff8318,#ee2f3a)}
+html[data-theme=dark] #occupancyLegend{background:#282d35ed;color:white}
+#occupancyLegend.empty{font-size:0;gap:0}
+#occupancyLegend.empty i{display:none}
+#occupancyLegend.empty:after{content:'Нет свежих данных в этой зоне';font-size:11px}
+.main:has(#mapPromo:not([hidden])) #occupancyLegend{bottom:calc(var(--dock-clearance,0px) + 162px)}
 #mapLayerOptions{display:grid;gap:4px}
 #mapLayerOptions .map-layer-icon{width:62px;height:53px;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #mapLayerOptions .map-layer-icon span{font-size:10px;font-weight:600;line-height:12px}
@@ -835,8 +843,89 @@ function setChargingLayer(visible){
  $('map').closest('.main').classList.toggle('chargers-hidden',!visible);
 }
 
+const occupancy=(()=>{
+ const canvas=document.createElement('canvas');
+ canvas.className='leaflet-zoom-hide';
+ canvas.style.cssText='position:absolute;pointer-events:none';
+ const legend=document.createElement('div');
+ legend.id='occupancyLegend';
+ legend.innerHTML='Свободно <i></i> Занято';
+ const providers={'SPARK KG':'spark',WeWay:'weway',EVION:'evion',TazaTok:'tazatok',Charge24:'charge24',RedPay:'redpay'};
+ const colors=[[0,185,100],[249,204,15],[255,131,24],[238,47,58]];
+ let frame=0,timer=0;
+ function render(){
+  frame=0;
+  const size=map.getSize(),step=4;
+  const w=Math.ceil(size.x/step),h=Math.ceil(size.y/step);
+  if(!w||!h)return;
+  const total=new Float32Array(w*h),busy=new Float32Array(w*h);
+  const radius=Math.min(112,Math.max(36,56*2**((map.getZoom()-12)/4)))/step;
+  const now=Date.now();
+  let any=false;
+  for(const site of stations){
+   const p=map.latLngToContainerPoint([site.lat,site.lng]);
+   const x=p.x/step,y=p.y/step;
+   if(x < -radius||y < -radius||x>w+radius||y>h+radius||!matches(site))continue;
+   let n=0,b=0;
+   for(const port of relevantPorts(site)){
+    const key=providers[port.device.operator||site.operator],data=meta[key];
+    const age=now-Date.parse(data?.updatedAt);
+    if(!data||data.error||!(age>=-60000&&age<=(key==='charge24'?900000:key==='redpay'?90000:360000)))continue;
+    if(data.source!==(key==='charge24'?'snapshot':'live'))continue;
+    const kind=availabilityKind(connectorStatus(port));
+    if(kind==='occupied')b++;
+    else if(kind!=='available')continue;
+    n++;
+   }
+   if(!n)continue;
+   // Add port counts with a smooth radial falloff before computing the ratio.
+   for(let j=Math.max(0,Math.floor(y-radius));j<h&&j<=y+radius;j++){
+    for(let i=Math.max(0,Math.floor(x-radius));i<w&&i<=x+radius;i++){
+     const t=1-((i+.5-x)**2+(j+.5-y)**2)/radius**2;
+     if(t<=0)continue;
+     const k=j*w+i;
+     total[k]+=n*t*t;
+     busy[k]+=b*t*t;
+    }
+   }
+  }
+  canvas.width=w;canvas.height=h;
+  canvas.style.width=w*step+'px';canvas.style.height=h*step+'px';
+  const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
+  for(let k=0;k<total.length;k++){
+   if(!total[k])continue;
+   const ratio=busy[k]/total[k]-1e-7; // Allow Float32 rounding at bucket boundaries.
+   const color=colors[ratio<=.25?0:ratio<=.5?1:ratio<=.75?2:3];
+   img.data.set(color,k*4);
+   img.data[k*4+3]=155*(1-Math.exp(-total[k]));
+   if(img.data[k*4+3])any=true;
+  }
+  ctx.putImageData(img,0,0);
+  L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));
+  legend.classList.toggle('empty',!any);
+ }
+ function redraw(){
+  if(canvas.isConnected&&!frame)frame=requestAnimationFrame(render);
+ }
+ function setVisible(on){
+  if(on){
+   map.getPane('overlayPane').prepend(canvas);
+   map.getContainer().append(legend);
+   map.on('moveend resize',redraw);
+   timer=setInterval(redraw,15000);
+   redraw();
+  }else{
+   map.off('moveend resize',redraw);
+   clearInterval(timer);cancelAnimationFrame(frame);frame=0;
+   canvas.remove();legend.remove();
+  }
+ }
+ return {redraw,setVisible};
+})();
+
 const mapLayers=[
  {id:'mapLayerChargers',name:'Зарядки',icon:'m13 2-9 12h7l-1 8 10-12h-7l1-8Z',visible:true,setVisible:setChargingLayer},
+ {id:'mapLayerOccupancy',name:'Загруженность',icon:'M3 18V9m6 9V4m6 14v-6m6 6V7',visible:false,setVisible:occupancy.setVisible},
  createBusinessLayer({id:'mapLayerServices',name:'Сервисы',icon:businessGeometry.icons['ev-service'],category:'services',track:'services_open'}),
  createBusinessLayer({id:'mapLayerShops',name:'Магазины',icon:'M4 8h16l1 13H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2',category:'shops',track:'shops_open'})
 ];
@@ -849,7 +938,7 @@ function setupMapLayers(){
   button.type='button';
   button.className='map-layer-icon';
   button.setAttribute('aria-label',name);
-  button.title=name;
+  button.title=id==='mapLayerOccupancy'?'Загруженность разъёмов':name;
   button.setAttribute('aria-pressed',String(visible));
   if(description)button.setAttribute('aria-describedby',description);
   button.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>`;
@@ -1960,7 +2049,7 @@ function finishAndroidPins(){
  pinBounds=null;
  syncAndroidPins();
 }
-function draw(){closeStationPanel();if(!androidMap)layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);if(androidMap){updateAndroidPin(s,availability);continue}const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}if(androidMap)finishAndroidPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
+function draw(){occupancy.redraw();closeStationPanel();if(!androidMap)layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);if(androidMap){updateAndroidPin(s,availability);continue}const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}if(androidMap)finishAndroidPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
