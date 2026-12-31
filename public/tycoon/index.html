@@ -1,0 +1,105 @@
+<!doctype html><html lang=ru><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Bosh Tycoon</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e5e8eb;color:#191c21;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif;--card:#fff;--soft:#f1f3f5;--mut:#636c76;--green:#098459;--land:#e3e7ea;--road:#fff;--roof:#ced5db;--park:#c5dfcd;--lot:#89929e}body.dark{--card:#212429;--soft:#30343a;--mut:#adb5c1;--green:#55d8a4;--land:#252c35;--road:#48515e;--roof:#363e49;--park:#234139;--lot:#414b58;color:white}
+button{border:0;cursor:pointer;border-radius:12px;background:var(--soft);color:inherit;font-size:14px;font-family:inherit;font-weight:600;padding:12px}button:active{transform:scale(.97)}button:disabled{opacity:.5;cursor:default}header,section,nav,aside{background:var(--card);position:absolute;box-shadow:0 3px 18px #1425361c;border-radius:20px;padding:16px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:7px}header{top:14px;left:14px;right:14px;padding:12px;max-width:490px}b{font-size:17px}small{display:block;color:var(--mut);font-size:12px;margin-top:4px}strong{letter-spacing:1px;font-size:13px}i{background:#ffbb00;color:#111;border-radius:9px;font:bold 23px Arial;padding:6px 10px}main{position:relative;height:100dvh;min-height:620px;overflow:hidden;background:var(--land)}#map{position:absolute;width:100%;height:100%;top:-8%;left:10%}section{bottom:18px;left:16px;width:368px}h2{margin:0;font-size:22px;letter-spacing:-.6px}nav{top:100px;left:16px;padding:4px;gap:2px}nav button{background:transparent;padding:10px 15px}.active{background:var(--soft)}aside{right:14px;top:100px;padding:4px;display:grid;gap:3px}aside button{font-size:17px;width:40px;padding:9px;background:transparent}.stat{margin:15px 0}.stat div{flex:1}.stat b{font-size:20px}.yellow{background:#ffbb00;color:#15191e}.wide{width:100%;margin-top:10px;padding:15px}.green{color:var(--green)}#goal{position:absolute;bottom:18px;right:18px;background:var(--card);padding:12px 18px;border-radius:16px;font-weight:600}progress{display:block;width:100%;height:6px;accent-color:#ffbb00;margin-top:6px}dialog{width:min(370px,94%);border:none;background:var(--card);color:inherit;border-radius:22px;padding:20px}dialog::backdrop{background:#12172066}p{line-height:1.5}svg text{font-family:Arial;font-weight:bold;text-anchor:middle}g[data-id]{cursor:pointer}#toast{position:absolute;top:24%;left:50%;transform:translateX(-50%);background:#161a20;color:white;padding:10px 16px;border-radius:24px;pointer-events:none;white-space:nowrap}
+@media(max-width:760px){#map{left:0;top:0;height:calc(100% - 226px)}section{bottom:0;left:0;width:100%;border-radius:24px 24px 0 0;padding:16px 18px 20px}header{max-width:none;top:8px;left:8px;right:8px;gap:4px;padding:10px}header button{padding:10px}header b{font-size:15px}strong{font-size:11px}nav,aside{top:82px}nav{left:10px}aside{right:8px}#goal{bottom:273px;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;padding:8px 14px}.stat{margin:12px 0}#toast{top:21%}}
+#map{touch-action:none;user-select:none}button{touch-action:manipulation}#toast{z-index:4}
+@media(max-width:760px){main{min-height:610px}aside button{height:40px}#goal{bottom:265px}section{padding-bottom:16px}#card button{min-height:42px}}
+@media(max-width:370px){header i{display:none}header button{padding:8px}#card b{font-size:15px}#card{padding:12px}#card button{font-size:13px}}
+@media(max-height:500px) and (min-width:620px){main{min-height:350px}#map{left:0;top:0;width:55%;height:100%}header{width:52%;top:4px;left:4px;padding:6px}header i,#goal{display:none}section{width:44%;left:auto;right:5px;bottom:6px;border-radius:16px;padding:10px}nav{top:68px;left:5px}aside{right:46%;top:68px}}
+</style>
+<main><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+<header><i>ϟ</i><div><strong>BOSH TYCOON</strong><small id="clock"></small></div><div><b id="cash"></b><small id="income" class="green"></small></div><button id="pause" aria-label="Пауза" onclick="paused=!paused;render()">Ⅱ</button><button id="speed" onclick="s.speed=s.speed%3+1;render()"></button></header>
+<nav><button class="active" onclick="dx=dy=0;zoom=1;render()">Карта</button><button onclick="list()">Списком</button></nav>
+<aside><button onclick="theme()" aria-label="Тема">◐</button><button onclick="zoom=Math.min(1.6,zoom+.2);draw()">+</button><button onclick="zoom=Math.max(.38,zoom-.2);draw()">−</button><button onclick="help()">?</button></aside>
+<div id="goal"></div><section id="card"></section><div hidden id="toast"></div>
+<dialog id="modal"><div class="row"><h2 id="title"></h2><button onclick="modal.close()">✕</button></div><div id="info"></div></dialog></main>
+<script>
+const $=id=>document.getElementById(id),fmt=n=>n.toLocaleString('ru-RU'),key='bosh.game.1',places=['Асанбай','Джал','Центр'],pos=[[0,0],[-290,-222],[290,-222]]
+function station(n){return {n,rate:12,q:n?2:0,cars:n?[48,21]:[],fast:false,total:0}}
+function start(){return {money:480000,t:0,speed:1,id:0,served:0,profit:0,dark:false,a:[station(2),station(0),station(0)]}}
+let s=start(),paused=false,zoom=1,timer
+try{s=JSON.parse(localStorage.getItem(key))||s}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
+function theme(){s.dark=!s.dark;render()}
+function say(t){$('toast').hidden=false;$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,1800)}
+function tick(){
+s.t++
+s.a.forEach((a,i)=>{
+if(!a.n)return
+if(s.t%[5,6,4][i]===0&&Math.random()<(17-a.rate)/7&&a.q<5)a.q++
+a.cars=a.cars.map(v=>v+(a.fast?11:6)).filter(v=>{
+if(v<100)return true
+let gain=(a.rate-6)*40;s.money+=gain;s.profit+=gain;s.served++;a.total++
+if(i===s.id)say('Зарядка завершена  +'+gain+' сом')
+return false})
+while(a.q&&a.cars.length<a.n){a.q--;a.cars.push(0)}
+})}
+function select(i){dx=dy=0;s.id=i;zoom=1;modal.close();render()}
+function offer(a){return !a.n?['Открыть станцию',450000]:a.n<4?['Добавить пост',a.n===2?320000:360000]:!a.fast?['Удвоить мощность',250000]:['Максимальный уровень',0]}
+function buy(){let a=s.a[s.id],cost=offer(a)[1];if(!cost||cost>s.money)return;s.money-=cost;if(!a.n){s.a[s.id]=station(2)}else if(a.n<4)a.n++;else a.fast=true;render();say('Готово! −'+fmt(cost)+' сом')}
+function rate(d){let a=s.a[s.id];a.rate=Math.min(16,Math.max(7,a.rate+d));render()}
+function show(t,h){$('title').textContent=t;$('info').innerHTML=h;modal.showModal()}
+function list(){show('Бишкек',s.a.map((a,i)=>'<button class="wide row" onclick="select('+i+')">'+places[i]+'<span>'+(a.n?a.cars.length+' / '+a.n+' занято · '+a.total+' авто':'450 000 сом')+'</span></button>').join(''))}
+function help(){show('Как играть','<p>Открой три станции и обслужи 100 машин. Выбирай районы через «Списком» или уменьши масштаб карты.</p><p>Каждая машина покупает 40 кВт·ч. Расходы — 6 сом за кВт·ч. Чем дороже зарядка, тем реже приезжают клиенты. В центре спрос выше всего. Если в очереди пять машин, новые уезжают.</p><p>После четвёртого поста можно удвоить мощность. Игровая минута длится секунду на скорости ×1. Прогресс сохраняется в этом браузере.</p><small>Условная схема Бишкека и игровая экономика.</small><button class="wide" onclick="if(confirm(\'Начать заново и удалить прогресс?\')){s=start();paused=false;select(0)}">Начать заново</button>')}
+const rect=(x,y,w,h,c,r=3)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+c+'"/>'
+const label=(x,y,t,c='#222',size=12)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" font-size="'+size+'">'+t+'</text>'
+function car(x,y,c,rot=0){return '<g transform="translate('+x+' '+y+') rotate('+rot+')">'+rect(-9,-17,21,39,'#18222a44',6)+rect(-10,-19,20,38,c,6)+rect(-8,-11,16,23,'#293644',4)+rect(-7,-5,14,12,c,2)+rect(-8,-17,5,2,'#fff')+rect(3,-17,5,2,'#fff')+rect(-8,15,5,2,'#fc5347')+rect(3,15,5,2,'#fc5347')+'</g>'}
+let base=''
+for(let x=-6;x<7;x++)for(let y=-5;y<6;y++){
+let X=x*290,Y=y*222
+base+=rect(X-145,Y-111,290,222,'var(--road)',0)+rect(X-131,Y-97,262,194,(x+y)%3?'var(--land)':'var(--park)',14)
+for(let k=0;k<6;k++){let u=X-116+k%3*81,v=Y-80+Math.floor(k/3)*90
+base+=rect(u+3,v+4,56,42,'#25344914')+rect(u,v,56,42,'var(--roof)')+rect(u+6,v+5,20,10,'#ffffff44')
+for(let j=0;j<3;j++)base+='<circle cx="'+(u+9+j*20)+'" cy="'+(v+59)+'" r="'+(7+j%2*3)+'" fill="#7daa8a" opacity=".62"/>'}}
+function draw(){
+let m=$('map'),[cx,cy]=pos[s.id],w=Math.max(390,m.clientWidth*.65, m.clientWidth<=760?m.clientWidth*220/(m.clientHeight-185):0)/zoom,h=w*m.clientHeight/m.clientWidth
+m.setAttribute('viewBox',[cx+dx-w/2,cy+dy-h/2-(m.clientWidth<=760?22:0),w,h].join(' '))
+if(!m.firstChild)m.innerHTML=base+'<g id="live"></g>';let html=""
+for(let y=-2;y<=2;y++){html+=label(0,y*222+115,['Токтогула','Московская','Южная магистраль','Ахунбаева','Байтик Баатыра'][y+2],'#87929c',10)
+for(let k=0;k<7;k++)html+=car((s.t*7+k*185+800+y*39)%1295-648,y*222+105,k%2?'#f9fafb':'#526576',90)}
+s.a.forEach((a,i)=>{
+let [x,y]=pos[i];html+='<g data-id="'+i+'" transform="translate('+x+' '+y+')">'+rect(-125,-91,250,182,'var(--land)',12)+rect(-119,-74,238,146,'var(--lot)',10)
+if(a.n){
+for(let k=0;k<4;k++){let X=-84+k*55
+html+=rect(X-24,-47,48,85,'#ffffff36',4)+rect(X-22,-45,44,81,'var(--lot)')
+if(k<a.n){html+=rect(X-12,-54,24,15,'#fafafa')+rect(X-8,-51,16,6,'#20313f')+rect(X-6,-49,12,2,'#49e4a0')
+if(k<a.cars.length){html+=car(X,-15,['#fafafa','#3975bf','#202d3b','#dc6052'][k])+rect(X-19,10,38,20,'#202832',7)+label(X,24,a.cars[k]+'%','white',11)}
+else html+=label(X,3,'ϟ','#96ffd0',19)}
+else html+=label(X,1,'+','#ffcf40',22)}
+for(let k=0;k<a.q;k++)html+=car(94-k*46,56,k%2?'#eee':'#ffc647',-90)
+}else html+=label(0,10,'+ 450 000 сом','white',18)
+html+=rect(-76,-92,152,32,i===s.id?'#ffbb00':'#20252c',16)+label(0,-71,'ϟ  '+places[i]+(a.n?'   '+a.cars.length+'/'+a.n:'  +'),i===s.id?'#16191c':'white',14)+'</g>'})
+$('live').innerHTML=html}
+$('map').onclick=e=>{let g=e.target.closest('[data-id]');if(g)select(+g.dataset.id)}
+function render(){
+document.body.classList.toggle('dark',s.dark)
+let a=s.a[s.id],n=s.a.filter(v=>v.n).length,[name,cost]=offer(a),t=s.t+1080
+$('clock').textContent='День '+(1+Math.floor(t/1440))+' · '+new Date(t*60000).toISOString().slice(11,16)
+$('cash').textContent=fmt(s.money)+' сом';$('income').textContent='+'+fmt(s.profit)+' от зарядок'
+$('pause').textContent=paused?'▶':'Ⅱ';$('speed').textContent='×'+s.speed
+$('goal').innerHTML=(n===3&&s.served>=100?'Цель достигнута!  ':'')+n+'/3 станции · '+s.served+'/100 авто<progress max="200" value="'+(n*100/3+Math.min(100,s.served))+'"></progress>'
+$('card').innerHTML='<div class="row"><h2>'+places[s.id]+'</h2><button onclick="list()">Сеть ›</button></div>'+(a.n?'<div class="row stat">'+['Занято','В очереди','кВт / пост'].map((v,i)=>'<div><b>'+[a.cars.length+'/'+a.n,a.q,a.fast?240:120][i]+'</b><small>'+v+'</small></div>').join('')+'</div><div class="row"><div>Тариф<small class="green">+'+((a.rate-6)*40)+' сом за авто</small></div><button onclick="rate(-1)">−</button><b>'+a.rate+' сом/кВт·ч</b><button onclick="rate(1)">+</button></div>':'<p>Новая площадка · 2 поста по 120 кВт</p><p>Спрос '+(s.id===2?'высокий':'умеренный')+'</p>')+'<button class="wide yellow" onclick="buy()" '+(!cost||cost>s.money?'disabled':'')+'>'+name+(cost?' · '+fmt(cost)+' сом':'')+'</button>'
+draw();save()}
+let dx=0,dy=0,last=null,skip=0
+const surface=$('map'),points=new Map()
+function gesture(){
+const [a,b]=points.values()
+return b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)}:a
+}
+surface.onpointerdown=e=>{points.set(e.pointerId,{x:e.clientX,y:e.clientY});last=gesture();if(points.size>1)skip=Date.now()+450}
+window.addEventListener('pointermove',e=>{
+if(!points.has(e.pointerId))return
+points.set(e.pointerId,{x:e.clientX,y:e.clientY})
+let p=gesture(),k=surface.viewBox.baseVal.width/surface.clientWidth
+if(!p.d&&Math.hypot(p.x-last.x,p.y-last.y)<4)return
+skip=Date.now()+450
+dx=Math.max(-650,Math.min(650,dx+(last.x-p.x)*k))
+dy=Math.max(-480,Math.min(480,dy+(last.y-p.y)*k))
+if(p.d&&last.d)zoom=Math.max(.38,Math.min(1.6,zoom*p.d/last.d))
+last=p;draw()
+})
+for(let name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(points.delete(e.pointerId))last=gesture()})
+surface.addEventListener('click',e=>{if(Date.now()<skip)e.stopImmediatePropagation()},true)
+onresize=draw;render();setInterval(()=>{if(!points.size&&!paused&&!modal.open&&!document.hidden){for(let k=0;k<s.speed;k++)tick();render()}},1000)
+</script></html>
