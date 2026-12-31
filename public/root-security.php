@@ -3,6 +3,8 @@ declare(strict_types=1);
 if (empty($allowed) || ($page ?? '') !== 'security') { http_response_code(404); exit; }
 require_once __DIR__.'/api/traffic-monitor.php';
 $now=time();
+$policy=bc_policy(BC_TRAFFIC_DIR);
+$reads=bc_read_summary(BC_TRAFFIC_DIR,$now);
 $report=bc_report(BC_TRAFFIC_DIR,$now);
 $today=gmdate('Y-m-d',$now+21600);
 $fmt=static fn($n)=>number_format((int)$n,0,',',' ');
@@ -10,7 +12,23 @@ $esc=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 ?>
 <section aria-labelledby="securityTitle">
   <div class="section-heading"><h2 id="securityTitle">Безопасность API</h2><a href="/root?page=security">Обновить</a></div>
-  <p class="note">Наблюдение без блокировок · Бишкек · <?= gmdate('d.m.Y H:i',$now+21600) ?></p>
+  <p class="note"><?= $policy['active']?'Ограничение включено':'Наблюдение без блокировок' ?> · Бишкек · <?= gmdate('d.m.Y H:i',$now+21600) ?></p>
+  <?php if (isset($_GET['saved'])): ?><p role="status"><?= $_GET['saved']==='1'?'Настройки сохранены.':'Не удалось сохранить. Проверьте порог и права записи.' ?></p><?php endif; ?>
+  <h3>Карта и история · текущая минута</h3>
+  <p class="note">Порог применяется отдельно к каждому разделу для GET с одного IP. У клиентов мобильного оператора может быть общий IP. Превышение в режиме защиты даёт HTTP 429 до конца минуты. При обновлении страницы показатели пересчитываются.</p>
+  <?php foreach ($reads as $route=>$stats): ?>
+    <p><strong><?= BC_ROUTES[$route] ?></strong> · максимум с одного адреса <?= $fmt($stats['peak']) ?> · отклонено <?= $fmt($stats['blocked']) ?></p>
+    <?php if ($stats['alerts']): ?><p role="alert"><strong>Порог превышен. Источников — <?= $fmt($stats['alerts']) ?></strong></p><?php endif; ?>
+  <?php endforeach; ?>
+  <form method="post" action="/root?page=security">
+    <input type="hidden" name="csrf" value="<?= $esc($csrf??'') ?>">
+    <label>Запросов в минуту <input type="number" min="60" max="6000" required name="limit" value="<?= $policy['limit'] ?>"></label>
+    <label>Режим <select name="mode">
+      <option value="observe">Только наблюдение</option>
+      <option value="active" <?= $policy['active']?'selected':'' ?>>Ограничивать</option>
+    </select></label>
+    <button type="submit">Сохранить</button>
+  </form>
   <?php if (!$report['days']): ?>
     <p role="status">Записей пока нет. Если после открытия карты счётчики остаются пустыми, проверьте права записи в закрытую папку статистики.</p>
   <?php endif; ?>
