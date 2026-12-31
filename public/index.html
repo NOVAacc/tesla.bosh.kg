@@ -284,7 +284,7 @@ a.map-layer-icon{text-decoration:none}
 .map-layer-options .map-layer-icon[aria-pressed=true]{background:#23364d;color:#fff}
 #mapLayerOptions #mapLayerOccupancy span{font-size:9px;letter-spacing:-.22px;transform:scaleX(.88)}
 #occupancyLegend{position:absolute;z-index:450;pointer-events:none;bottom:calc(var(--dock-clearance,0px) + 54px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:16px;background:#fffffff2;color:#18202b;box-shadow:0 2px 10px #0002;font:600 11px system-ui;white-space:nowrap}
-#occupancyLegend i{width:66px;height:7px;border-radius:6px;background:linear-gradient(90deg,#00b964,#f9cc0f,#ff8318,#ee2f3a)}
+#occupancyLegend i{width:66px;height:7px;border-radius:6px;background:linear-gradient(90deg,#00b964 15%,#f9cc0f 40%,#ff8318 64%,#ee2f3a 90%)}
 html[data-theme=dark] #occupancyLegend{background:#282d35ed;color:white}
 #occupancyLegend.empty{font-size:0;gap:0}
 #occupancyLegend.empty i{display:none}
@@ -846,12 +846,20 @@ function setChargingLayer(visible){
 const occupancy=(()=>{
  const canvas=document.createElement('canvas');
  canvas.className='leaflet-zoom-hide';
- canvas.style.cssText='position:absolute;pointer-events:none';
+ canvas.style.cssText='position:absolute;pointer-events:none;image-rendering:auto;filter:blur(5px)';
  const legend=document.createElement('div');
  legend.id='occupancyLegend';
  legend.innerHTML='Свободно <i></i> Занято';
  const providers={'SPARK KG':'spark',WeWay:'weway',EVION:'evion',TazaTok:'tazatok',Charge24:'charge24',RedPay:'redpay'};
- const colors=[[0,185,100],[249,204,15],[255,131,24],[238,47,58]];
+ // Interpolate once, then use the same continuous scale for every frame.
+ const stops=[[0,0,185,100],[.15,0,185,100],[.40,249,204,15],[.64,255,131,24],[.90,238,47,58],[1,238,47,58]];
+ const palette=Array.from({length:1025},(_,index)=>{
+  const x=index/1024;
+  const right=Math.max(1,stops.findIndex(stop=>stop[0]>=x));
+  const a=stops[right-1],b=stops[right],u=(x-a[0])/(b[0]-a[0]);
+  const t=u*u*(3-2*u);
+  return a.slice(1).map((v,c)=>Math.round(v+(b[c+1]-v)*t));
+ });
  let frame=0,timer=0;
  function render(){
   frame=0;
@@ -859,7 +867,7 @@ const occupancy=(()=>{
   const w=Math.ceil(size.x/step),h=Math.ceil(size.y/step);
   if(!w||!h)return;
   const total=new Float32Array(w*h),busy=new Float32Array(w*h);
-  const radius=Math.min(112,Math.max(36,56*2**((map.getZoom()-12)/4)))/step;
+  const radius=1.6*Math.min(112,Math.max(36,56*2**((map.getZoom()-12)/4)))/step;
   const now=Date.now();
   let any=false;
   for(const site of stations){
@@ -884,8 +892,10 @@ const occupancy=(()=>{
      const t=1-((i+.5-x)**2+(j+.5-y)**2)/radius**2;
      if(t<=0)continue;
      const k=j*w+i;
-     total[k]+=n*t*t;
-     busy[k]+=b*t*t;
+     // Extended Gaussian tails keep nearby stations blended even at the edges.
+     const weight=Math.exp(-6*(1-t))*t*t;
+     total[k]+=n*weight;
+     busy[k]+=b*weight;
     }
    }
   }
@@ -894,9 +904,8 @@ const occupancy=(()=>{
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
   for(let k=0;k<total.length;k++){
    if(!total[k])continue;
-   const ratio=busy[k]/total[k]-1e-7; // Allow Float32 rounding at bucket boundaries.
-   const color=colors[ratio<=.25?0:ratio<=.5?1:ratio<=.75?2:3];
-   img.data.set(color,k*4);
+   const ratio=Math.min(1,busy[k]/total[k]);
+   img.data.set(palette[Math.round(ratio*1024)],k*4);
    img.data[k*4+3]=155*(1-Math.exp(-total[k]));
    if(img.data[k*4+3])any=true;
   }
