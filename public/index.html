@@ -846,20 +846,26 @@ function setChargingLayer(visible){
 const occupancy=(()=>{
  const canvas=document.createElement('canvas');
  canvas.className='leaflet-zoom-hide';
- canvas.style.cssText='position:absolute;pointer-events:none;image-rendering:auto;filter:blur(5px)';
+ canvas.style.cssText='position:absolute;pointer-events:none;image-rendering:auto';
  const legend=document.createElement('div');
  legend.id='occupancyLegend';
  legend.innerHTML='Свободно <i></i> Занято';
  const providers={'SPARK KG':'spark',WeWay:'weway',EVION:'evion',TazaTok:'tazatok',Charge24:'charge24',RedPay:'redpay'};
  // Interpolate once, then use the same continuous scale for every frame.
- const stops=[[0,0,185,100],[.15,0,185,100],[.40,249,204,15],[.64,255,131,24],[.90,238,47,58],[1,238,47,58]];
+ // A single Bézier curve avoids seams at the old color stops.
+ // Repeated endpoint colors keep isolated free and busy stations distinct.
  const palette=Array.from({length:1025},(_,index)=>{
-  const x=index/1024;
-  const right=Math.max(1,stops.findIndex(stop=>stop[0]>=x));
-  const a=stops[right-1],b=stops[right],u=(x-a[0])/(b[0]-a[0]);
-  const t=u*u*(3-2*u);
-  return a.slice(1).map((v,c)=>Math.round(v+(b[c+1]-v)*t));
+  const u=index/1024,v=1-u;
+  const green=v**5+5*u*v**4;
+  const yellow=10*u*u*v**3,orange=10*u**3*v*v,red=5*u**4*v+u**5;
+  return [
+   Math.round(249*yellow+255*orange+238*red),
+   Math.round(185*green+204*yellow+131*orange+47*red),
+   Math.round(100*green+15*yellow+24*orange+58*red)
+  ];
  });
+ legend.querySelector('i').style.background='linear-gradient(90deg,'+
+  palette.filter((_,i)=>i%64===0).map(rgb=>'rgb('+rgb.join(',')+')').join(',')+')';
  let frame=0,timer=0;
  function render(){
   frame=0;
@@ -867,7 +873,9 @@ const occupancy=(()=>{
   const w=Math.ceil(size.x/step),h=Math.ceil(size.y/step);
   if(!w||!h)return;
   const total=new Float32Array(w*h),pressure=new Float32Array(w*h);
-  const radius=1.6*Math.min(112,Math.max(36,56*2**((map.getZoom()-12)/4)))/step;
+  const radius=1.75*Math.min(112,Math.max(36,56*2**((map.getZoom()-12)/4)))/step;
+  // Smooth the final translucent pixels as well as the underlying weights.
+  canvas.style.filter='blur('+Math.min(16,Math.max(7,radius*step*.105))+'px)';
   const now=Date.now();
   let any=false;
   for(const site of stations){
@@ -888,7 +896,7 @@ const occupancy=(()=>{
    if(!n)continue;
    // A driver only needs one compatible port. Reserve warm colors for
    // fully occupied sites and blends with nearby occupied sites.
-   const score=b===n?1:0.24*b/n;
+   const score=b===n?1:0.19*b/n;
    const intensity=Math.min(4,n);
    for(let j=Math.max(0,Math.floor(y-radius));j<h&&j<=y+radius;j++){
     for(let i=Math.max(0,Math.floor(x-radius));i<w&&i<=x+radius;i++){
@@ -896,7 +904,7 @@ const occupancy=(()=>{
      if(t<=0)continue;
      const k=j*w+i;
      // Extended Gaussian tails keep nearby stations blended even at the edges.
-     const weight=Math.exp(-6*(1-t))*t*t;
+     const weight=Math.exp(-5*(1-t))*t*t;
      total[k]+=intensity*weight;
      pressure[k]+=score*intensity*weight;
     }
