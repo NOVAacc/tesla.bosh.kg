@@ -866,7 +866,7 @@ const occupancy=(()=>{
   const size=map.getSize(),step=4;
   const w=Math.ceil(size.x/step),h=Math.ceil(size.y/step);
   if(!w||!h)return;
-  const total=new Float32Array(w*h),busy=new Float32Array(w*h);
+  const total=new Float32Array(w*h),pressure=new Float32Array(w*h);
   const radius=1.6*Math.min(112,Math.max(36,56*2**((map.getZoom()-12)/4)))/step;
   const now=Date.now();
   let any=false;
@@ -886,7 +886,10 @@ const occupancy=(()=>{
     n++;
    }
    if(!n)continue;
-   // Add port counts with a smooth radial falloff before computing the ratio.
+   // A driver only needs one compatible port. Reserve warm colors for
+   // fully occupied sites and blends with nearby occupied sites.
+   const score=b===n?1:0.24*b/n;
+   const intensity=Math.min(4,n);
    for(let j=Math.max(0,Math.floor(y-radius));j<h&&j<=y+radius;j++){
     for(let i=Math.max(0,Math.floor(x-radius));i<w&&i<=x+radius;i++){
      const t=1-((i+.5-x)**2+(j+.5-y)**2)/radius**2;
@@ -894,8 +897,8 @@ const occupancy=(()=>{
      const k=j*w+i;
      // Extended Gaussian tails keep nearby stations blended even at the edges.
      const weight=Math.exp(-6*(1-t))*t*t;
-     total[k]+=n*weight;
-     busy[k]+=b*weight;
+     total[k]+=intensity*weight;
+     pressure[k]+=score*intensity*weight;
     }
    }
   }
@@ -904,7 +907,7 @@ const occupancy=(()=>{
   const ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
   for(let k=0;k<total.length;k++){
    if(!total[k])continue;
-   const ratio=Math.min(1,busy[k]/total[k]);
+   const ratio=Math.min(1,pressure[k]/total[k]);
    img.data.set(palette[Math.round(ratio*1024)],k*4);
    img.data[k*4+3]=155*(1-Math.exp(-total[k]));
    if(img.data[k*4+3])any=true;
