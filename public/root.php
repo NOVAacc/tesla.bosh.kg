@@ -11,6 +11,13 @@ header("Content-Security-Policy: default-src 'none'; style-src 'self'; script-sr
 ev_session();
 $user = ev_user();
 $allowed = ev_root_access($user);
+if ($allowed && ($_GET['page']??'')==='security' && ($_SERVER['REQUEST_METHOD']??'')==='POST') {
+  ev_csrf($_POST);
+  require_once __DIR__.'/api/traffic-monitor.php';
+  $saved=bc_save_policy(BC_TRAFFIC_DIR,$_POST);
+  header('Location: /root?page=security&saved='.(int)$saved,true,303);
+  exit;
+}
 if (!$allowed) http_response_code($user ? 403 : 401);
 if ($allowed && in_array($_GET['page'] ?? null, ['shop', 'orders'], true)) {
   http_response_code(404);

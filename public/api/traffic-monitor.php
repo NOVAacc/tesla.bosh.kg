@@ -102,6 +102,84 @@ function bc_report(string $dir, int $now): array
     return $out;
 }
 
+
+// Separate fixed-minute buckets for public reads. Never trust forwarded headers.
+const BC_READS = ['stations.php','station-usage.php'];
+
+function bc_policy(string $dir): array
+{
+    $p=json_decode((string)@file_get_contents($dir.'/policy.json'),true);
+    if (!is_int($p['limit']??null) || $p['limit']<60 || $p['limit']>6000)
+        return ['limit'=>300,'active'=>false];
+    return ['limit'=>$p['limit'],'active'=>($p['active']??false)===true];
+}
+
+function bc_save_policy(string $dir, array $form): bool
+{
+    $limit=filter_var($form['limit']??null,FILTER_VALIDATE_INT);
+    if ($limit<60 || $limit>6000 || !in_array($form['mode']??null,['observe','active'],true)) return false;
+    $json=json_encode(['limit'=>$limit,'active'=>$form['mode']==='active']);
+    $tmp=$dir.'/policy-'.bin2hex(random_bytes(8));
+    if (@file_put_contents($tmp,$json)===strlen($json) && @rename($tmp,$dir.'/policy.json')) return true;
+    @unlink($tmp);
+    return false;
+}
+
+function bc_guard(string $dir,int $now,string $route,array $server): int
+{
+    if (!in_array($route,BC_READS,true) || ($server['REQUEST_METHOD']??'')!=='GET') return 0;
+    $secret=(string)@file_get_contents($dir.'/key');
+    if (strlen($secret)!==32) return 0;
+    $id=bc_source($server['REMOTE_ADDR']??'',intdiv($now,3600),$secret);
+    if ($id==='other') return 0;
+    $policy=bc_policy($dir);
+    $minute=intdiv($now,60);
+    $path=$dir.'/reads-'.$id[0];
+    $lock=@fopen($path.'.lock','c');
+    if (!$lock) return 0;
+    try {
+        if (!flock($lock,LOCK_EX|LOCK_NB)) return 0;
+        $rows=json_decode((string)@file_get_contents($path),true);
+        if (!is_array($rows)) $rows=[];
+        $key=$id.'/'.$route;
+        if (!isset($rows[$key]) && count($rows)>=256) {
+            foreach ($rows as $k=>$row) if ($row['minute']<$minute-1) unset($rows[$k]);
+            if (count($rows)>=256) return 0;
+        }
+        $row=$rows[$key]??[];
+        if (($row['minute']??null)!==$minute) {
+            $row=['minute'=>$minute,'count'=>0,'blocked'=>0,'limit'=>$policy['limit']];
+        }
+        $row['count']++;
+        $row['limit']=$policy['limit'];
+        $deny=$policy['active'] && $row['count']>$policy['limit'];
+        if ($deny) $row['blocked']++;
+        $rows[$key]=$row;
+        $json=json_encode($rows,JSON_THROW_ON_ERROR);
+        if (@file_put_contents($path.'.tmp',$json)!==strlen($json) || !@rename($path.'.tmp',$path)) return 0;
+        return $deny ? 60-$now%60 : 0;
+    } finally {
+        fclose($lock);
+    }
+}
+
+function bc_read_summary(string $dir,int $now): array
+{
+    $out=array_fill_keys(BC_READS,['peak'=>0,'alerts'=>0,'blocked'=>0]);
+    foreach (str_split('0123456789abcdef') as $suffix) {
+        $rows=json_decode((string)@file_get_contents($dir.'/reads-'.$suffix),true);
+        if (!is_array($rows)) continue;
+        foreach ($rows as $key=>$row) {
+            $route=explode('/',$key)[1]??'';
+            if (!isset($out[$route]) || ($row['minute']??null)!==intdiv($now,60)) continue;
+            $out[$route]['peak']=max($out[$route]['peak'],(int)$row['count']);
+            if ($row['count']>$row['limit']) $out[$route]['alerts']++;
+            $out[$route]['blocked']+=(int)$row['blocked'];
+        }
+    }
+    return $out;
+}
+
 if (PHP_SAPI!=='cli' && isset(BC_ROUTES[basename($_SERVER['SCRIPT_FILENAME']??'')])) {
     register_shutdown_function(static function (): void {
         try {
@@ -110,4 +188,17 @@ if (PHP_SAPI!=='cli' && isset(BC_ROUTES[basename($_SERVER['SCRIPT_FILENAME']??''
             // Telemetry must never change the API response.
         }
     });
+    try {
+        $retry=bc_guard(BC_TRAFFIC_DIR,time(),basename($_SERVER['SCRIPT_FILENAME']),$_SERVER);
+    } catch (Throwable $ignored) {
+        $retry=0;
+    }
+    if ($retry>0) {
+        http_response_code(429);
+        header('Cache-Control: no-store');
+        header('Retry-After: '.$retry);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['error'=>'Слишком много запросов','retryAfter'=>$retry]);
+        exit;
+    }
 }
