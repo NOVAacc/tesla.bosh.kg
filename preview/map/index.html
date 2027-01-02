@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bosh Charge · Векторная карта Кыргызстана</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<style>
+body{margin:0;background:#f4f5f6;font:14px system-ui}
+#map{position:fixed;inset:0}
+header{position:absolute;top:16px;left:16px;background:white;border-radius:16px;padding:12px 16px;box-shadow:0 6px 24px #0002;max-width:65vw}
+strong{font-size:17px} strong span{color:#916000}
+small,output{display:block;margin-top:4px;color:#475569}
+button{cursor:pointer;border:0;border-radius:12px;padding:9px 14px;margin-top:10px;font-weight:600;background:#ffcc32}
+</style>
+<div id="map"></div>
+<header><strong>Bosh <span>Charge</span></strong>
+<small>Тестовая карта · снимок SPARK без онлайн-статусов</small>
+<output id="stats">Загрузка карты…</output>
+<button data-center="74.59,42.865">Бишкек</button>
+<button data-center="72.8,40.52">Ош</button>
+<button data-center="77.08,42.65">Иссык-Куль</button>
+</header>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/pmtiles@4.3.0/dist/pmtiles.js"></script>
+<script type="module">
+const out=document.querySelector('output');
+const source='kg';
+const remote=new URLSearchParams(location.search).has('demo');
+const layers=[{id:'land',type:'background',paint:{'background-color':'#f4f5f6'}}];
+function add(id,type,layer,paint,minzoom=0,layout={},filter){
+ layers.push({id,type,source,'source-layer':layer,paint,minzoom,layout,...(filter?{filter}:{})});
+}
+add('park','fill','park',{'fill-color':'#d5e7db'});
+add('lake','fill','water',{'fill-color':'#b6d9ed'});
+add('river','line','waterway',{'line-color':'#abd3eb','line-width':1.6},9);
+add('buildings','fill','building',{'fill-color':'#e2e5e8','fill-outline-color':'#d9dce0'},15);
+const major=['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary']]];
+const width=['interpolate',['linear'],['zoom'],6,0.8,12,3,17,14];
+add('minor','line','transportation',{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],12,1,17,8]},12,{},['in',['get','class'],['literal',['minor','service','residential','unclassified']]]);
+add('major','line','transportation',{'line-color':'#c6ccd3','line-width':['interpolate',['linear'],['zoom'],6,2.4,12,4.6,17,15.6]},5,{},major);
+add('roads','line','transportation',{'line-color':'#fff','line-width':width},5,{},major);
+const ink={'text-color':'#505a68','text-halo-color':'white','text-halo-width':1.4};
+const label={'text-font':['Noto Sans Regular'],'text-field':['coalesce',['get','name:ru'],['get','name:kg'],['get','name']],'text-size':13};
+add('cities','symbol','place',ink,5,label,['in',['get','class'],['literal',['city','town','village','suburb']]]);
+add('streets','symbol','transportation_name',ink,13,{...label,'symbol-placement':'line','text-size':11});
+add('numbers','symbol','housenumber',ink,17,{...label,'text-field':['to-string',['get','housenumber']],'text-size':10});
+try{
+ const protocol=new pmtiles.Protocol();
+ maplibregl.addProtocol('pmtiles',protocol.tile);
+ const url=new URL('kg.pmtiles',location.href).href;
+ const map=new maplibregl.Map({container:'map',center:[74.59,42.865],zoom:10,minZoom:5,maxZoom:19,
+  style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+   sources:{kg:{type:'vector',url:remote?'https://tiles.openfreemap.org/planet':'pmtiles://'+url,attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>'},
+    points:{type:'geojson',data:'./sites.json',cluster:true,clusterRadius:38,clusterMaxZoom:14}},
+   layers:[...layers,{id:'pins',type:'circle',source:'points',paint:{'circle-color':'#ffcb21','circle-stroke-width':2,'circle-stroke-color':'#262a30','circle-radius':['case',['has','point_count'],16,8]}},
+   {id:'counts',type:'symbol',source:'points',filter:['has','point_count'],layout:{'text-field':['to-string',['get','point_count']],'text-font':['Noto Sans Regular'],'text-allow-overlap':true,'text-size':12}}]}});
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+ let failed=false;
+ map.on('error',e=>{failed=true;out.textContent='Ошибка карты. Проверьте архив и загрузку шрифтов.';console.error(e.error)});
+ map.once('idle',()=>{
+  if(failed)return;
+  const bytes=performance.getEntriesByName(url).reduce((sum,r)=>sum+r.encodedBodySize,0);
+  out.textContent='Карта готова · '+Math.round(performance.now())+' мс'+(remote?' · OpenFreeMap':' · архив '+Math.round(bytes/1024)+' КиБ');
+ });
+ map.on('click','pins',e=>{
+  const f=e.features[0],center=f.geometry.coordinates;
+  if(f.properties.cluster)map.easeTo({center,zoom:map.getZoom()+2});
+  else new maplibregl.Popup().setLngLat(center).setText(f.properties.name).addTo(map);
+ });
+ for(const b of document.querySelectorAll('button'))b.onclick=()=>map.jumpTo({center:b.dataset.center.split(',').map(Number),zoom:11});
+}catch(e){out.textContent='Не удалось запустить MapLibre. Проверьте WebGL и подключение.';console.error(e)}
+</script>
+</html>

@@ -39,7 +39,7 @@ test('Bosh Charge brand: one yellow, vector master and cache revision', async ()
   assert.equal(manifest.icons.length,4);
   for (const icon of manifest.icons) assert.match(icon.src,/\?v=bc2$/);
   const worker = (await read('../public/sw.js')).toString();
-  assert.match(worker,/ev-map-pwa-v22/);
+  assert.match(worker,/ev-map-pwa-v23/);
   for (const icon of manifest.icons) assert.ok(worker.includes(icon.src));
   assert.doesNotMatch((await read('../public/push/service-worker.js')).toString(),/v=bc1/);
 });

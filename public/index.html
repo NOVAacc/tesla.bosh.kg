@@ -1,6 +1,35 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" as="script" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous">
+<link rel="preload" as="script" href="/map-platform.js?v=14">
 <script src="/appearance.js?v=1"></script>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Карта зарядных станций Кыргызстана онлайн — Bosh Charge</title>
+<script src="/map-platform.js?v=14"></script><script>
+let stationBase=null;
+async function fetchMapStations(){
+ const signal=window.AbortSignal?.timeout?.(45000);
+ const url='/api/stations?view=map&compact=1'+(stationBase?'&base='+stationBase.version:'');
+ return window.TeslaMapPlatform.fetchData(url,{signal,cache:'no-store'});
+}
+let earlyStationRequest=fetchMapStations().catch(()=>null);
+function expandMapResponse(data){
+ if(!data.baseVersion){stationBase=null;return data}
+ const groups=['sites','stations'];
+ if(data.delta){
+  if(data.baseVersion!==stationBase?.version){stationBase=null;throw Error('Версия карты изменилась')}
+  for(const group of groups){
+   const base=stationBase[group];
+   if(data[group].length!==base.length){stationBase=null;throw Error('Неполный ответ карты')}
+   data[group]=data[group].map((row,i)=>({...base[i],...row}));
+  }
+ }else{
+  const next={version:data.baseVersion};
+  for(const group of groups)next[group]=data[group].map(({id,name,address,lat,lng,operator})=>({id,name,address,lat,lng,operator}));
+  stationBase=next;
+ }
+ return data;
+}
+</script>
+<title>Карта зарядных станций Кыргызстана онлайн — Bosh Charge</title>
 <meta name="description" content="Найдите свободную зарядку в Бишкеке, Оше и по Кыргызстану. Выберите разъём, проверьте занятость и тарифы на карте или включите Радар для уведомлений.">
 <link rel="canonical" href="https://tesla.bosh.kg/">
 <meta name="robots" content="max-image-preview:large">
@@ -434,13 +463,7 @@ html[data-theme=dark] .station-action-stack a.operator-app-link{background:#282d
  .station-panel-actions .station-action-stack{margin:0}
  .station-panel-actions .station-alert-button{font-size:18px;min-height:52px}
 }
-</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=9"><script src="/map-platform.js?v=14"></script><link rel="stylesheet" href="/business-card.css?v=2"><script src="/business-map.js?v=3"></script><script>
-async function fetchMapStations(){
- const signal=window.AbortSignal?.timeout?.(45000);
- return window.TeslaMapPlatform.fetchData('/api/stations?view=map',{signal,cache:'no-store'});
-}
-let earlyStationRequest=fetchMapStations().catch(()=>null);
-</script><script src="/share-format.js?v=1"></script><script src="/smart-search.js?v=radar-8"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=5" defer></script><script defer src="/map-promos.js?v=4"></script>
+</style><link rel="stylesheet" href="/donation.css?v=6"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#f6f7f9" media="(min-width:851px)"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=bc2"><link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=bc2"><link rel="stylesheet" href="/smart-search.css?v=9"><link rel="stylesheet" href="/business-card.css?v=2"><script src="/business-map.js?v=3"></script><script src="/share-format.js?v=1"></script><script src="/smart-search.js?v=radar-8"></script><script src="/notifications.js?v=4" defer></script><script src="/pwa.js" defer></script><script src="/analytics.js?v=5" defer></script><script defer src="/map-promos.js?v=4"></script>
 <style>
 #mapPromo{position:absolute;bottom:calc(var(--dock-clearance,0px) + 26px);left:50%;transform:translateX(-50%);z-index:690;width:min(340px,calc(100% - 116px));border-radius:18px;background:#fffffff5;color:#18202b;box-shadow:0 4px 22px #17243926;border:1px solid #8594a436;overflow-wrap:anywhere}
 #mapPromo a{display:block;padding:10px 68px 11px 15px;color:inherit;text-decoration:none}
@@ -702,7 +725,7 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
  <header class="station-comments-header"><strong id="stationCommentsTitle">Комментарии и жалобы</strong><form method="dialog"><button aria-label="Закрыть комментарии">×</button></form></header>
  <iframe id="stationCommentsFrame" title="Комментарии к выбранной станции"></iframe>
 </dialog><dialog class="drive-dialog" id="pair"><h2>Вход в Bosh Charge</h2><p>Отсканируйте QR камерой телефона и подтвердите вход.</p><canvas id="qr" width="260" height="260"></canvas><p id="pairCode"></p><p id="pairState" role="status"></p><a href="/account.html">Войти через Google на этом устройстве</a><button id="closePair">Закрыть</button></dialog>
-<dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script src="/drive/qr.js"></script><script src="/mobile-nav.js?v=10" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
+<dialog class="drive-dialog" id="navigate"><h2>Штатная навигация Tesla</h2><p id="destination"></p><label>Автомобиль<select id="vehicles"></select></label><p id="navState" role="status"></p><a id="grant" href="/api/tesla.php?action=start&drive=1" hidden>Разрешить навигацию через Tesla</a><button id="send" disabled>Отправить маршрут</button><button id="closeNav">Закрыть</button></dialog><script defer src="/drive/qr.js"></script><script src="/mobile-nav.js?v=10" data-page="map"></script></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script><script src="/map-config.js"></script><script>
 const platform=window.TeslaMapPlatform;
 const nativeMap=platform.native;
 if(platform.native)document.querySelectorAll('[data-web-download]').forEach(link=>link.remove());
@@ -718,15 +741,16 @@ const map=L.map('map',{preferCanvas:true}).setView([42.865,74.59],11);
 map.attributionControl.setPrefix(false);
 map.zoomControl.setPosition(window.matchMedia('(max-width:850px)').matches?'bottomright':'topleft');
 const osmAttribution='<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
-const osmTiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:osmAttribution});
+const osmTiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,updateWhenZooming:false,attribution:osmAttribution});
 const cartoKey=(window.TESLA_MAP_CONFIG?.cartoApiKey||'').trim();
 let baseTiles=osmTiles;
 if(cartoKey){
- const positronTiles=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?api_key='+encodeURIComponent(cartoKey),{maxZoom:19,attribution:osmAttribution+', © CARTO',crossOrigin:true});
+ const positronTiles=L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?api_key='+encodeURIComponent(cartoKey),{maxZoom:19,updateWhenZooming:false,attribution:osmAttribution+', © CARTO',crossOrigin:true});
  let failures=0;
  positronTiles.on('tileerror',()=>{if(++failures>=3&&map.hasLayer(positronTiles)){map.removeLayer(positronTiles);osmTiles.addTo(map);baseTiles=osmTiles;}});
  baseTiles=positronTiles;
 }
+baseTiles.once('load',()=>performance.mark('bosh-base-loaded'));
 baseTiles.addTo(map);const layer=L.layerGroup().addTo(map);let stations=[],meta={};const filter={spark:true,weway:true,evion:true,tazatok:true,charge24:true,redpay:true};const selectedConnectorTypes=new Set();let vehicleConnectorTypes=null;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));const statuses={AVAILABLE:'Свободен',OCCUPIED:'Занят',FAULTED:'Неисправен',RESERVED:'Зарезервирован',UNAVAILABLE:'Недоступен',FINISHING:'Завершение',PREPARING:'Подключение',UNKNOWN:'Неизвестно'};
 const businessGeometry=window.BoshBusinessMap;
 const businessGroup=L.layerGroup().addTo(map),businessSources=new Map();
@@ -1996,17 +2020,16 @@ function setListMode(enabled){
 
 const visibleMarkers=new Map();
 let smartSearch, notificationStationId;
-const androidMap=platform.native&&window.Capacitor?.getPlatform?.()==='android';
-const androidPins=new Map();
+const viewportPins=new Map();
 let pinBounds;
 let pinFrame=null;
-function syncAndroidPins(){
+function syncViewportPins(){
  const bounds=map.getBounds();
  if(pinBounds?.contains(bounds))return;
  pinBounds=bounds.pad(.45);
  if(pinFrame!==null)cancelAnimationFrame(pinFrame);
  const nearby=[],buffer=[],remove=[];
- for(const {ref} of androidPins.values()){
+ for(const {ref} of viewportPins.values()){
   const point=ref.getLatLng();
   if(!pinBounds.contains(point)){
    if(layer.hasLayer(ref))remove.push(ref);
@@ -2031,19 +2054,19 @@ function syncAndroidPins(){
  }
  if(queue.length)pinFrame=requestAnimationFrame(flush);
 }
-if(androidMap){
- map.on('zoomend',()=>{pinBounds=null;syncAndroidPins()});
- map.on('moveend',syncAndroidPins);
- map.on('drag',L.Util.throttle(syncAndroidPins,120,map));
+{
+ map.on('zoomend',()=>{pinBounds=null;syncViewportPins()});
+ map.on('moveend resize',syncViewportPins);
+ map.on('drag',L.Util.throttle(syncViewportPins,120,map));
 }
-function updateAndroidPin(s,availability){
+function updateViewportPin(s,availability){
  const title=s.name+' · '+availabilityText(availability);
- let pin=androidPins.get(s.id);
+ let pin=viewportPins.get(s.id);
  if(!pin){
   const ref=L.marker([s.lat,s.lng],{icon:marker(s,availability),title});
   pin={ref,station:s,kind:availability.kind};
   ref.on('click',()=>openStationPanel(pin.station));
-  androidPins.set(s.id,pin);
+  viewportPins.set(s.id,pin);
  }else{
   const {ref}=pin;
   if(!ref.getLatLng().equals([s.lat,s.lng]))ref.setLatLng([s.lat,s.lng]);
@@ -2060,16 +2083,16 @@ function updateAndroidPin(s,availability){
  }
  visibleMarkers.set(s.id,pin.ref);
 }
-function finishAndroidPins(){
- for(const [id,pin] of androidPins){
+function finishViewportPins(){
+ for(const [id,pin] of viewportPins){
   if(visibleMarkers.has(id))continue;
   layer.removeLayer(pin.ref);
-  androidPins.delete(id);
+  viewportPins.delete(id);
  }
  pinBounds=null;
- syncAndroidPins();
+ syncViewportPins();
 }
-function draw(){occupancy.redraw();closeStationPanel();if(!androidMap)layer.clearLayers();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);if(androidMap){updateAndroidPin(s,availability);continue}const markerRef=L.marker([s.lat,s.lng],{icon:marker(s,availability),title:s.name+' · '+availabilityText(availability)}).addTo(layer);if(mobileMQ.matches){markerRef.on('click',()=>openStationPanel(s))}else{markerRef.on('click',()=>openStationPanel(s))}visibleMarkers.set(s.id,markerRef)}if(androidMap)finishAndroidPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
+function draw(){occupancy.redraw();closeStationPanel();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);updateViewportPin(s,availability)}finishViewportPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
@@ -2118,7 +2141,7 @@ async function refresh(){
   earlyStationRequest=null;
   const response=await request;
   if(!response?.ok)throw Error(response?'HTTP '+response.status:'Нет соединения');
-  const data=await response.json();
+  const data=expandMapResponse(await response.json());
   meta=data.meta||{};
   hiddenNetworks=data.hiddenNetworks||[];
   for(const key of mapNetworkKeys){
@@ -2153,6 +2176,7 @@ async function refresh(){
    ...(meta.redpay?.source==='disabled'||!meta.redpay?[]:[providerStatus('RedPay',meta.redpay)]),
   ].filter((_,index)=>!hiddenNetworks.includes(mapNetworkKeys[index])).join(' · ');
   status.classList.add('provider-status');
+  if(!stationsLoaded)performance.mark('bosh-stations-ready');
   stationsLoaded=true;
   $('summary').hidden=false;
   loading.hidden=true;

@@ -1,3 +1,4 @@
+import './map-performance.test.mjs';
 import './tests/station-panel.mjs';
 import './tests/business-map.mjs';
 import './tests/public-payment-documents.mjs';
@@ -73,7 +74,7 @@ test('Mobile navigation: persistent tabs and bottom sheets are wired',()=>{
  assert.match(html,/function syncMobileLayout\(\)/);
  assert.match(html,/function openSheet\(name\)/);
  assert.match(html,/map\.invalidateSize\(\)/);
- assert.match(html,/visibleMarkers\.set\(s\.id,markerRef\)/);
+ assert.match(html,/visibleMarkers\.set\(s\.id,pin\.ref\)/);
 });
 
 test('Subtle Grayscale basemap: configured CARTO key with OSM fallback',()=>{
@@ -96,7 +97,7 @@ test('Mobile stations use bottom details panel and visual charging indicators',(
  assert.match(html,/class="bc-charge"/);
  assert.match(html,/class="bc-port"/);
  assert.match(html,/class="bc-grid"/);
- assert.match(html,/if\(mobileMQ\.matches\)\{markerRef\.on\('click',\(\)=>openStationPanel\(s\)\)\}/);
+ assert.match(html,/ref\.on\('click',\(\)=>openStationPanel\(pin\.station\)\)/);
  assert.match(html,/if\(mobileMQ\.matches\)\{setListMode\(false\);openStationPanel\(station\)\}/);
  assert.match(html,/startSparkDetails\(site,/);
 });
@@ -202,7 +203,8 @@ test('EVION production backend matches charging sessions without exposing person
  assert.match(php,/if \(\$network === 'evion'\) \$ttl = min\(\$ttl, EVION_CACHE_TTL\);/);
  const html=fs.readFileSync('public/index.html','utf8');
  assert.match(html,/mapRefreshTick%2===0\|\|selectedStation\?\.operator==='EVION'/);
- assert.match(html,/fetchData\('\/api\/stations\?view=map',\{signal,cache:'no-store'\}\)/);
+ assert.match(html,/\/api\/stations\?view=map&compact=1/);
+ assert.match(html,/fetchData\(url,\{signal,cache:'no-store'\}\)/);
  assert.match(php,/electrifly.ru\/api\/transaction\/active\/list/);
  assert.match(php,/\$activePercentages/);
  assert.doesNotMatch(php,/'owner' => |'account' => /);

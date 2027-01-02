@@ -1181,10 +1181,28 @@ if (!empty($charge['error'])) $charge['error'] = 'Статусы временн�
 if (!empty($spark['connectorTypesError'])) {
     $spark['connectorTypesError'] = 'Данные временно недоступны';
 }
-$catalog = json_encode([
+// Opt-in only. The version covers both group boundaries and row order.
+// Never reuse status, tariff, connector or device data from a previous poll.
+$compact = $mapView && ($_GET['compact'] ?? '') === '1';
+$versionInfo = [];
+if ($compact) {
+    $fields = array_flip(['id', 'name', 'address', 'lat', 'lng', 'operator']);
+    $static = static fn(array $row): array => array_intersect_key($row, $fields);
+    $version = hash('sha256', json_encode([
+        array_map($static, $sites), array_map($static, $stations),
+    ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE));
+    $delta = ($_GET['base'] ?? '') === $version;
+    $versionInfo = ['baseVersion' => $version, 'delta' => $delta];
+    if ($delta) {
+        $live = static fn(array $row): object => (object) array_diff_key($row, $fields);
+        $sites = array_map($live, $sites);
+        $stations = array_map($live, $stations);
+    }
+}
+$catalog = json_encode($versionInfo + [
     'hiddenNetworks' => $hiddenNetworks,
     'stations' => $stations, 'sites' => $sites, 'meta' => ['spark' => $spark, 'charge24' => $charge, 'weway' => $weway, 'evion' => $evion, 'tazatok' => $tazatok, 'redpay' => $redpay],
-], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE);
+], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE | ($compact ? JSON_UNESCAPED_UNICODE : 0));
 if ($cacheOnlyMap) {
     header('Server-Timing: station-cache;dur=' . (int) ((hrtime(true) - $catalogStarted) / 1e6));
 }
