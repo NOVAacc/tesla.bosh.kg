@@ -1,5 +1,12 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
-<link rel="preconnect" href="https://tiles.openfreemap.org">
+<script>
+const pureVector=new URLSearchParams(location.search).get('style')==='vector';
+const tilesHint=document.createElement('link');
+tilesHint.rel='preconnect';
+tilesHint.href=pureVector?'https://tiles.openfreemap.org':'https://tile.openstreetmap.org';
+tilesHint.crossOrigin='anonymous';
+document.head.append(tilesHint);
+</script>
 <link rel="preload" as="script" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js">
 <link rel="preload" as="script" href="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -32,7 +39,7 @@ function expandMapResponse(data){
  return data;
 }
 </script>
-<title>Bosh Charge · Векторная карта</title>
+<title>Bosh Charge · MapLibre</title>
 <meta name="description" content="Найдите свободную зарядку в Бишкеке, Оше и по Кыргызстану. Выберите разъём, проверьте занятость и тарифы на карте или включите Радар для уведомлений.">
 <link rel="canonical" href="https://tesla.bosh.kg/">
 <meta name="robots" content="noindex,nofollow">
@@ -750,7 +757,7 @@ function updateCompactMap(){document.documentElement.classList.toggle('compact-m
 updateCompactMap();
 mobileMQ.addEventListener('change',updateCompactMap);
 
-const map=L.map('map',{preferCanvas:true}).setView([42.874,74.603],14);
+const map=L.map('map',{preferCanvas:true}).setView([42.865,74.59],11);
 map.attributionControl.setPrefix(false);
 map.zoomControl.setPosition(window.matchMedia('(max-width:850px)').matches?'bottomright':'topleft');
 const osmAttribution='<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>';
@@ -781,10 +788,12 @@ function mountVector(map, raster, attribution) {
   layers.push({id,type,minzoom,paint,...(sourceLayer?{source:'kg','source-layer':sourceLayer}:{}),
    ...(filter?{filter}:{}),...(layout?{layout}:{})});
  }
+ if(pureVector){
  const zoom=(...stops)=>['interpolate',['linear'],['zoom'],...stops];
  const classes=(...names)=>['in',['get','class'],['literal',names]];
  add('land','background',null,0,{'background-color':'ground'});
  add('woods','fill','landcover',8,{'fill-color':'grass'},classes('wood','grass'));
+ add('industrial','fill','landuse',10,{'fill-color':'building'},classes('industrial','commercial','retail'));
  add('gardens','fill','landuse',10,{'fill-color':'park'},classes('park','recreation_ground','village_green','garden'));
  add('parks','fill','park',10,{'fill-color':'park'});
  add('lakes','fill','water',0,{'fill-color':'water'});
@@ -795,10 +804,12 @@ function mountVector(map, raster, attribution) {
  function road(id,filter,minzoom,key,width){
   add(id,'line','transportation',minzoom,{'line-color':key,'line-width':zoom(...width)},filter,round);
  }
+ add('rail','line','transportation',10,{'line-color':'highway','line-width':zoom(10,0.7,14,1.4,18,2.8),'line-dasharray':[4,2]},classes('rail'));
  const local=classes('minor','residential','unclassified','living_street');
  const main=classes('tertiary','secondary','primary');
  const fast=classes('trunk','motorway');
  const size=(small,medium,large)=>['match',['get','class'],'primary',large,'secondary',medium,small];
+ road('tram',classes('transit'),13,'casing',[13,0.5,16,1.2]);
  road('service',classes('service'),13,'street',[13,0.65,15,1.5,17,3.4,19,6]);
  road('local',local,11,'street',[11,0.65,13,1.7,15,3.6,17,7,19,14]);
  road('artery-edge',main,8,'casing',[8,0.9,11,2,13,size(2.9,3.7,4.4),15,size(5.7,7.1,8.5),18,size(15,19,23)]);
@@ -817,6 +828,7 @@ function mountVector(map, raster, attribution) {
  label('parks-label','park',14,null,'green',12);
  label('other-label','transportation_name',13,local,'muted',zoom(13,10,16,12),{'symbol-placement':'line','symbol-spacing':320});
  label('number','housenumber',16,null,'muted',11,{'text-field':['to-string',['get','housenumber']]});
+ }
  let layer,gl,observer,timer,failed=false,ready=false;
  const root=map.getContainer();
  function fallback(){
@@ -834,32 +846,40 @@ function mountVector(map, raster, attribution) {
  if(!window.maplibregl||!L.maplibreGL)return fallback();
  try{
   map.setMinZoom(2);map.setMaxZoom(19);
-  root.classList.add('vector-active');
+  if(pureVector)root.classList.add('vector-active');
+  // Preserve the original cartography, including POIs, road shields, native labels and house numbers.
+  // 256px OSM tiles at GL zoom n-1 have the same scale as Leaflet at n.
+  const originalStyle={version:8,sources:{osm:{
+   type:'raster',tileSize:256,minzoom:0,maxzoom:19,tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png']
+  }},layers:[{id:'osm',type:'raster',source:'osm',paint:{'raster-fade-duration':0,'raster-resampling':'nearest'}}]};
   layer=L.maplibreGL({
-   interactive:false,padding:0.04,updateInterval:16,pixelRatio:Math.min(window.devicePixelRatio||1,1.75),
-   fadeDuration:100,attributionControl:{customAttribution:attribution+' · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>'},
-   style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
-    sources:{kg:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},layers}
+   interactive:false,padding:pureVector?0.04:0,updateInterval:16,pixelRatio:pureVector?Math.min(window.devicePixelRatio||1,1.75):1,
+   fadeDuration:0,attributionControl:{customAttribution:pureVector?attribution+' · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>':attribution},
+   style:pureVector?{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources:{kg:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},layers}:originalStyle
   });
   layer.addTo(map);
   gl=layer.getMaplibreMap();
   const recolor=()=>{
-   if(!ready||failed)return;
+   if(!pureVector||!ready||failed)return;
    const next=theme();
    if(next===activeTheme)return;
    activeTheme=next;
    const palette=palettes[next];
    for(const [id,key,v] of colors)gl.setPaintProperty(id,key,palette[v]);
   };
-  observer=new MutationObserver(recolor);
-  observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  if(pureVector){
+   observer=new MutationObserver(recolor);
+   observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  }
   timer=setTimeout(fallback,18000);
   gl.once('load',()=>{
    if(failed)return;
    clearTimeout(timer);ready=true;recolor();performance.mark('bosh-base-loaded');
   });
+  let errors=0;
   gl.on('error',e=>{
-   if(!ready&&e.sourceId==='kg'&&!e.tile)queueMicrotask(fallback);
+   if(!failed&&((e.sourceId==='kg'&&!e.tile)||(!pureVector&&++errors>=3)))queueMicrotask(fallback);
   });
  }catch(error){console.warn('Vector basemap unavailable',error);fallback()}
 }
@@ -1161,8 +1181,7 @@ function connectorFilter(){
 function connectorFilterActive(){
  return vehicleConnectorTypes!==null||selectedConnectorTypes.size>0;
 }
-function relevantPorts(site){
- const ports=flatten(site);
+function relevantPorts(site,ports=flatten(site)){
  if(!connectorFilterActive())return ports;
  const types=connectorFilter();
  return ports.filter(({device,connector})=>{
@@ -1170,8 +1189,7 @@ function relevantPorts(site){
   return connectorType?types.has(connectorType):types.has('unknown')&&!(device.supportedConnectorTypes||[]).length;
  });
 }
-function stationAvailability(site){
- const ports=relevantPorts(site);
+function stationAvailability(site,ports=relevantPorts(site)){
  const states=ports.map(connectorStatus);
  const free=states.filter(status=>status==='AVAILABLE').length;
  let kind='unknown';
@@ -1199,7 +1217,9 @@ function chargingPercentage(connector,status=canon(connector.status)){
 function active(d){return d.active!==false&&!d.blocked}
 function isFree(port){return connectorStatus(port)==='AVAILABLE'}
 function searchText(s){return [s.name,s.address,...(s.devices||[]).map(d=>d.name)].join(' ').toLocaleLowerCase()}
-function matches(s){if(s.operator==='Charge24'&&!filter.charge24)return false;if($('favoritesOnly').checked&&!favoriteStations.has(s.id))return false;if(s.operator==='SPARK KG'&&!filter.spark||s.operator==='WeWay'&&!filter.weway||s.operator==='EVION'&&!filter.evion||s.operator==='TazaTok'&&!filter.tazatok||s.operator==='RedPay'&&!filter.redpay)return false;const q=$('search').value.trim().toLocaleLowerCase();if(q&&!searchText(s).includes(q))return false;const p=flatten(s),relevant=relevantPorts(s),free=relevant.filter(isFree).length,occupied=relevant.filter(x=>busyStatuses.has(connectorStatus(x))).length;const a=$('availability').value;if(a==='free'&&!free||a==='occupied'&&!occupied||a==='allfree'&&(!relevant.length||free!==relevant.length)||a==='nofree'&&free>0)return false;const devices=s.devices||[s];const st=$('station').value;if(st==='active'&&!devices.some(d=>!charge24StatusUnknown(d)&&active(d))||st==='inactive'&&!devices.some(d=>!charge24StatusUnknown(d)&&!active(d)))return false;const cur=$('current').value;if(cur!=='all'&&!devices.some(d=>cur==='unknown'?!current(d):current(d)===cur))return false;const pow=$('power').value;if(pow!=='all'&&!devices.some(d=>pow==='unknown'?power(d)===null:power(d)!==null&&power(d)>=Number(pow)))return false;const connectors=vehicleConnectorTypes??selectedConnectorTypes;if((vehicleConnectorTypes!==null||connectors.size)&&![...connectors].some(conn=>(conn!=='unknown'&&(s.supportedConnectorTypes||[]).includes(conn))||p.some(x=>conn==='unknown'?!type(x.connector)&&!(x.device.supportedConnectorTypes||[]).length:type(x.connector)===conn)))return false;const ps=$('portstatus').value;if(ps!=='all'&&!relevant.some(x=>connectorStatus(x)===ps))return false;const ex=$('extras').value;if(ex==='pending'&&!p.some(x=>x.connector.pending)||ex==='finished'&&!p.some(x=>x.connector.chargingFinished)||ex==='percentage'&&!relevant.some(x=>chargingPercentage(x.connector,connectorStatus(x))!==null))return false;return true}
+function matches(s,parts,filtered){if(s.operator==='Charge24'&&!filter.charge24)return false;if($('favoritesOnly').checked&&!favoriteStations.has(s.id))return false;if(s.operator==='SPARK KG'&&!filter.spark||s.operator==='WeWay'&&!filter.weway||s.operator==='EVION'&&!filter.evion||s.operator==='TazaTok'&&!filter.tazatok||s.operator==='RedPay'&&!filter.redpay)return false;const q=$('search').value.trim().toLocaleLowerCase();if(q&&!searchText(s).includes(q))return false;const p=parts??flatten(s),relevant=filtered??relevantPorts(s,p);const a=$('availability').value;
+ const free=a==='free'||a==='allfree'||a==='nofree'?relevant.filter(isFree).length:0;
+ const occupied=a==='occupied'&&relevant.some(x=>busyStatuses.has(connectorStatus(x)));if(a==='free'&&!free||a==='occupied'&&!occupied||a==='allfree'&&(!relevant.length||free!==relevant.length)||a==='nofree'&&free>0)return false;const devices=s.devices||[s];const st=$('station').value;if(st==='active'&&!devices.some(d=>!charge24StatusUnknown(d)&&active(d))||st==='inactive'&&!devices.some(d=>!charge24StatusUnknown(d)&&!active(d)))return false;const cur=$('current').value;if(cur!=='all'&&!devices.some(d=>cur==='unknown'?!current(d):current(d)===cur))return false;const pow=$('power').value;if(pow!=='all'&&!devices.some(d=>pow==='unknown'?power(d)===null:power(d)!==null&&power(d)>=Number(pow)))return false;const connectors=vehicleConnectorTypes??selectedConnectorTypes;if((vehicleConnectorTypes!==null||connectors.size)&&![...connectors].some(conn=>(conn!=='unknown'&&(s.supportedConnectorTypes||[]).includes(conn))||p.some(x=>conn==='unknown'?!type(x.connector)&&!(x.device.supportedConnectorTypes||[]).length:type(x.connector)===conn)))return false;const ps=$('portstatus').value;if(ps!=='all'&&!relevant.some(x=>connectorStatus(x)===ps))return false;const ex=$('extras').value;if(ex==='pending'&&!p.some(x=>x.connector.pending)||ex==='finished'&&!p.some(x=>x.connector.chargingFinished)||ex==='percentage'&&!relevant.some(x=>chargingPercentage(x.connector,connectorStatus(x))!==null))return false;return true}
 const connectorPins={
  'GB/T':[[10,11],[22,11],[16,16],[10,21],[22,21]],
  CCS2:[[12,9],[20,9],[16,14],[11,25],[21,25]],
@@ -2151,6 +2171,12 @@ function syncViewportPins(){
   }
  }
  // Rebuild from actual layer membership whenever the viewport or filters change.
+ // Paint stations around the screen center first, then fill out the edges.
+ if(nearby.length>32){
+  const center=bounds.getCenter();
+  const score=ref=>{const p=ref.getLatLng();return (p.lat-center.lat)**2+0.54*(p.lng-center.lng)**2};
+  nearby.sort((a,b)=>score(a)-score(b));
+ }
  const queue=nearby.concat(remove,buffer);
  let cursor=0;
  function flush(){
@@ -2165,7 +2191,7 @@ function syncViewportPins(){
   }
   if(cursor<queue.length)pinFrame=requestAnimationFrame(flush);
  }
- if(queue.length)pinFrame=requestAnimationFrame(flush);
+ if(queue.length)flush();
 }
 {
  map.on('zoomend',()=>{pinBounds=null;syncViewportPins()});
@@ -2205,7 +2231,12 @@ function finishViewportPins(){
  pinBounds=null;
  syncViewportPins();
 }
-function draw(){occupancy.redraw();closeStationPanel();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){if(!matches(s))continue;const parts=flatten(s);shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;free+=parts.filter(isFree).length;const availability=stationAvailability(s);updateViewportPin(s,availability)}finishViewportPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
+function draw(){occupancy.redraw();closeStationPanel();visibleMarkers.clear();let shown=0,units=0,ports=0,free=0;for(const s of stations){const parts=flatten(s),filtered=relevantPorts(s,parts);
+ if(!matches(s,parts,filtered))continue;
+ shown++;units+=(s.devices?s.devices.length:1);ports+=parts.length;
+ const availability=stationAvailability(s,filtered);
+ free+=parts===filtered?availability.free:parts.filter(isFree).length;
+ updateViewportPin(s,availability)}finishViewportPins();smartSearch?.redraw();updateSearchResults();renderStationList();$('summary').textContent=`Найдено площадок: ${shown} · устройств: ${units} · коннекторов: ${ports} · доступных: ${free}`+mapNetworkKeys.filter(key=>!$(key).hidden).map(key=>' · '+$(key).textContent+': '+(meta[key]?.count||0)).join('')}
 function providerStatus(name,provider){
   const color=provider?.count?'#209769':'#d8a13c';
   const source=provider?.source||'none';
