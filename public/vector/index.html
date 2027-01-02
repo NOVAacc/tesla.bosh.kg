@@ -1,4 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
+<link rel="preconnect" href="https://tiles.openfreemap.org">
+<link rel="preload" as="script" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js">
+<link rel="preload" as="script" href="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.3/leaflet-maplibre-gl.js">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" as="script" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous">
 <link rel="preload" as="script" href="/map-platform.js?v=14">
@@ -40,6 +43,7 @@ function expandMapResponse(data){
 <meta property="og:site_name" content="Bosh Charge">
 <meta property="og:image" content="https://tesla.bosh.kg/icons/icon-512.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Bosh Charge","url":"https://tesla.bosh.kg/","inLanguage":"ru","publisher":{"@id":"https://charge.bosh.kg/#organization"}},{"@type":"Organization","@id":"https://charge.bosh.kg/#organization","name":"Bosh Charge","url":"https://charge.bosh.kg/","logo":"https://charge.bosh.kg/assets/icon.png","sameAs":["https://www.instagram.com/charge.bosh.kg/"]}]}</script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous"><link rel="stylesheet" href="/mobile-nav.css?v=5">
 <style>
 :root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1b2430}*{box-sizing:border-box}body{margin:0;background:#f6f7f9}.app{height:100dvh;display:flex;flex-direction:column}.toolbar{background:white;border-bottom:1px solid #e5e9ef;z-index:900;padding:12px 16px;box-shadow:0 1px 7px #1020300a}.top{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.brand h1{font-size:18px;margin:0;letter-spacing:-.35px}.sub{font-size:12px;color:#64748b;margin-top:4px}.actions,.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.filters{margin-top:12px}.chip,.control,.search{border:1px solid #dce2e9;background:#fff;color:#273547;font:inherit;font-size:13px;border-radius:10px;min-height:37px;padding:7px 10px}.chip{cursor:pointer;white-space:nowrap}.chip[aria-pressed=true]{background:#1e293b;border-color:#1e293b;color:#fff}.search{width:200px}.control{max-width:190px}.control:disabled{opacity:.45}.summary{color:#64748b;font-size:12px;margin-top:9px}.main{position:relative;flex:1;min-height:0}#map{height:100%;width:100%}.status{position:absolute;z-index:700;bottom:16px;left:16px;background:#fff;border:1px solid #e3e7ec;border-radius:11px;padding:10px 13px;max-width:min(88vw,750px);box-shadow:0 3px 14px #0001;font-size:12px;color:#475569}.dot{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:5px}.marker{border-radius:50%;width:31px;height:31px;display:grid;place-items:center;color:#fff;border:3px solid #fff;box-shadow:0 1px 7px #0005;font-size:12px;font-weight:700}.leaflet-div-icon{background:none;border:none}.leaflet-popup-content{min-width:245px;line-height:1.5}.leaflet-popup-content .device{border-top:1px solid #e8ebee;margin-top:7px;padding-top:7px}.port{display:inline-block;margin:3px 4px 2px 0;border-radius:6px;background:#eff3f7;padding:3px 6px;font-size:12px}.spark-detail-note{font-size:11px;color:#a16207;margin-top:6px}.spark-detail-note:empty{display:none}.muted{color:#718096;font-size:12px}.refresh-note{font-size:11px;color:#64748b}label.mini{font-size:12px;color:#475569}.filters .divider{width:1px;height:25px;background:#e4e9ef;margin:0 2px}@media(max-width:850px){.toolbar{padding:10px}.top{align-items:flex-start}.brand h1{font-size:16px}.filters{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.search{width:160px;flex:none}.status{left:8px;right:8px;bottom:8px;max-width:none;font-size:11px}.control{min-width:125px;max-width:170px}}
@@ -600,13 +604,11 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
  .toolbar .desktop-drive-links{flex:1}
 }
 </style>
-<link rel="preconnect" href="https://tiles.openfreemap.org">
-<link rel="preload" as="script" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+
 <style>
 /* Vector colors already account for dark mode. Leave raster fallback filters intact. */
 html[data-theme] #map.vector-active .leaflet-tile-pane{filter:none}
-#map.vector-active{background:#eceef0}
+#map.vector-active{background:#eee}
 html[data-theme=dark] #map.vector-active{background:#202225}
 #map .leaflet-gl-layer{pointer-events:none}
 </style></head><body>
@@ -763,16 +765,17 @@ if(cartoKey){
 }
 function mountVector(map, raster, attribution) {
  const palettes={
-  light:{ground:'#eceef0',park:'#d1e3d6',grass:'#dfebdf',water:'#bddaea',building:'#dcdfe2',edge:'#c9cdd1',street:'#fafbfc',road:'#ffffff',casing:'#c5cbd1',highway:'#b4bcc5',ink:'#48525e',muted:'#6a737d',halo:'#ffffff',green:'#54765d'},
-  dark:{ground:'#202225',park:'#273d33',grass:'#25332e',water:'#243f52',building:'#2e3135',edge:'#35393e',street:'#383d43',road:'#555c64',casing:'#191d21',highway:'#747d85',ink:'#e0e4e8',muted:'#b0b6bd',halo:'#202225',green:'#a4c8ae'}
+  light:{ground:'#eeeeee',park:'#dedfdf',grass:'#e4e5e4',water:'#d0d4d6',building:'#d4d4d4',edge:'#c4c4c4',street:'#fff',road:'#fafafa',casing:'#c5c5c5',highway:'#b4b4b4',ink:'#343434',muted:'#535353',halo:'#fff',green:'#666'},
+  dark:{ground:'#202225',park:'#2d3130',grass:'#292c2b',water:'#383e43',building:'#35373a',edge:'#3d3f42',street:'#101114',road:'#121315',casing:'#454649',highway:'#646568',ink:'#ececed',muted:'#c6c6c7',halo:'#141517',green:'#b8bcb9'}
  };
  const theme=()=>document.documentElement.dataset.theme==='dark'?'dark':'light';
+ let activeTheme=theme();
  const layers=[],colors=[];
  function add(id,type,sourceLayer,minzoom,paint,filter,layout){
   for(const [prop,v] of Object.entries(paint)){
    if(typeof v==='string'&&Object.hasOwn(palettes.light,v)){
     colors.push([id,prop,v]);
-    paint[prop]=palettes[theme()][v];
+    paint[prop]=palettes[activeTheme][v];
    }
   }
   layers.push({id,type,minzoom,paint,...(sourceLayer?{source:'kg','source-layer':sourceLayer}:{}),
@@ -786,30 +789,33 @@ function mountVector(map, raster, attribution) {
  add('parks','fill','park',10,{'fill-color':'park'});
  add('lakes','fill','water',0,{'fill-color':'water'});
  add('rivers','line','waterway',9,{'line-color':'water','line-width':zoom(9,0.8,15,3,18,7)});
- add('buildings','fill','building',14,{'fill-color':'building','fill-outline-color':'edge','fill-opacity':zoom(14,0,15,0.92,17,1)});
+ add('buildings','fill','building',13,{'fill-color':'building','fill-outline-color':'edge','fill-opacity':zoom(13,0.66,15,1)});
+ // Leaflet zoom 14 corresponds to GL zoom 13. Thin lanes keep divided roads separate.
  const round={'line-join':'round','line-cap':'round'};
- function road(id,classes,minzoom,key,width){
-  add(id,'line','transportation',minzoom,{'line-color':key,'line-width':zoom(...width)},classes,round);
+ function road(id,filter,minzoom,key,width){
+  add(id,'line','transportation',minzoom,{'line-color':key,'line-width':zoom(...width)},filter,round);
  }
  const local=classes('minor','residential','unclassified','living_street');
  const main=classes('tertiary','secondary','primary');
  const fast=classes('trunk','motorway');
- road('access',classes('service'),14,'street',[14,1,17,4,19,8]);
- road('local',local,11,'street',[11,0.9,13,2.5,16,7,19,18]);
- road('artery-edge',main,8,'casing',[8,1.3,11,3.9,14,8,17,20,19,38]);
- road('fast-edge',fast,5,'highway',[5,1,11,4.8,14,10,17,23,19,44]);
- road('artery',main,8,'road',[8,0.7,11,2.5,14,6.4,17,18,19,36]);
- road('fast',fast,5,'road',[5,0.55,11,3.2,14,8.2,17,21,19,42]);
- const name=['coalesce',['get','name:ru'],['get','name'],['get','name:kg'],''];
+ const size=(small,medium,large)=>['match',['get','class'],'primary',large,'secondary',medium,small];
+ road('service',classes('service'),13,'street',[13,0.65,15,1.5,17,3.4,19,6]);
+ road('local',local,11,'street',[11,0.65,13,1.7,15,3.6,17,7,19,14]);
+ road('artery-edge',main,8,'casing',[8,0.9,11,2,13,size(2.9,3.7,4.4),15,size(5.7,7.1,8.5),18,size(15,19,23)]);
+ road('fast-edge',fast,5,'highway',[5,0.8,11,2.6,13,5.4,15,10,18,26]);
+ road('artery',main,8,'road',[8,0.6,11,1.45,13,size(2.2,2.9,3.5),15,size(4.7,6,7.2),18,size(13.4,17.4,21.4)]);
+ road('fast',fast,5,'road',[5,0.45,11,1.9,13,4.4,15,8.6,18,24]);
+ const name=['coalesce',['get','name'],['get','name:ru'],['get','name:kg'],''];
  function label(id,layer,minzoom,filter,color,size,extra={}){
-  add(id,'symbol',layer,minzoom,{'text-color':color,'text-halo-color':'halo','text-halo-width':1.4,'text-halo-blur':0.35},filter,
-   {'text-font':['Noto Sans Regular'],'text-size':size,'text-field':name,'text-padding':5,...extra});
+  add(id,'symbol',layer,minzoom,{'text-color':color,'text-halo-color':'halo','text-halo-width':1.05,'text-halo-blur':0.2},filter,
+   {'text-font':['Noto Sans Regular'],'text-size':size,'text-field':name,'text-padding':3,...extra});
  }
- label('city','place',3,classes('city','town'),'ink',zoom(6,13,11,17,14,19));
- label('district','place',10,classes('village','suburb','neighbourhood'),'muted',13);
- label('major-label','transportation_name',11,classes('primary','secondary','tertiary','motorway','trunk'),'ink',zoom(11,11,15,14,18,16),{'symbol-placement':'line','symbol-spacing':350});
+ label('city','place',3,classes('city','town'),'ink',zoom(6,12,11,15,14,16));
+ layers[layers.length-1].maxzoom=14;
+ label('district','place',10,classes('village','suburb','neighbourhood'),'muted',11);
+ label('major-label','transportation_name',11,classes('primary','secondary','tertiary','motorway','trunk'),'ink',zoom(11,10,13,11,16,13,18,14),{'symbol-placement':'line','symbol-spacing':300});
  label('parks-label','park',14,null,'green',12);
- label('other-label','transportation_name',14,local,'muted',12,{'symbol-placement':'line','symbol-spacing':320});
+ label('other-label','transportation_name',13,local,'muted',zoom(13,10,16,12),{'symbol-placement':'line','symbol-spacing':320});
  label('number','housenumber',16,null,'muted',11,{'text-field':['to-string',['get','housenumber']]});
  let layer,gl,observer,timer,failed=false,ready=false;
  const root=map.getContainer();
@@ -830,7 +836,7 @@ function mountVector(map, raster, attribution) {
   map.setMinZoom(2);map.setMaxZoom(19);
   root.classList.add('vector-active');
   layer=L.maplibreGL({
-   interactive:false,padding:0.06,updateInterval:16,pixelRatio:Math.min(window.devicePixelRatio||1,2),
+   interactive:false,padding:0.04,updateInterval:16,pixelRatio:Math.min(window.devicePixelRatio||1,1.75),
    fadeDuration:100,attributionControl:{customAttribution:attribution+' · <a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>'},
    style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources:{kg:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},layers}
@@ -839,7 +845,10 @@ function mountVector(map, raster, attribution) {
   gl=layer.getMaplibreMap();
   const recolor=()=>{
    if(!ready||failed)return;
-   const palette=palettes[theme()];
+   const next=theme();
+   if(next===activeTheme)return;
+   activeTheme=next;
+   const palette=palettes[next];
    for(const [id,key,v] of colors)gl.setPaintProperty(id,key,palette[v]);
   };
   observer=new MutationObserver(recolor);
@@ -2079,7 +2088,7 @@ function renderStationList(){
    entry.append(card,actions);
    return entry;
  }
- const lazy=nativeMap&&typeof IntersectionObserver==='function';
+ const lazy=typeof IntersectionObserver==='function';
  const batch=24;
  let cursor=0;
  function appendCards(limit){
@@ -2130,7 +2139,7 @@ let pinFrame=null;
 function syncViewportPins(){
  const bounds=map.getBounds();
  if(pinBounds?.contains(bounds))return;
- pinBounds=bounds.pad(.45);
+ pinBounds=bounds.pad(.28);
  if(pinFrame!==null)cancelAnimationFrame(pinFrame);
  const nearby=[],buffer=[],remove=[];
  for(const {ref} of viewportPins.values()){
