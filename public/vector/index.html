@@ -604,7 +604,8 @@ a.route-yandex span{display:grid;place-items:center;width:23px;height:23px;borde
 <link rel="preload" as="script" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
 <style>
-#map.vector-active .leaflet-tile-pane{filter:none}
+/* Vector colors already account for dark mode. Leave raster fallback filters intact. */
+html[data-theme] #map.vector-active .leaflet-tile-pane{filter:none}
 #map.vector-active{background:#eceef0}
 html[data-theme=dark] #map.vector-active{background:#202225}
 #map .leaflet-gl-layer{pointer-events:none}
