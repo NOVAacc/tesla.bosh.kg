@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ev-map-pwa-v22';
+const CACHE_NAME = 'ev-map-pwa-v23';
 const OFFLINE = '/offline.html';
 const FAQ_API = '/api/faq.php';
 const STATIC = [OFFLINE, '/appearance.js?v=1', '/appearance.css?v=3', '/context-help.js?v=4', '/context-help.css?v=1', '/faq.html', '/faq.css', '/faq.js', '/mobile-nav.css?v=5', '/mobile-nav.js?v=10',
@@ -63,6 +63,10 @@ self.addEventListener('fetch', event => {
 
   if (url.pathname === FAQ_API && !url.search) {
     event.respondWith(fetchPublic(new Request(FAQ_API, { credentials: 'omit', cache: 'no-cache' }), FAQ_API));
+  } else if (STATIC.includes(url.pathname + url.search) && url.searchParams.has('v') && request.cache !== 'reload' && request.cache !== 'no-cache' && request.cache !== 'no-store') {
+    // Only precached versioned files. API data and tiles retain their own cache policy.
+    event.respondWith(caches.match(request, {cacheName:CACHE_NAME})
+      .catch(() => undefined).then(hit => hit || fetch(request)));
   } else if (STATIC.includes(url.pathname + url.search)) {
     event.respondWith(fetch(request).catch(async () =>
       (await caches.match(request, { cacheName: CACHE_NAME })) ?? Response.error()));
