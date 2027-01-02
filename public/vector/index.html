@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Bosh Charge · Векторная карта</title>
+<link rel="preconnect" href="https://tiles.openfreemap.org">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef0f3;color:#202329;font:14px -apple-system,BlinkMacSystemFont,Arial,sans-serif}
+#map{position:fixed;inset:0}header,nav{position:fixed;left:max(12px,env(safe-area-inset-left));background:#fffffff7;box-shadow:0 3px 18px #24304720;border-radius:18px}
+header{top:max(12px,env(safe-area-inset-top));padding:14px 16px;width:min(318px,calc(100vw - 72px))}
+strong{font-size:18px;letter-spacing:-.5px}strong:before{content:"";display:inline-block;background:#ffc400;width:12px;height:15px;margin-right:7px;clip-path:polygon(50% 0,100% 0,62% 39%,100% 39%,20% 100%,39% 55%,0 55%)}
+a{color:inherit}header a{float:right;font-size:12px;padding:4px 0}
+output,small{display:block;margin-top:6px;color:#525c69;font-size:12px;line-height:1.35}
+nav{bottom:calc(40px + env(safe-area-inset-bottom));padding:5px;display:flex;max-width:calc(100vw - 24px);overflow:auto}
+nav button{font-size:13px;font-weight:600;font-family:inherit;white-space:nowrap;border:0;background:transparent;color:#1a202a;border-radius:13px;padding:12px;cursor:pointer}
+nav button:hover,nav button:focus-visible{background:#ffe07a}#locate{background:#ffce27}#notice{color:#9a3800}
+aside{display:flex;gap:10px;margin-top:9px;flex-wrap:wrap;font-size:11px}
+i{display:inline-block;width:9px;height:9px;margin-right:4px;border-radius:50%}
+.maplibregl-popup-content{font:14px/1.5 system-ui;border-radius:14px;padding:14px 26px 14px 14px;white-space:pre-line}
+@media(max-height:450px){header{padding:9px 12px}nav{bottom:24px}}
+</style></head><body>
+<div id="map" aria-label="Зарядные станции Кыргызстана"></div>
+<header><a href="/">Основная карта</a><strong>Bosh Charge</strong>
+<small id="speed">Векторная карта · загрузка…</small>
+<output id="status">Получаем станции…</output>
+<aside><span><i style="background:#138558"></i>Свободно</span><span><i style="background:#dc4343"></i>Занято</span><span><i style="background:#818794"></i>Нет данных / выкл.</span></aside>
+<output id="notice"></output>
+</header>
+<nav aria-label="Перейти к месту"><button id="locate" aria-label="Моё местоположение">◎ Я</button>
+<button data-center="74.59,42.865">Бишкек</button><button data-center="72.8,40.52">Ош</button><button data-center="77.08,42.65">Иссык-Куль</button></nav>
+<script>
+const endpoint='/api/stations?view=map&compact=1';
+async function requestStations(){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),30000);
+ try{
+  const res=await fetch(endpoint,{cache:'no-store',signal:c.signal});
+  if(!res.ok)throw Error('HTTP '+res.status);
+  return await res.json();
+ }finally{clearTimeout(timer)}
+}
+const initial=requestStations().catch(()=>null);
+</script>
+<script src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+<script type="module">
+const $=id=>document.getElementById(id);
+let meta={};
+const statusAliases=new Map([
+ ['AVAILABLE','AVAILABLE'],['FREE','AVAILABLE'],
+ ['OCCUPIED','OCCUPIED'],['CHARGING','OCCUPIED'],['BUSY','OCCUPIED'],
+ ['SUSPENDEDEV','OCCUPIED'],['SUSPENDEDEVSE','OCCUPIED'],
+ ['PREPARING','PREPARING'],['FINISHING','FINISHING'],['RESERVED','RESERVED'],
+ ['FAULTED','FAULTED'],['FAULT','FAULTED'],['ERROR','FAULTED'],
+ ['UNAVAILABLE','UNAVAILABLE'],['OFFLINE','UNAVAILABLE'],['OUTOFORDER','UNAVAILABLE'],
+ ['INOPERATIVE','UNAVAILABLE'],['BLOCKED','UNAVAILABLE']
+]);
+function canon(value){
+ const key=String(value??'').trim().toUpperCase().replace(/[\s_-]+/g,'');
+ return statusAliases.get(key)??'UNKNOWN';
+}
+const busyStatuses=new Set(['OCCUPIED','PREPARING','FINISHING','RESERVED']);
+function connectorStatus({device,connector}){
+ if(device.operator==='Charge24'&&(meta.charge24?.error||!(Date.now()-Date.parse(meta.charge24?.updatedAt)<=900000)))return 'UNKNOWN';
+ if(device.operator==='RedPay'&&(meta.redpay?.error||Date.now()-Date.parse(meta.redpay?.updatedAt)>90000))return 'UNKNOWN';
+ if(!active(device))return 'UNAVAILABLE';
+ const reported=canon(connector.status);
+ const ocpp=canon(connector.ocppStatus);
+ if(reported==='FAULTED'||ocpp==='FAULTED')return 'FAULTED';
+ if(reported==='UNAVAILABLE'||ocpp==='UNAVAILABLE')return 'UNAVAILABLE';
+ if(busyStatuses.has(ocpp))return ocpp;
+ if(busyStatuses.has(reported))return reported;
+ if(connector.pending)return 'PREPARING';
+ if(connector.available===true)return 'AVAILABLE';
+ if(reported==='AVAILABLE'&&connector.available!==false)return 'AVAILABLE';
+ return 'UNKNOWN';
+}
+const availabilityStyles={
+ available:{label:'Есть свободный разъём',path:'m2 6 2.5 2.5L10 3'},
+ occupied:{label:'Свободных нет, разъёмы заняты',path:'M6 3v3l2 1M11 6a5 5 0 1 1-10 0 5 5 0 0 1 10 0Z'},
+ faulted:{label:'Разъёмы недоступны',path:'m3 3 6 6m0-6L3 9'},
+ unknown:{label:'Доступность неизвестна',path:'M4 4a2 2 0 1 1 3.2 1.6C6.4 6.2 6 6.5 6 7.5M6 10h.01'}
+};
+function availabilityKind(status){
+ if(status==='AVAILABLE')return 'available';
+ if(busyStatuses.has(status))return 'occupied';
+ if(status==='FAULTED'||status==='UNAVAILABLE')return 'faulted';
+ return 'unknown';
+}
+
+function active(d){return d.active!==false&&!d.blocked}
+function relevantPorts(site){return flatten(site)}
+function stationAvailability(site){
+ const ports=relevantPorts(site);
+ const states=ports.map(connectorStatus);
+ const free=states.filter(status=>status==='AVAILABLE').length;
+ let kind='unknown';
+ if(free)kind='available';
+ else if(states.some(status=>busyStatuses.has(status)))kind='occupied';
+ else if((!active(site))||(states.length&&states.every(status=>availabilityKind(status)==='faulted')))kind='faulted';
+ return {kind,free,total:ports.length};
+}
+function availabilityText({kind,free,total}){
+ const label=availabilityStyles[kind].label;
+ return total?`${free} из ${total} свободно${kind==='available'?'':' · '+label}`:label;
+}
+function flatten(s){return s.devices?s.devices.flatMap(d=>(d.connectors||[]).map(c=>({device:d,connector:c}))):(s.connectors||[]).map(c=>({device:s,connector:c}))}
+
+function points(data){
+ if(!data||!Array.isArray(data.sites)||!Array.isArray(data.stations)||data.delta)throw Error('Нет каталога');
+ meta=data.meta||{};
+ const hidden=new Set(data.hiddenNetworks||[]);
+ const rows=[...data.sites.filter(x=>x.operator!=='Charge24'&&!String(x.id).startsWith('charge24:')),
+  ...data.stations.filter(x=>(meta.charge24?.source==='snapshot'&&x.operator==='Charge24')||['WeWay','EVION','TazaTok'].includes(x.operator))];
+ const features=[];
+ for(const site of rows){
+  const key=site.operator==='SPARK KG'?'spark':String(site.operator).toLowerCase();
+  const lat=Number(site.lat),lng=Number(site.lng);
+  if(hidden.has(key)||meta[key]?.source==='disabled'||!lat||!lng||Math.abs(lat)>90||Math.abs(lng)>180)continue;
+  const a=stationAvailability(site);
+  features.push({type:'Feature',geometry:{type:'Point',coordinates:[lng,lat]},properties:{
+   id:String(site.id),kind:a.kind,title:[site.operator,site.name,site.address,a.kind==='unknown'?availabilityStyles.unknown.label:availabilityText(a)].filter(Boolean).join('\n')}});
+ }
+ return {type:'FeatureCollection',features};
+}
+const source='kg';
+const layers=[{id:'land',type:'background',paint:{'background-color':'#f4f5f6'}}];
+function add(id,type,layer,paint,minzoom=0,layout={},filter){
+ layers.push({id,type,source,'source-layer':layer,paint,minzoom,layout,...(filter?{filter}:{})});
+}
+add('park','fill','park',{'fill-color':'#d5e7db'});
+add('lake','fill','water',{'fill-color':'#b6d9ed'});
+add('river','line','waterway',{'line-color':'#abd3eb','line-width':1.6},9);
+add('buildings','fill','building',{'fill-color':'#e2e5e8','fill-outline-color':'#d9dce0'},15);
+const major=['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary']]];
+const width=['interpolate',['linear'],['zoom'],6,0.8,12,3,17,14];
+add('minor','line','transportation',{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],12,1,17,8]},12,{},['in',['get','class'],['literal',['minor','service','residential','unclassified']]]);
+add('major','line','transportation',{'line-color':'#c6ccd3','line-width':['interpolate',['linear'],['zoom'],6,2.4,12,4.6,17,15.6]},5,{},major);
+add('roads','line','transportation',{'line-color':'#fff','line-width':width},5,{},major);
+const ink={'text-color':'#505a68','text-halo-color':'white','text-halo-width':1.4};
+const label={'text-font':['Noto Sans Regular'],'text-field':['coalesce',['get','name:ru'],['get','name:kg'],['get','name']],'text-size':13};
+add('cities','symbol','place',ink,5,label,['in',['get','class'],['literal',['city','town','village','suburb']]]);
+add('streets','symbol','transportation_name',ink,13,{...label,'symbol-placement':'line','text-size':11});
+add('numbers','symbol','housenumber',ink,17,{...label,'text-field':['to-string',['get','housenumber']],'text-size':10});
+
+try{
+ const map=new maplibregl.Map({container:'map',center:[74.59,42.865],zoom:10,minZoom:5,maxZoom:19,
+  style:{version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+  sources:{kg:{type:'vector',url:'https://tiles.openfreemap.org/planet',attribution:'<a href="https://openfreemap.org/">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>'},
+  points:{type:'geojson',data:{type:'FeatureCollection',features:[]},cluster:true,clusterRadius:35,clusterMaxZoom:14}},
+  layers:[...layers,{id:'pins',type:'circle',source:'points',paint:{
+   'circle-color':['case',['has','point_count'],'#ffcf34',['match',['get','kind'],'available','#138558','occupied','#dc4343','#818794']],
+   'circle-stroke-width':2,'circle-stroke-color':'#fff','circle-radius':['case',['has','point_count'],17,9]}},
+  {id:'counts',type:'symbol',source:'points',filter:['has','point_count'],layout:{'text-field':['to-string',['get','point_count']],'text-font':['Noto Sans Regular'],'text-allow-overlap':true,'text-size':12}}]}});
+ map.addControl(new maplibregl.NavigationControl({showCompass:false}));
+ let pending=false,measured=false,failed=false,popup,selectedId,position;
+ map.on('error',e=>{failed=true;$('notice').textContent='Часть карты не загрузилась. Обновите страницу.';console.error(e.error)});
+ async function refresh(request){
+  if(pending)return;
+  pending=true;
+  try{
+   const geo=points(await (request||requestStations()));
+   map.getSource('points').setData(geo);
+   if(popup?.isOpen()){
+    const match=geo.features.find(f=>f.properties.id===selectedId);
+    if(match)popup.setLngLat(match.geometry.coordinates).setText(match.properties.title);
+    else popup.remove();
+   }
+   $('status').textContent='Станций: '+geo.features.length+' · обновлено '+new Date().toLocaleTimeString('ru-RU');
+   if(!measured){
+    measured=true;
+    map.once('idle',()=>{$('speed').textContent=failed?'Векторная карта · неполная загрузка':'Векторная карта · '+Math.round(performance.now())+' мс до готовности'});
+   }
+  }catch(e){
+   $('status').textContent='Нет свежих данных. Повтор через минуту.';
+   map.getSource('points')?.setData({type:'FeatureCollection',features:[]});
+   popup?.remove();
+  }finally{pending=false}
+ }
+ map.once('style.load',()=>{
+  refresh(initial);
+  setInterval(()=>{if(!document.hidden)refresh()},60000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ });
+ map.on('click','pins',async e=>{
+  const f=e.features[0],center=f.geometry.coordinates;
+  if(f.properties.cluster){
+   try{const zoom=await map.getSource('points').getClusterExpansionZoom(f.properties.cluster_id);map.easeTo({center,zoom})}
+   catch{map.easeTo({center,zoom:map.getZoom()+2})}
+  }else{
+   popup?.remove();
+   selectedId=f.properties.id;
+   popup=new maplibregl.Popup().setLngLat(center).setText(f.properties.title).addTo(map);
+  }
+ });
+ for(const b of document.querySelectorAll('[data-center]'))b.onclick=()=>map.jumpTo({center:b.dataset.center.split(',').map(Number),zoom:10});
+ $('locate').onclick=()=>{
+  const denied=()=>{$('notice').textContent='Геопозиция недоступна. Проверьте разрешения браузера.'};
+  if(!navigator.geolocation)return denied();
+  navigator.geolocation.getCurrentPosition(({coords})=>{
+   const center=[coords.longitude,coords.latitude];
+   if(!failed)$('notice').textContent='';
+   position??=new maplibregl.Marker({color:'#2865cf'});
+   position.setLngLat(center).addTo(map);map.jumpTo({center,zoom:13});
+  },denied,{timeout:12000,maximumAge:30000});
+ };
+}catch(e){
+ $('speed').textContent='Не удалось запустить векторную карту';
+ $('status').textContent='Проверьте WebGL или откройте основную карту.';
+ console.error(e);
+}
+</script></body></html>
